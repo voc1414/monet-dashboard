@@ -18,10 +18,13 @@
  *     { "取得日": "2026-08-30",
  *       "rows": [ { "名前": "坂手 芳", "店舗": "堀江院2nd",
  *                   "サロンボード表示名": "坂手",
- *                   "かな": "さかで かおる", "進捗": "入社済", "退職月": null } ] }
+ *                   "かな": "さかで かおる", "採用・在籍": "入社済",
+ *                   "進捗": "入社済", "退職月": null } ] }
  *   「ダッシュボード対象」の絞り込みは読み出し側で済ませておく（rows は対象者のみ）。
  *
- * 取り込む列は6つだけ（名前・店舗・サロンボード表示名・かな・退職月・進捗）。
+ * 読み取る列は名前・店舗・サロンボード表示名・かな・退職月・採用・在籍・進捗。
+ * 写しとして出す列は従来どおり（name / store / displayName / kana / status / retiredMonth）。
+ * 退職の判定は「採用・在籍＝退職」。採用・在籍が空のときだけ「進捗」を予備として使う。
  * 履歴書・労働契約書・雇用形態は人事の正本なので取得しない。
  * ニックネームも取らない。呼び名の正本は月末報告書スプレッドシートのニックネーム列
  * （2026-10-02 林さん決定。client/src/lib/staffDisplayName.ts）。
@@ -40,16 +43,24 @@ const OUT = resolve(dirname(fileURLToPath(import.meta.url)), "../client/src/data
 
 const jsonArgIndex = process.argv.indexOf("--from-json");
 const jsonPath = jsonArgIndex >= 0 ? process.argv[jsonArgIndex + 1] : null;
+const outArgIndex = process.argv.indexOf("--out");
+const outPath = outArgIndex >= 0 ? process.argv[outArgIndex + 1] : null;
+const dryRun = process.argv.includes("--dry-run");
 const token = process.env.NOTION_TOKEN;
 
 if (jsonArgIndex >= 0 && !jsonPath) {
   console.error("--from-json の後にJSONのパスを渡してください。");
   process.exit(1);
 }
+if (outArgIndex >= 0 && !outPath) {
+  console.error("--out の後に書き出し先のパスを渡してください。");
+  process.exit(1);
+}
 if (!jsonPath && !token) {
   console.error("入力がありません。次のどちらかで実行してください:");
   console.error("  ① NOTION_TOKEN=... node scripts/sync-staff-master.mjs");
   console.error("  ② node scripts/sync-staff-master.mjs --from-json <path.json>");
+  console.error("  任意: --out <path> で書き出し先を変える / --dry-run で書き出さない");
   process.exit(1);
 }
 
@@ -111,6 +122,7 @@ async function readRows() {
       店舗: props["店舗"]?.select?.name ?? "",
       サロンボード表示名: plain(props["サロンボード表示名"]),
       かな: plain(props["かな"]),
+      採用・在籍: props["採用・在籍"]?.select?.name ?? "",
       進捗: props["進捗"]?.select?.name ?? "",
       退職月: plain(props["退職月"]) || null,
     };
@@ -127,7 +139,9 @@ const staff = rows
     // 表記ゆれ照合の材料。"せい めい"（半角スペース区切り）。全角スペースも受ける
     const kana = (r["かな"] ?? "").replace(/[\s　]+/g, " ").trim();
     const retiredMonth = (r["退職月"] ?? "").trim() || null;
-    const status = (r["進捗"] ?? "").trim() === "退職" ? "retired" : "active";
+    // 退職判定は「採用・在籍」。空のときだけ従来の「進捗」を予備に使う
+    const employment = (r["採用・在籍"] ?? "").trim() || (r["進捗"] ?? "").trim();
+    const status = employment === "退職" ? "retired" : "active";
     return { name, store, displayName, kana, status, retiredMonth };
   })
   .filter((s) => s.name)
@@ -212,9 +226,15 @@ export const RETIRED_FROM_MASTER = STAFF_MASTER.filter(
 );
 `;
 
-writeFileSync(OUT, body, "utf-8");
-console.log(
-  `staffMaster.ts を更新: ${staff.length}名（在籍 ${
-    staff.filter((s) => s.status === "active").length
-  } / 退社 ${staff.filter((s) => s.status === "retired").length}）`
-);
+const dest = outPath || OUT;
+const summary = `${staff.length}名（在籍 ${
+  staff.filter((s) => s.status === "active").length
+} / 退社 ${staff.filter((s) => s.status === "retired").length}）`;
+if (dryRun) {
+  console.log(`dry-run: 書き出しなし ${summary}`);
+} else {
+  writeFileSync(dest, body, "utf-8");
+  console.log(
+    dest === OUT ? `staffMaster.ts を更新: ${summary}` : `書き出し: ${dest} ${summary}`
+  );
+}
