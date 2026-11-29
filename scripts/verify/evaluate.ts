@@ -7,7 +7,7 @@
 
 import { summarize, type GbpEntry } from "@/lib/gbpSummary";
 import { summarizeTasks, type TaskLogEntry, type TaskStatus } from "@/lib/taskSummary";
-import { GBP_SLOTS, LOG_TASKS, TASK_SLOTS, VERIFY_ROW_IDS, groupOf } from "./items";
+import { GBP_SLOTS, LOG_TASKS, SNAPSHOT_LAG_MS, SYNC_GBP_SNAPSHOT, SYNC_TASK_SNAPSHOT, TASK_SLOTS, VERIFY_ROW_IDS, groupOf } from "./items";
 
 export type StoreRow = { name: string; area: string; openedOn: string | null };
 export type TaskRow = { at: string; task: string; result: string; count: number | null; reason: string };
@@ -135,6 +135,28 @@ function nodata(id: string): ItemResult {
   return { id, status: "nodata" };
 }
 
+/** 画面の写しの時刻以前の行だけ。それより新しい行は、その時点の画面には無い。 */
+export function rowsAtOrBefore<T extends { at: string }>(rows: T[], syncedAt: Date): T[] {
+  const cutoff = syncedAt.getTime();
+  return rows.filter((row) => {
+    const t = Date.parse(row.at);
+    return !Number.isNaN(t) && t <= cutoff;
+  });
+}
+
+/** 写しより新しい行の最も新しい時刻が、写しより90分を超えていれば不一致。無ければ一致。 */
+export function snapshotItem(id: string, rows: { at: string }[] | null, syncedAt: Date | null): ItemResult {
+  if (!rows || !syncedAt) return nodata(id);
+  const cutoff = syncedAt.getTime();
+  let newestAfter = -Infinity;
+  for (const row of rows) {
+    const t = Date.parse(row.at);
+    if (!Number.isNaN(t) && t > cutoff && t > newestAfter) newestAfter = t;
+  }
+  if (newestAfter === -Infinity) return { id, status: "match" };
+  return { id, status: newestAfter - cutoff > SNAPSHOT_LAG_MS ? "mismatch" : "match" };
+}
+
 function byMinute(id: string, expected: string, actual: string | undefined): ItemResult {
   if (actual === undefined) return nodata(id);
   return { id, status: minuteKey(expected) === minuteKey(actual) ? "match" : "mismatch" };
@@ -153,7 +175,8 @@ export function evaluate(source: SourceData, screen: ScreenData, now: Date): Ite
 
   const syncedMs = screen.syncedAt ? Date.parse(screen.syncedAt) : Number.NaN;
   const synced = Number.isNaN(syncedMs) ? null : new Date(syncedMs);
-  const gbpRows = source.gbp && synced ? summarize(asGbp(source.gbp), synced) : null;
+  const gbpAsOf = source.gbp && synced ? rowsAtOrBefore(source.gbp, synced) : null;
+  const gbpRows = gbpAsOf && synced ? summarize(asGbp(gbpAsOf), synced) : null;
   for (const [index, n] of GBP_SLOTS.entries()) {
     const row = gbpRows?.[index];
     const seen = screen.gbp?.[n];
@@ -168,7 +191,8 @@ export function evaluate(source: SourceData, screen: ScreenData, now: Date): Ite
     items.push(byText(`G5.${n}`, row.label, seen.state));
   }
 
-  const taskRows = source.tasks && synced ? summarizeTasks(asTask(source.tasks), [], synced) : null;
+  const tasksAsOf = source.tasks && synced ? rowsAtOrBefore(source.tasks, synced) : null;
+  const taskRows = tasksAsOf && synced ? summarizeTasks(asTask(tasksAsOf), [], synced) : null;
   const byName = new Map(taskRows?.map((s) => [s.def.name, s]));
   for (const [index, task] of LOG_TASKS.entries()) {
     const n = TASK_SLOTS[index];
@@ -185,6 +209,9 @@ export function evaluate(source: SourceData, screen: ScreenData, now: Date): Ite
     items.push({ id: `T3.${n}`, status: countOk && reasonOk ? "match" : "mismatch" });
     items.push(byMinute(`T4.${n}`, row.next ?? "", seen.next));
   }
+
+  items.push(snapshotItem(SYNC_TASK_SNAPSHOT, source.tasks, synced));
+  items.push(snapshotItem(SYNC_GBP_SNAPSHOT, source.gbp, synced));
 
   if (items.length !== VERIFY_ROW_IDS.length) {
     const have = new Set(items.map((item) => item.id));

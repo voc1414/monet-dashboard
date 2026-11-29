@@ -118,6 +118,33 @@ describe("照合ジョブ", () => {
     expect(VERIFY_GROUPS.every((group) => coverage[group] === "full")).toBe(true);
   });
 
+  it("写しより後の行は比べず、90分を超えた新しさだけを遅れにする", () => {
+    const syncedAt = "2026-11-29T01:06:15.860Z";
+    const synced = new Date(syncedAt);
+    const oldRow = { at: "2026-11-28T13:30:00.000+09:00", task: "L Message集計", result: "成功", count: 24, reason: "" };
+    const screen = {
+      storeCount: 1,
+      syncedAt,
+      gbp: expectedGbpFields([], synced),
+      tasks: expectedTaskFields([oldRow], synced),
+    };
+    const late = { at: "2026-11-29T13:30:00.000+09:00", task: "L Message集計", result: "要確認", count: 19, reason: "REASON_TOKEN" };
+    const lateItems = evaluate({ stores: source().stores, tasks: [oldRow, late], gbp: [] }, screen, NOW);
+    expect(lateItems.find((item) => item.id === "T1.03")?.status).toBe("match");
+    expect(lateItems.find((item) => item.id === "T2.03")?.status).toBe("match");
+    expect(lateItems.find((item) => item.id === "T3.03")?.status).toBe("match");
+    expect(lateItems.find((item) => item.id === "sync.task-snapshot")?.status).toBe("mismatch");
+    expect(JSON.stringify(toPublicResult(syncedAt, lateItems))).not.toContain("REASON_TOKEN");
+    const soon = { at: "2026-11-29T01:20:00.000Z", task: "L Message集計", result: "要確認", count: 1, reason: "SOON_TOKEN" };
+    const soonItems = evaluate({ stores: source().stores, tasks: [oldRow, soon], gbp: [] }, screen, NOW);
+    expect(soonItems.find((item) => item.id === "T1.03")?.status).toBe("match");
+    expect(soonItems.find((item) => item.id === "sync.task-snapshot")?.status).toBe("match");
+    const edge = { ...late, at: new Date(synced.getTime() + 90 * 60 * 1000).toISOString(), reason: "EDGE_TOKEN" };
+    const over = { ...late, at: new Date(synced.getTime() + 90 * 60 * 1000 + 1).toISOString(), reason: "OVER_TOKEN" };
+    expect(evaluate({ stores: source().stores, tasks: [oldRow, edge], gbp: [] }, screen, NOW).find((item) => item.id === "sync.task-snapshot")?.status).toBe("match");
+    expect(evaluate({ stores: source().stores, tasks: [oldRow, over], gbp: [] }, screen, NOW).find((item) => item.id === "sync.task-snapshot")?.status).toBe("mismatch");
+  });
+
   it("元データか画面が読めなければデータなし", () => {
     const items = evaluate(
       { stores: null, tasks: null, gbp: null },
