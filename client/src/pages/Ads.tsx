@@ -20,7 +20,7 @@ import {
   Legend,
 } from "recharts";
 import DashboardLayout from "@/components/DashboardLayout";
-import { useAdsData, getDashboardData, normalizeRegion, missingDatesInSpan, formatLineWindowNote, lineRegistrationTotal, kyujinOtherSummary, ADS_PERIOD_OPTIONS, DEFAULT_ADS_PERIOD } from "@/hooks/useAdsData";
+import { useAdsData, getDashboardData, normalizeRegion, missingDatesInSpan, formatLineWindowNote, lineRegistrationTotal, kyujinOtherSummary, kyujinOtherTotal, ADS_PERIOD_OPTIONS, DEFAULT_ADS_PERIOD } from "@/hooks/useAdsData";
 import type { Bucket, StoreRow, RegionRow, NamedRow, KyujinOtherLine } from "@/hooks/useAdsData";
 import { useSalonBoardStylistData, normalizeSalonBoardStore } from "@/hooks/useSalonBoardStylistData";
 import { useSalonBoardDailyNew } from "@/hooks/useSalonBoardDailyNew";
@@ -40,6 +40,26 @@ import {
 
 // ===== 表示ヘルパ（webapp.gs と同じ式）=====
 const yen = (n: number) => "¥" + Math.round(n).toLocaleString();
+
+/** 見た目は変えない。照合が読む属性だけを足す。 */
+function verifyMark(id: string, slot: string, value: string) {
+  return {
+    "data-testid": "verify-metric",
+    "data-verify-id": id,
+    "data-verify-slot": slot,
+    "data-verify-value": value,
+  };
+}
+
+function acSignature(rows: { shukyaku: Bucket; kyujin: Bucket }[]): string {
+  const part = (key: "shukyaku" | "kyujin") =>
+    rows
+      .filter((row) => row[key].spend > 0 || row[key].lead > 0)
+      .map((row) => `${row[key].spend},${row[key].lead}`)
+      .sort()
+      .join(";");
+  return `${part("shukyaku")}|${part("kyujin")}`;
+}
 const numf = (n: number) => Math.round(n).toLocaleString();
 const pct = (n: number) => n.toFixed(2) + "%";
 const fr = (n: number) => n.toFixed(2);
@@ -298,11 +318,25 @@ function MetricTable({
             </tr>
           </thead>
           <tbody>
-            {ordered.map((r) => {
+            {ordered.map((r, index) => {
               const b = r.bucket;
+              const slot = String(index + 1).padStart(2, "0");
+              const col = (shukyakuId: string, kyujinId: string) => (typeKey === "shukyaku" ? shukyakuId : kyujinId);
               const early = beforeOpening(r.name, periodUntil ?? "");
               const cplV = cpl(b.spend, b.lead);
               const ctrV = ctr(b.click, b.impr);
+              const budgetText = b.dailyBudget && b.dailyBudget > 0 ? yen(b.dailyBudget) : "—";
+              const leadText = NB(b.lead);
+              const cpcText = YB(cpc(b.spend, b.click));
+              const freqText = b.impr > 0 ? fr(freqAvg(b.freqWeighted, b.impr)) : "—";
+              const cplText = cplV > 0 ? yen(cplV) : "—";
+              const ctrText = ctrV > 0 ? pct(ctrV) : "—";
+              const hpbText = yen(hpbOf(r.name));
+              const nv = newOf(r.name);
+              const hpb = hpbOf(r.name);
+              const cpaText = nv && nv > 0 && b.spend + hpb > 0 ? yen(Math.round((b.spend + hpb) / nv)) : "—";
+              const ns = salesOf(r.name);
+              const roasText = ns != null && b.spend + hpb > 0 ? `${Math.round((ns / (b.spend + hpb)) * 100)}%` : "—";
               const line = showLine
                 ? (typeKey === "shukyaku" ? lookupStoreLine(r.name, byStore!) : lookupRegionLine(r.name, byRegion!))
                 : null;
@@ -338,49 +372,39 @@ function MetricTable({
                       </span>
                     )}
                   </td>
-                  <td className="text-right px-3 py-2 tabular-nums">{b.dailyBudget && b.dailyBudget > 0 ? yen(b.dailyBudget) : "—"}</td>
-                  <td className="text-right px-3 py-2 tabular-nums">{metrics.spend.text === PENDING_LABEL ? <PendingCell text={metrics.spend.text} note={metrics.spend.note} /> : metrics.spend.text}</td>
+                  <td className="text-right px-3 py-2 tabular-nums" {...verifyMark(col("A1", "AK1"), slot, budgetText)}>{budgetText}</td>
+                  <td className="text-right px-3 py-2 tabular-nums" {...verifyMark(col("A2", "AK2"), slot, metrics.spend.text)}>{metrics.spend.text === PENDING_LABEL ? <PendingCell text={metrics.spend.text} note={metrics.spend.note} /> : metrics.spend.text}</td>
                   {showHpb && (
-                    <td className="text-right px-3 py-2 tabular-nums">{yen(hpbOf(r.name))}</td>
+                    <td className="text-right px-3 py-2 tabular-nums" {...verifyMark("A3", slot, hpbText)}>{hpbText}</td>
                   )}
-                  {showLine && <td className="text-right px-3 py-2 tabular-nums"><PendingCell text={metrics.line.text} note={metrics.line.note} /></td>}
-                  {showLine && <td className="text-right px-3 py-2 tabular-nums"><PendingCell text={metrics.lineUnit.text} note={metrics.lineUnit.note} /></td>}
-                  <td className="text-right px-3 py-2 tabular-nums">{NB(b.lead)}</td>
+                  {showLine && <td className="text-right px-3 py-2 tabular-nums" {...verifyMark(col("A4", "AK3"), slot, metrics.line.text)}><PendingCell text={metrics.line.text} note={metrics.line.note} /></td>}
+                  {showLine && <td className="text-right px-3 py-2 tabular-nums" {...verifyMark(col("A5", "AK4"), slot, metrics.lineUnit.text)}><PendingCell text={metrics.lineUnit.text} note={metrics.lineUnit.note} /></td>}
+                  <td className="text-right px-3 py-2 tabular-nums" {...verifyMark(col("A6", "AK5"), slot, leadText)}>{leadText}</td>
                   {showNew && (
-                    <td className="text-right px-3 py-2 tabular-nums font-medium text-foreground">
+                    <td className="text-right px-3 py-2 tabular-nums font-medium text-foreground" {...verifyMark("A7", slot, metrics.newVisits.text)}>
                       {metrics.newVisits.text === PENDING_LABEL
                         ? <PendingCell text={metrics.newVisits.text} note={metrics.newVisits.note} />
                         : metrics.newVisits.text}
                     </td>
                   )}
                   {showCpaRoas && (
-                    <td className="text-right px-3 py-2 tabular-nums font-semibold text-foreground">
-                      {(() => {
-                        // CPA = (集客広告費 + HPB費用) ÷ 新規来店数
-                        const nv = newOf(r.name);
-                        const h = hpbOf(r.name);
-                        return nv && nv > 0 && b.spend + h > 0 ? yen(Math.round((b.spend + h) / nv)) : "—";
-                      })()}
+                    <td className="text-right px-3 py-2 tabular-nums font-semibold text-foreground" {...verifyMark("A8", slot, cpaText)}>
+                      {cpaText}
                     </td>
                   )}
                   {showCpaRoas && (
-                    <td className="text-right px-3 py-2 tabular-nums font-semibold text-foreground">
-                      {(() => {
-                        // ROAS = 新規売上 ÷ (集客広告費 + HPB費用) × 100
-                        const ns = salesOf(r.name);
-                        const h = hpbOf(r.name);
-                        return ns != null && b.spend + h > 0 ? `${Math.round((ns / (b.spend + h)) * 100)}%` : "—";
-                      })()}
+                    <td className="text-right px-3 py-2 tabular-nums font-semibold text-foreground" {...verifyMark("A9", slot, roasText)}>
+                      {roasText}
                     </td>
                   )}
-                  <td className={`text-right px-3 py-2 tabular-nums font-semibold ${isCplBad(cplV, typeKey) ? "text-red-600 bg-red-50" : ""}`}>
-                    {cplV > 0 ? yen(cplV) : "—"}
+                  <td className={`text-right px-3 py-2 tabular-nums font-semibold ${isCplBad(cplV, typeKey) ? "text-red-600 bg-red-50" : ""}`} {...verifyMark(col("A10", "AK6"), slot, cplText)}>
+                    {cplText}
                   </td>
-                  <td className={`text-right px-3 py-2 tabular-nums ${isCtrBad(ctrV, typeKey) ? "text-red-600 bg-red-50" : ""}`}>
-                    {ctrV > 0 ? pct(ctrV) : "—"}
+                  <td className={`text-right px-3 py-2 tabular-nums ${isCtrBad(ctrV, typeKey) ? "text-red-600 bg-red-50" : ""}`} {...verifyMark(col("A11", "AK7"), slot, ctrText)}>
+                    {ctrText}
                   </td>
-                  <td className="text-right px-3 py-2 tabular-nums">{YB(cpc(b.spend, b.click))}</td>
-                  <td className="text-right px-3 py-2 tabular-nums">{b.impr > 0 ? fr(freqAvg(b.freqWeighted, b.impr)) : "—"}</td>
+                  <td className="text-right px-3 py-2 tabular-nums" {...verifyMark(col("A12", "AK8"), slot, cpcText)}>{cpcText}</td>
+                  <td className="text-right px-3 py-2 tabular-nums" {...verifyMark(col("A13", "AK9"), slot, freqText)}>{freqText}</td>
                 </tr>
               );
             })}
@@ -396,27 +420,27 @@ function MetricTable({
             <tfoot>
               <tr className="border-t-2 border-border/60 font-bold bg-muted/30">
                 <td className="text-left px-3 py-2">合計</td>
-                <td className="text-right px-3 py-2 tabular-nums">{tot.dailyBudget > 0 ? yen(tot.dailyBudget) : "—"}</td>
-                <td className="text-right px-3 py-2 tabular-nums">{formatYen(tot.spend).text}</td>
-                {showHpb && <td className="text-right px-3 py-2 tabular-nums">{yen(totHpb)}</td>}
-                {showLine && <td className="text-right px-3 py-2 tabular-nums">{formatCount(tot.line).text}</td>}
+                <td className="text-right px-3 py-2 tabular-nums" {...verifyMark(typeKey === "shukyaku" ? "A1" : "AK1", "00", tot.dailyBudget > 0 ? yen(tot.dailyBudget) : "—")}>{tot.dailyBudget > 0 ? yen(tot.dailyBudget) : "—"}</td>
+                <td className="text-right px-3 py-2 tabular-nums" {...verifyMark(typeKey === "shukyaku" ? "A2" : "AK2", "00", formatYen(tot.spend).text)}>{formatYen(tot.spend).text}</td>
+                {showHpb && <td className="text-right px-3 py-2 tabular-nums" {...verifyMark("A3", "00", yen(totHpb))}>{yen(totHpb)}</td>}
+                {showLine && <td className="text-right px-3 py-2 tabular-nums" {...verifyMark(typeKey === "shukyaku" ? "A4" : "AK3", "00", formatCount(tot.line).text)}>{formatCount(tot.line).text}</td>}
                 {showLine && (
-                  <td className="text-right px-3 py-2 tabular-nums">
+                  <td className="text-right px-3 py-2 tabular-nums" {...verifyMark(typeKey === "shukyaku" ? "A5" : "AK4", "00", totLineUnit.text)}>
                     <PendingCell text={totLineUnit.text} note={totLineUnit.note} />
                   </td>
                 )}
-                <td className="text-right px-3 py-2 tabular-nums">{NB(tot.lead)}</td>
+                <td className="text-right px-3 py-2 tabular-nums" {...verifyMark(typeKey === "shukyaku" ? "A6" : "AK5", "00", NB(tot.lead))}>{NB(tot.lead)}</td>
                 {showNew && (
-                  <td className="text-right px-3 py-2 tabular-nums">
+                  <td className="text-right px-3 py-2 tabular-nums" {...verifyMark("A7", "00", newVisitsKnown ? formatCount(tot.newc).text : PENDING_LABEL)}>
                     {newVisitsKnown ? formatCount(tot.newc).text : PENDING_LABEL}
                   </td>
                 )}
-                {showCpaRoas && <td className="text-right px-3 py-2 tabular-nums">{tot.newc > 0 && tot.spend + totHpb > 0 ? yen(Math.round((tot.spend + totHpb) / tot.newc)) : "—"}</td>}
-                {showCpaRoas && <td className="text-right px-3 py-2 tabular-nums">{tot.spend + totHpb > 0 ? `${Math.round((tot.newSales / (tot.spend + totHpb)) * 100)}%` : "—"}</td>}
-                <td className="text-right px-3 py-2 tabular-nums">{totCpl > 0 ? yen(totCpl) : "—"}</td>
-                <td className="text-right px-3 py-2 tabular-nums">{totCtr > 0 ? pct(totCtr) : "—"}</td>
-                <td className="text-right px-3 py-2 tabular-nums">{YB(cpc(tot.spend, tot.click))}</td>
-                <td className="text-right px-3 py-2 tabular-nums">{tot.impr > 0 ? fr(freqAvg(tot.freqWeighted, tot.impr)) : "—"}</td>
+                {showCpaRoas && <td className="text-right px-3 py-2 tabular-nums" {...verifyMark("A8", "00", tot.newc > 0 && tot.spend + totHpb > 0 ? yen(Math.round((tot.spend + totHpb) / tot.newc)) : "—")}>{tot.newc > 0 && tot.spend + totHpb > 0 ? yen(Math.round((tot.spend + totHpb) / tot.newc)) : "—"}</td>}
+                {showCpaRoas && <td className="text-right px-3 py-2 tabular-nums" {...verifyMark("A9", "00", tot.spend + totHpb > 0 ? `${Math.round((tot.newSales / (tot.spend + totHpb)) * 100)}%` : "—")}>{tot.spend + totHpb > 0 ? `${Math.round((tot.newSales / (tot.spend + totHpb)) * 100)}%` : "—"}</td>}
+                <td className="text-right px-3 py-2 tabular-nums" {...verifyMark(typeKey === "shukyaku" ? "A10" : "AK6", "00", totCpl > 0 ? yen(totCpl) : "—")}>{totCpl > 0 ? yen(totCpl) : "—"}</td>
+                <td className="text-right px-3 py-2 tabular-nums" {...verifyMark(typeKey === "shukyaku" ? "A11" : "AK7", "00", totCtr > 0 ? pct(totCtr) : "—")}>{totCtr > 0 ? pct(totCtr) : "—"}</td>
+                <td className="text-right px-3 py-2 tabular-nums" {...verifyMark(typeKey === "shukyaku" ? "A12" : "AK8", "00", YB(cpc(tot.spend, tot.click)))}>{YB(cpc(tot.spend, tot.click))}</td>
+                <td className="text-right px-3 py-2 tabular-nums" {...verifyMark(typeKey === "shukyaku" ? "A13" : "AK9", "00", tot.impr > 0 ? fr(freqAvg(tot.freqWeighted, tot.impr)) : "—")}>{tot.impr > 0 ? fr(freqAvg(tot.freqWeighted, tot.impr)) : "—"}</td>
               </tr>
             </tfoot>
           )}
@@ -731,9 +755,10 @@ export default function Ads() {
           <h1 className="text-xl font-bold text-foreground">monet Meta広告 ダッシュボード</h1>
         </div>
         <div className="text-sm text-muted-foreground flex items-center flex-wrap gap-x-2 gap-y-1">
-          <span>{D ? `${D.period.since} 〜 ${D.period.until}` : "—"}</span>
+          <span {...verifyMark("AF3", "01", String(missingDates.monet.length))}>{D ? `${D.period.since} 〜 ${D.period.until}` : "—"}</span>
+          <span {...verifyMark("AF3", "02", String(kyujinOtherTotal(D?.lmessage.kyujinOther ?? [])))} className="hidden" />
           {latestDataDate && (
-            <span className="text-xs">データ: 〜{latestDataDate}</span>
+            <span className="text-xs" {...verifyMark("AF1", "01", latestDataDate)}>データ: 〜{latestDataDate}</span>
           )}
           {dataLagDays != null && dataLagDays >= 3 && (
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded px-1.5 py-0.5">
@@ -778,7 +803,7 @@ export default function Ads() {
       </div>
 
       {/* フィルタ */}
-      <div className="flex flex-wrap items-center gap-3 mb-6">
+      <div className="flex flex-wrap items-center gap-3 mb-6" {...(D ? verifyMark("AC1", "01", `${acSignature(D.byCampaign)}#${acSignature(D.byAdset)}`) : {})}>
         <Select label="種別" value={type} onChange={(v) => setType(v as typeof type)} options={[{ value: "all", label: "両方表示" }, { value: "shukyaku", label: "集客のみ" }, { value: "kyujin", label: "求人のみ" }]} />
         <Select label="区分" value={kubun} onChange={(v) => setKubun(v as typeof kubun)} options={[{ value: "all", label: "両方表示" }, { value: "chokuei", label: "直営のみ" }, { value: "fc", label: "FCのみ" }]} />
         <Select
@@ -842,7 +867,7 @@ export default function Ads() {
 
           {/* 日次リード推移 */}
           {chartData.length > 0 && (
-            <div className="rounded-2xl border border-border/60 bg-white/70 shadow-sm p-4 mb-6">
+            <div className="rounded-2xl border border-border/60 bg-white/70 shadow-sm p-4 mb-6" {...verifyMark("AG1", "01", chartData.map((row) => `${row.集客},${row.求人}`).join(";"))}>
               <div className="text-sm font-bold text-foreground mb-3">日次リード推移（集客 / 求人）</div>
               <ResponsiveContainer width="100%" height={220}>
                 <LineChart data={chartData} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
