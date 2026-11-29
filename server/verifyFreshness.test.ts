@@ -94,7 +94,7 @@ describe("照合ジョブ", () => {
       tasks: expectedTaskFields(src.tasks!, synced),
     };
     screen.tasks!["02"] = { ...screen.tasks!["02"], count: "987654", reason: "REASON_TOKEN" };
-    const items = evaluate(src, screen, NOW);
+    const items = evaluate(src, screen, NOW, syncedAt);
     const text = publicText(toPublicResult("2026-11-29T00:00:00.000Z", items));
     expect(text).toBeTruthy();
     expect(text).not.toContain("STORE_A");
@@ -152,9 +152,11 @@ describe("照合ジョブ", () => {
       NOW,
     );
     expect(items).toHaveLength(VERIFY_ROW_IDS.length);
-    expect(items.every((item) => item.status === "nodata")).toBe(true);
+    expect(items.filter((item) => item.id !== "T5").every((item) => item.status === "nodata")).toBe(true);
+    expect(items.find((item) => item.id === "T5")?.status).toBe("unconnected");
     const coverage = groupCoverage(items);
-    expect(VERIFY_GROUPS.every((group) => coverage[group] === "none")).toBe(true);
+    expect(coverage.T5).toBe("none");
+    expect(VERIFY_GROUPS.filter((group) => group !== "T5").every((group) => coverage[group] === "none")).toBe(true);
     expect(publicText(toPublicResult("2026-11-29T00:00:00.000Z", items))).toContain('"status": "nodata"');
   });
 

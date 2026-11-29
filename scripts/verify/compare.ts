@@ -5,7 +5,7 @@
 
 import { VERIFY_ROW_IDS } from "./items";
 
-export type ItemStatus = "match" | "mismatch" | "nodata";
+export type ItemStatus = "match" | "mismatch" | "nodata" | "unconnected";
 
 export type ItemResult = { id: string; status: ItemStatus };
 
@@ -66,18 +66,19 @@ export function publicText(result: PublicResult): string | null {
   for (const item of result.items) {
     if (Object.keys(item).sort().join(",") !== "id,status") return null;
     if (!ALLOWED_IDS.has(item.id)) return null;
-    if (item.status !== "match" && item.status !== "mismatch" && item.status !== "nodata") return null;
+    if (item.status !== "match" && item.status !== "mismatch" && item.status !== "nodata" && item.status !== "unconnected") return null;
   }
   const text = `${JSON.stringify({ checkedAt: result.checkedAt, items: result.items.map((item) => ({ id: item.id, status: item.status })) }, null, 2)}\n`;
   if (/[¥￥]|https?:|password|notion_token/i.test(text)) return null;
   return text;
 }
 
-export function summarizeCounts(items: ItemResult[]): { match: number; mismatch: number; nodata: number } {
+export function summarizeCounts(items: ItemResult[]): { match: number; mismatch: number; nodata: number; unconnected: number } {
   return {
     match: items.filter((i) => i.status === "match").length,
     mismatch: items.filter((i) => i.status === "mismatch").length,
     nodata: items.filter((i) => i.status === "nodata").length,
+    unconnected: items.filter((i) => i.status === "unconnected").length,
   };
 }
 

@@ -5,15 +5,14 @@
  * 一致の幅は items.ts 冒頭の1行ずつ。
  */
 
-import { summarize, type GbpEntry } from "@/lib/gbpSummary";
-import { summarizeTasks, type TaskLogEntry, type TaskStatus } from "@/lib/taskSummary";
 import { GBP_SLOTS, LOG_TASKS, SNAPSHOT_LAG_MS, SYNC_GBP_SNAPSHOT, SYNC_TASK_SNAPSHOT, TASK_SLOTS, VERIFY_ROW_IDS, groupOf } from "./items";
+import { shownCount, shownReason, summarizeGbp, summarizeLog } from "./rules/view";
 
 export type StoreRow = { name: string; area: string; openedOn: string | null };
 export type TaskRow = { at: string; task: string; result: string; count: number | null; reason: string };
 export type GbpRow = { at: string; store: string; kind: string; result: string };
 
-export type ItemStatus = "match" | "mismatch" | "nodata";
+export type ItemStatus = "match" | "mismatch" | "nodata" | "unconnected";
 export type ItemResult = { id: string; status: ItemStatus };
 
 export type GbpFields = { posts: string; photos: string; lastPost: string; lastPhoto: string; state: string };
@@ -66,38 +65,8 @@ function textKey(value: string): string {
   return value.normalize("NFC").trim();
 }
 
-function asTask(rows: TaskRow[]): TaskLogEntry[] {
-  return rows.map((r) => ({ at: r.at, task: r.task, result: r.result, count: r.count, reason: r.reason }));
-}
-
-function asGbp(rows: GbpRow[]): GbpEntry[] {
-  return rows.map((r) => ({
-    at: r.at,
-    store: r.store,
-    kind: r.kind,
-    result: r.result,
-    theme: "",
-    text: "",
-    photoUrl: "",
-    link: "",
-    reason: "",
-  }));
-}
-
-/** 画面が件数を出しているときだけ、その整数。出ていなければ空。 */
-export function shownCount(s: TaskStatus): string {
-  if (s.latest?.count != null && s.label === s.latest.result && s.latest.result === "成功") return String(s.latest.count);
-  return "";
-}
-
-/** 画面が理由を出しているときだけ、その文言。成功の行は出さない。 */
-export function shownReason(s: TaskStatus): string {
-  if (s.latest?.reason && s.latest.result !== "成功") return s.latest.reason;
-  return "";
-}
-
 export function expectedGbpFields(gbp: GbpRow[], syncedAt: Date): Record<string, GbpFields> {
-  const rows = summarize(asGbp(gbp), syncedAt);
+  const rows = summarizeGbp(gbp, syncedAt);
   const out: Record<string, GbpFields> = {};
   GBP_SLOTS.forEach((n, index) => {
     const row = rows[index];
@@ -114,8 +83,8 @@ export function expectedGbpFields(gbp: GbpRow[], syncedAt: Date): Record<string,
 }
 
 export function expectedTaskFields(tasks: TaskRow[], syncedAt: Date): Record<string, TaskFields> {
-  const rows = summarizeTasks(asTask(tasks), [], syncedAt);
-  const byName = new Map(rows.map((row) => [row.def.name, row]));
+  const rows = summarizeLog(tasks, syncedAt);
+  const byName = new Map(rows.map((row) => [row.name, row]));
   const out: Record<string, TaskFields> = {};
   LOG_TASKS.forEach((task, index) => {
     const row = byName.get(task.name);
@@ -167,7 +136,7 @@ function byText(id: string, expected: string, actual: string | undefined): ItemR
   return { id, status: textKey(expected) === textKey(actual) ? "match" : "mismatch" };
 }
 
-export function evaluate(source: SourceData, screen: ScreenData, now: Date): ItemResult[] {
+export function evaluate(source: SourceData, screen: ScreenData, now: Date, copyAt: string | null = null): ItemResult[] {
   const items: ItemResult[] = [];
 
   if (!source.stores || screen.storeCount === null) items.push(nodata("H1"));
@@ -176,7 +145,7 @@ export function evaluate(source: SourceData, screen: ScreenData, now: Date): Ite
   const syncedMs = screen.syncedAt ? Date.parse(screen.syncedAt) : Number.NaN;
   const synced = Number.isNaN(syncedMs) ? null : new Date(syncedMs);
   const gbpAsOf = source.gbp && synced ? rowsAtOrBefore(source.gbp, synced) : null;
-  const gbpRows = gbpAsOf && synced ? summarize(asGbp(gbpAsOf), synced) : null;
+  const gbpRows = gbpAsOf && synced ? summarizeGbp(gbpAsOf, synced) : null;
   for (const [index, n] of GBP_SLOTS.entries()) {
     const row = gbpRows?.[index];
     const seen = screen.gbp?.[n];
@@ -192,8 +161,8 @@ export function evaluate(source: SourceData, screen: ScreenData, now: Date): Ite
   }
 
   const tasksAsOf = source.tasks && synced ? rowsAtOrBefore(source.tasks, synced) : null;
-  const taskRows = tasksAsOf && synced ? summarizeTasks(asTask(tasksAsOf), [], synced) : null;
-  const byName = new Map(taskRows?.map((s) => [s.def.name, s]));
+  const taskRows = tasksAsOf && synced ? summarizeLog(tasksAsOf, synced) : null;
+  const byName = new Map(taskRows?.map((s) => [s.name, s]));
   for (const [index, task] of LOG_TASKS.entries()) {
     const n = TASK_SLOTS[index];
     const row = byName.get(task.name);
@@ -212,6 +181,9 @@ export function evaluate(source: SourceData, screen: ScreenData, now: Date): Ite
 
   items.push(snapshotItem(SYNC_TASK_SNAPSHOT, source.tasks, synced));
   items.push(snapshotItem(SYNC_GBP_SNAPSHOT, source.gbp, synced));
+  if (!copyAt) items.push({ id: "T5", status: "unconnected" });
+  else if (!screen.syncedAt) items.push(nodata("T5"));
+  else items.push({ id: "T5", status: copyAt === screen.syncedAt ? "match" : "mismatch" });
 
   if (items.length !== VERIFY_ROW_IDS.length) {
     const have = new Set(items.map((item) => item.id));
@@ -232,7 +204,7 @@ export function groupCoverage(items: ItemResult[]): Record<string, GroupCoverage
   }
   const out: Record<string, GroupCoverage> = {};
   for (const [group, statuses] of grouped) {
-    const unread = statuses.filter((status) => status === "nodata").length;
+    const unread = statuses.filter((status) => status === "nodata" || status === "unconnected").length;
     if (unread === statuses.length) out[group] = "none";
     else if (unread === 0) out[group] = "full";
     else out[group] = "partial";

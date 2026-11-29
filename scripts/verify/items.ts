@@ -14,14 +14,16 @@
  * T4 次の予定: その範囲で計算した次の予定時刻。日本時間の分まで一致。両方とも無しなら一致。
  * sync.task-snapshot: 実行記録に写しより新しい行があり、最も新しい行が写しより90分（定時30分の3回分。1回遅れても次で拾える）を超えて新しいときだけ不一致。行の中身は出さない。
  * sync.gbp-snapshot: Googleマップの公開履歴も同じ90分。写しの時刻は自動タスク画面の更新時刻。行の中身は出さない。
+ * T5 取り込み時刻: 画面の写し時刻と、taskLog.ts に書かれた取り込み時刻の完全一致。片方が読めなければ、元が無いときは未接続、画面が無いときはデータなし。
  *
- * 画面の院一覧は11院、実行記録のタスクは6本。G は11行、T は6行。
- * 公開してよいのは、このIDと match / mismatch / nodata と時刻だけ。
+ * 画面の院一覧は11院、実行記録のタスクは6本。G は11行、T は6行。T5 は1行。
+ * 計算は scripts/verify/rules/view.ts。画面の計算関数は import しない。
+ * 公開してよいのは、このIDと match / mismatch / nodata / unconnected と時刻だけ。
  */
 
-import { GBP_STORES, TASKS } from "@/lib/taskSummary";
+import { GBP_STORES, LOG_TASK_DEFS } from "./rules/view";
 
-export const LOG_TASKS = TASKS.filter((task) => task.source === "log");
+export const LOG_TASKS = LOG_TASK_DEFS;
 
 export const GBP_SLOTS = GBP_STORES.map((_, index) => slot(index));
 export const TASK_SLOTS = LOG_TASKS.map((_, index) => slot(index));
@@ -56,11 +58,12 @@ export const VERIFY_ROW_IDS = [
   ...rows("T2", TASK_SLOTS),
   ...rows("T3", TASK_SLOTS),
   ...rows("T4", TASK_SLOTS),
+  "T5",
   SYNC_TASK_SNAPSHOT,
   SYNC_GBP_SNAPSHOT,
 ];
 
-export const VERIFY_GROUPS = ["H1", "G1", "G2", "G3", "G4", "G5", "T1", "T2", "T3", "T4", SYNC_TASK_SNAPSHOT, SYNC_GBP_SNAPSHOT] as const;
+export const VERIFY_GROUPS = ["H1", "G1", "G2", "G3", "G4", "G5", "T1", "T2", "T3", "T4", "T5", SYNC_TASK_SNAPSHOT, SYNC_GBP_SNAPSHOT] as const;
 
 export function groupOf(id: string): string {
   if (id.startsWith("sync.")) return id;
