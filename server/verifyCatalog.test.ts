@@ -1,4 +1,7 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { proratedMonthlyFee } from "../client/src/lib/storeOpening";
+import { hpbFee } from "../scripts/verify/catalog/hpbFee";
 import { CATALOG_IDS, catalogItems } from "../scripts/verify/catalog";
 import { blankProbe } from "../scripts/verify/catalog/probe";
 import { one } from "../scripts/verify/catalog/item";
@@ -100,5 +103,32 @@ describe("スプレッドシート由来の項目", () => {
     expect(report.find((item) => item.id === "N4")?.status).toBe("nodata");
     expect(report.find((item) => item.id === "A5")?.status).toBe("nodata");
     expect(report.find((item) => item.id === "K1")?.status).toBe("unconnected");
+  });
+
+  it("手作業13項目はファイルが無いと未接続で、128項目が一度ずつ並ぶ", () => {
+    const closed = catalogItems(blankProbe());
+    expect(closed.find((item) => item.id === "D1")?.status).toBe("unconnected");
+    expect(closed.find((item) => item.id === "A3")?.status).toBe("unconnected");
+    const open = catalogItems(blankProbe({ manual: true }));
+    expect(open.find((item) => item.id === "D12")?.status).toBe("nodata");
+    expect(open.find((item) => item.id === "A3")?.status).toBe("nodata");
+    expect(hpbFee(55000, "2026-10-01", "2026-10-31", "")).toBe(55000);
+    expect(hpbFee(55000, "2026-10-29", "2026-11-27", "2026-11")).toBe(proratedMonthlyFee(55000, "2026-10-29", "2026-11-27", "2026-11"));
+    const notion = ["H1", "G1", "G2", "G3", "G4", "G5", "T1", "T2", "T3", "T4", "T5"];
+    const all = [...notion, ...CATALOG_IDS];
+    expect(all).toHaveLength(128);
+    expect(new Set(all).size).toBe(128);
+    const text = publicText(
+      toPublicResult("2026-11-29T00:00:00.000Z", [
+        ...VERIFY_ROW_IDS.map((id) => ({ id, status: "nodata" as const })),
+        ...closed,
+      ]),
+      [...VERIFY_ROW_IDS, ...CATALOG_IDS],
+    );
+    expect(text).toBeTruthy();
+    expect(text).not.toMatch(/院|55000|1546811782844907/);
+    for (const file of readdirSync("scripts/verify/catalog")) {
+      expect(readFileSync(`scripts/verify/catalog/${file}`, "utf8")).not.toMatch(/春日院|口コミ本文/);
+    }
   });
 });
