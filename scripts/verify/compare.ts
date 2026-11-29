@@ -56,16 +56,15 @@ export function toPublicResult(checkedAt: string, items: ItemResult[]): PublicRe
   };
 }
 
-const ALLOWED_IDS = new Set<string>(VERIFY_ROW_IDS);
-
 /** 公開してよいJSONだけを通す。条件を外れた結果は書かない。 */
-export function publicText(result: PublicResult): string | null {
+export function publicText(result: PublicResult, ids: readonly string[] = VERIFY_ROW_IDS): string | null {
+  const allowed = new Set<string>(ids);
   if (!result.checkedAt || Number.isNaN(Date.parse(result.checkedAt))) return null;
-  if (result.items.length !== VERIFY_ROW_IDS.length) return null;
+  if (result.items.length !== ids.length) return null;
   if (Object.keys(result).sort().join(",") !== "checkedAt,items") return null;
   for (const item of result.items) {
     if (Object.keys(item).sort().join(",") !== "id,status") return null;
-    if (!ALLOWED_IDS.has(item.id)) return null;
+    if (!allowed.has(item.id)) return null;
     if (item.status !== "match" && item.status !== "mismatch" && item.status !== "nodata" && item.status !== "unconnected") return null;
   }
   const text = `${JSON.stringify({ checkedAt: result.checkedAt, items: result.items.map((item) => ({ id: item.id, status: item.status })) }, null, 2)}\n`;

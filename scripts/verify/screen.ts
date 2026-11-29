@@ -41,7 +41,43 @@ function chromiumFromInstalled(): { launch: (opts: object) => Promise<Browser> }
   }
 }
 
-export async function readScreen(base = process.env.VERIFY_BASE_URL || DEFAULT_BASE): Promise<ScreenData> {
+export type ScreenMetrics = Record<string, string[]>;
+
+function groupMetrics(rows: { id: string; slot: string; value: string }[]): ScreenMetrics {
+  const grouped = new Map<string, { slot: string; value: string }[]>();
+  for (const row of rows) {
+    const list = grouped.get(row.id) ?? [];
+    list.push(row);
+    grouped.set(row.id, list);
+  }
+  const out: ScreenMetrics = {};
+  for (const [id, list] of grouped) {
+    out[id] = list.sort((a, b) => a.slot.localeCompare(b.slot)).map((row) => row.value);
+  }
+  return out;
+}
+
+async function readMetrics(page: Page): Promise<{ id: string; slot: string; value: string }[]> {
+  return page.locator('[data-testid="verify-metric"], [data-testid="verify-metric-row"]').evaluateAll((els) => {
+    const rows: { id: string; slot: string; value: string }[] = [];
+    for (const el of els) {
+      const id = el.getAttribute("data-verify-id");
+      const value = el.getAttribute("data-verify-value");
+      if (id && value != null) rows.push({ id, slot: el.getAttribute("data-verify-slot") || "", value });
+      if (el.getAttribute("data-testid") === "verify-metric-row") {
+        const slot = el.getAttribute("data-verify-slot") || "";
+        for (const attr of el.getAttributeNames()) {
+          const found = attr.match(/^data-verify-d(\d+)$/);
+          if (!found) continue;
+          rows.push({ id: `D${found[1]}`, slot, value: el.getAttribute(attr) || "" });
+        }
+      }
+    }
+    return rows;
+  });
+}
+
+export async function readScreen(base = process.env.VERIFY_BASE_URL || DEFAULT_BASE): Promise<ScreenData & { metrics: ScreenMetrics }> {
   if (process.env.DEBUG?.includes("pw:")) delete process.env.DEBUG;
   const chromium = chromiumFromInstalled();
   let browser: Browser;
@@ -58,7 +94,8 @@ export async function readScreen(base = process.env.VERIFY_BASE_URL || DEFAULT_B
   const page = await context.newPage();
   page.on("console", () => undefined);
   page.on("pageerror", () => undefined);
-  const screen: ScreenData = { storeCount: null, syncedAt: null, gbp: null, tasks: null };
+  const screen: ScreenData & { metrics: ScreenMetrics } = { storeCount: null, syncedAt: null, gbp: null, tasks: null, metrics: {} };
+  const found: { id: string; slot: string; value: string }[] = [];
   try {
     try {
       await page.goto(joinUrl(base, "/"), { waitUntil: "domcontentloaded", timeout: 60000 });
@@ -67,6 +104,13 @@ export async function readScreen(base = process.env.VERIFY_BASE_URL || DEFAULT_B
         els.map((el) => (el.getAttribute("data-verify-name") || "").trim()).filter(Boolean),
       );
       if (names.length > 0) screen.storeCount = names.length;
+      found.push(...(await readMetrics(page)));
+      await page.goto(joinUrl(base, "/ads"), { waitUntil: "domcontentloaded", timeout: 60000 });
+      await page.locator('[data-testid="verify-metric"]').first().waitFor({ timeout: 20000 }).catch(() => undefined);
+      found.push(...(await readMetrics(page)));
+      await page.goto(joinUrl(base, "/diagnosis"), { waitUntil: "domcontentloaded", timeout: 60000 });
+      await page.locator('[data-testid="verify-metric"], [data-testid="verify-metric-row"]').first().waitFor({ timeout: 20000 }).catch(() => undefined);
+      found.push(...(await readMetrics(page)));
     } catch {
       console.log("screen-read-failed stores");
     }
@@ -118,10 +162,12 @@ export async function readScreen(base = process.env.VERIFY_BASE_URL || DEFAULT_B
         return out;
       });
       if (Object.keys(gbp).length > 0) screen.gbp = gbp;
+      found.push(...(await readMetrics(page)));
     } catch {
       console.log("screen-read-failed gbp");
       screen.gbp = null;
     }
+    screen.metrics = groupMetrics(found);
   } finally {
     await context.close().catch(() => undefined);
     await browser.close().catch(() => undefined);
