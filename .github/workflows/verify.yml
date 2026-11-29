@@ -1,7 +1,8 @@
 # 画面の数字が Notion の写しと合っているかを、毎日人の手なしで確かめる。
-# 結果に書いてよいのは項目ID・一致／不一致／データなし・件数・時刻だけ。
-# 値（氏名・売上・金額・口コミ本文）はログにも JSON にも Issue にも出さない。
-# Notion は読むだけ。鍵は既存の NOTION_TOKEN。新しい secret は足さない。
+# 結果に書いてよいのは項目ID・一致／不一致／データなし／未接続・件数・時刻だけ。
+# 値（氏名・売上・金額・口コミ本文・広告名・トークン）はログにも JSON にも Issue にも出さない。
+# Notion は読むだけ。鍵は既存の NOTION_TOKEN。
+# Meta は既存の Actions secret META_ACCESS_TOKEN を読む。未設定なら未接続。値は出さない。
 # 目印（data-testid）が本番に無いあいだは、画面側がデータなしになる。
 name: Verify source
 
@@ -38,6 +39,7 @@ jobs:
       - name: 照合
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
           GH_TOKEN: ${{ github.token }}
           VERIFY_ISSUE: "1"
           VERIFY_BASE_URL: https://voc1414.github.io/monet-dashboard/admin-view

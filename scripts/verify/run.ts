@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { VerifySafeError, publicText, summarizeCounts, toPublicResult } from "./compare";
 import { evaluate } from "./evaluate";
 import { openIssueIfNeeded } from "./issue";
+import { accountCountLines, probeMetaAccount } from "./metaAccount";
 import { readSources } from "./notion";
 import { readScreen } from "./screen";
 
@@ -18,7 +19,8 @@ async function main(): Promise<void> {
   const checkedAt = new Date().toISOString();
   const source = await readSources();
   const screen = await readScreen();
-  const items = evaluate(source, screen, new Date());
+  const meta = await probeMetaAccount();
+  const items = evaluate(source, screen, new Date(), meta.status);
   const text = publicText(toPublicResult(checkedAt, items));
   if (!text) {
     console.log("result-rejected");
@@ -32,8 +34,10 @@ async function main(): Promise<void> {
   console.log(`match ${counts.match}`);
   console.log(`mismatch ${counts.mismatch}`);
   console.log(`nodata ${counts.nodata}`);
+  console.log(`unconnected ${counts.unconnected}`);
+  for (const line of accountCountLines(meta)) console.log(line);
   console.log(`elapsedMin ${((Date.now() - started) / 60000).toFixed(1)}`);
-  if (counts.mismatch + counts.nodata > 0) openIssueIfNeeded("result", checkedAt, items);
+  if (counts.mismatch + counts.nodata + counts.unconnected > 0) openIssueIfNeeded("result", checkedAt, items);
 }
 
 main().catch((error: unknown) => {

@@ -7,7 +7,8 @@
 
 import { summarize, type GbpEntry } from "@/lib/gbpSummary";
 import { summarizeTasks, type TaskLogEntry, type TaskStatus } from "@/lib/taskSummary";
-import { GBP_SLOTS, LOG_TASKS, SNAPSHOT_LAG_MS, SYNC_GBP_SNAPSHOT, SYNC_TASK_SNAPSHOT, TASK_SLOTS, VERIFY_ROW_IDS, groupOf } from "./items";
+import { GBP_SLOTS, LOG_TASKS, META_ACCOUNT, META_TOKEN_EXPIRY, SNAPSHOT_LAG_MS, SYNC_GBP_SNAPSHOT, SYNC_TASK_SNAPSHOT, TASK_SLOTS, VERIFY_ROW_IDS, groupOf } from "./items";
+import { tokenExpiryStatus } from "./metaAccount";
 
 export type StoreRow = { name: string; area: string; openedOn: string | null };
 export type TaskRow = { at: string; task: string; result: string; count: number | null; reason: string };
@@ -167,7 +168,12 @@ function byText(id: string, expected: string, actual: string | undefined): ItemR
   return { id, status: textKey(expected) === textKey(actual) ? "match" : "mismatch" };
 }
 
-export function evaluate(source: SourceData, screen: ScreenData, now: Date): ItemResult[] {
+export function evaluate(
+  source: SourceData,
+  screen: ScreenData,
+  now: Date,
+  account: "match" | "unconnected" = "unconnected",
+): ItemResult[] {
   const items: ItemResult[] = [];
 
   if (!source.stores || screen.storeCount === null) items.push(nodata("H1"));
@@ -212,6 +218,8 @@ export function evaluate(source: SourceData, screen: ScreenData, now: Date): Ite
 
   items.push(snapshotItem(SYNC_TASK_SNAPSHOT, source.tasks, synced));
   items.push(snapshotItem(SYNC_GBP_SNAPSHOT, source.gbp, synced));
+  items.push({ id: META_TOKEN_EXPIRY, status: tokenExpiryStatus(now) });
+  items.push({ id: META_ACCOUNT, status: account });
 
   if (items.length !== VERIFY_ROW_IDS.length) {
     const have = new Set(items.map((item) => item.id));
@@ -232,7 +240,7 @@ export function groupCoverage(items: ItemResult[]): Record<string, GroupCoverage
   }
   const out: Record<string, GroupCoverage> = {};
   for (const [group, statuses] of grouped) {
-    const unread = statuses.filter((status) => status === "nodata").length;
+    const unread = statuses.filter((status) => status === "nodata" || status === "unconnected").length;
     if (unread === statuses.length) out[group] = "none";
     else if (unread === 0) out[group] = "full";
     else out[group] = "partial";
