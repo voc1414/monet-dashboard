@@ -333,7 +333,7 @@ export default function Home() {
               >
                 <div className="flex items-center gap-3">
                   <MapPin className="w-4 h-4 text-primary" />
-                  <span className="font-bold text-sm text-foreground" data-testid="verify-store-area">{areaGroup.area}</span>
+                  <span className="font-bold text-sm text-foreground" data-testid="verify-store-area" data-verify-name={areaGroup.area}>{areaGroup.area}</span>
                   <span className="text-xs text-muted-foreground">{areaGroup.stores.length}店舗</span>
                 </div>
                 <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
@@ -369,7 +369,7 @@ export default function Home() {
                                     <img src={storeThumb} alt="monet" className="w-full h-full object-cover" />
                                   </div>
                                   <div>
-                                    <h3 className="font-bold text-foreground text-sm group-hover:text-primary transition-colors flex items-center gap-1.5" data-testid="verify-store-name">
+                                    <h3 className="font-bold text-foreground text-sm group-hover:text-primary transition-colors flex items-center gap-1.5" data-testid="verify-store-name" data-verify-name={st.shortName}>
                                       {st.shortName}
                                       {isNewStore(st.shortName) && (
                                         <span className="text-[10px] font-bold text-orange-600 bg-orange-50 border border-orange-200 rounded px-1 py-0.5 leading-none">NEW</span>
