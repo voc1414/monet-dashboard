@@ -1,6 +1,7 @@
 /**
  * 元データへ届くかだけを見る。本文・金額・名前は読んでも捨て、ログには出さない。
  */
+import { existsSync } from "node:fs";
 
 export type Probe = {
   monet: boolean;
@@ -84,6 +85,8 @@ export async function loadProbe(): Promise<Probe> {
   const probe = blankProbe({ metaToken: Boolean(token) });
   if (!token) console.log("meta-read-failed token");
   else probe.metaApi = await metaApiOk(token);
+  probe.manual = existsSync(new URL("../../../client/src/data/adsDiagnosis/2026-11-29.ts", import.meta.url));
+  if (!probe.manual) console.log("manual-read-failed");
   const keys = Object.keys(SHEET) as (keyof typeof SHEET)[];
   await Promise.all(
     keys.map(async (key) => {
