@@ -188,7 +188,7 @@ export default function Recruit() {
         <details className="group rounded-2xl border border-border/60 bg-white/70 px-4 shadow-sm">
           <summary className="flex min-h-[48px] cursor-pointer list-none items-center gap-1.5 text-sm font-bold text-foreground [&::-webkit-details-marker]:hidden">
             <Chevron />
-            辞退・お断り・退職など
+            辞退・お断り・退職・自然辞退など
             <span className="text-xs font-medium text-muted-foreground tabular-nums">{s.byGroup.ended + s.byGroup.blank + s.byGroup.unknown}件</span>
           </summary>
           <div className="pb-3 pl-5 text-xs">
@@ -210,7 +210,7 @@ export default function Recruit() {
               Notion「全スタッフ一覧」の{s.rowCount}行を、どれか1つの区分に1回ずつ数えています（合計 {s.counted}
               {s.counted === s.rowCount ? "・一致" : "・不一致"}）。名前は取り込んでいません。
             </p>
-            <p>在籍＝入社済。採用予定＝入社前・仮入社・内定済み契約完了。選考中＝事前ヒアリング待ち・済み・見学待ち・面接予定・空き待ち・内定済み未契約。社員＝正社員・時短・日短（A/Bを含む）。</p>
+            <p>在籍＝入社済。採用予定＝入社前・仮入社・内定済み契約完了。選考中＝事前ヒアリング待ち・済み・見学待ち・面接予定・空き待ち・内定済み未契約。終了＝辞退・お断り・退職・自然辞退。社員＝正社員・時短・日短（A/Bを含む）。</p>
             <p>店舗が空の人は希望店舗の行に、どちらも空か希望店舗が「その他」の人は「店舗未定」に入れています。</p>
             <p>内定済み未契約は、採用・在籍か旧列「採用ステータス」のどちらかがこの値の人です（在籍・採用予定・選考中の人だけ。うち在籍 {s.naiteiByGroup.active}・採用予定 {s.naiteiByGroup.planned}・選考中 {s.naiteiByGroup.selecting}）。</p>
             <div>

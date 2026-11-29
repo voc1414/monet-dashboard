@@ -69,6 +69,33 @@ describe("採用の集計", () => {
     for (const o of snap.options.employment) expect(isKnownEmployment(o), o).toBe(true);
   });
 
+  it("自然辞退は終了に入り、未分類にしない", () => {
+    expect(groupOfStage("自然辞退")).toBe("ended");
+    const snap: RecruitSnapshot = {
+      syncedAt: "2026-11-29T00:00:00+09:00",
+      rowCount: 1,
+      options: { stage: ["自然辞退"], employment: ["正社員"], store: ["堀江院"] },
+      cells: [{ store: "堀江院", hope: "", employment: "正社員", stage: "自然辞退", oldStatus: "", dashboardTarget: false, count: 1 }],
+    };
+    const s = summarizeRecruit(snap, ORDER);
+    expect(s.byGroup).toEqual({ active: 0, planned: 0, selecting: 0, ended: 1, blank: 0, unknown: 0 });
+    expect(s.counted).toBe(1);
+    const src = {
+      rows: [{ store: "堀江院", hope: "", employment: "正社員", stage: "自然辞退", oldStatus: "", dashboardTarget: false }],
+      stageOptions: ["自然辞退", "辞退", "お断り", "退職"],
+    };
+    const scr = {
+      rows: "1",
+      counted: "1",
+      ended: "1/0/0",
+      stages: "自然辞退:1,辞退:0,お断り:0,退職:0",
+      gap: "0",
+      stores: { 堀江院: { active: "0/0/0", planned: "0/0/0", selecting: "0", naitei: "0" }, 全店合計: { active: "0/0/0", planned: "0/0/0", selecting: "0", naitei: "0" } },
+    };
+    // expectedRecruit の stages は stageOptions 順ではなく sort 済み
+    expect(evaluateRecruit(src, { ...scr, stages: expectedRecruit(src).stages }).every((i) => i.status === "match")).toBe(true);
+  });
+
   it("雇用形態の区分: A/B は同じ、空は未設定", () => {
     expect(empKind("時短正社員A")).toBe("時短");
     expect(empKind("日短正社員B")).toBe("日短");
