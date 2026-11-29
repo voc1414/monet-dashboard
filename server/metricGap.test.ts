@@ -4,6 +4,7 @@ import { shukyakuSpendByStore } from "../client/src/data/adsDiagnosis/metaAdsets
 import { STORE_MASTER } from "../client/src/data/storeMaster";
 import {
   beforeOpening,
+  beforeOpeningVisitNote,
   diagnosisNewVisits,
   diagnosisPendingLines,
   diagnosisSlots,
@@ -12,6 +13,7 @@ import {
   KASUGA_PENDING_NOTE,
   parseYmdRange,
   PENDING_LABEL,
+  shownEarlyNewVisits,
   storeMetricTexts,
   sumVisitsInRange,
   type VisitRow,
@@ -95,7 +97,48 @@ describe("診断と広告の数値の抜け", () => {
     expect(hon.grade).toBe("C");
     expect(hon.newVisits).toBeNull();
     const master = STORE_MASTER.find((s) => s.name === "本通院")!;
+    expect(master.openedOn).toBe("2026-12-21");
     expect(master.openedOn! > period.until).toBe(true);
+  });
+
+  it("開店前で新規来店が確認中のときは「—」と開店日の注記。半角スペースは入れない", () => {
+    const master = STORE_MASTER.find((s) => s.name === "本通院")!;
+    const note = beforeOpeningVisitNote(master.openedOn!);
+    expect(note).toBe("開店前（開店日2026-12-21）");
+    expect(note).not.toMatch(/ /);
+
+    const pending = diagnosisNewVisits({
+      storeName: "本通",
+      snapshot: null,
+      rows: [],
+      since: period.since,
+      until: period.until,
+    });
+    expect(pending).toEqual({ text: PENDING_LABEL, note });
+    expect(shownEarlyNewVisits("本通", pending, true)).toEqual({ text: "—", note });
+    expect(shownEarlyNewVisits("本通院", pending, true)).toEqual({ text: "—", note });
+    expect(shownEarlyNewVisits("本通", pending, false)).toEqual(pending);
+    expect(shownEarlyNewVisits("本通", { text: "4", note: null }, true)).toEqual({ text: "4", note: null });
+    expect(shownEarlyNewVisits("本通", { text: "…", note: null }, true)).toEqual({ text: "…", note: null });
+
+    const live = storeMetricTexts({
+      name: "本通院",
+      spend: 1,
+      line: 1,
+      newVisits: null,
+      periodUntil: period.until,
+    });
+    expect(live.newVisits).toEqual({ text: PENDING_LABEL, note });
+
+    const takasaki = diagnosisNewVisits({
+      storeName: "高崎院",
+      snapshot: null,
+      rows: [],
+      since: period.since,
+      until: period.until,
+    });
+    expect(takasaki.note).toBe("開店日未定");
+    expect(shownEarlyNewVisits("高崎", takasaki, true)).toEqual({ text: "—", note: "開店日未定" });
   });
 
   it("営業中の確認中は春日の日次が無いときだけ。広告費は広告セットの合計と一致する", () => {
@@ -203,7 +246,7 @@ describe("診断と広告の数値の抜け", () => {
     });
     expect(unopened.spend.text).toBe("¥54,376");
     expect(unopened.line.text).toBe("185");
-    expect(unopened.newVisits.text).toBe("—");
+    expect(unopened.newVisits).toEqual({ text: "—", note: null });
     expect(unopened.gaps).toEqual([]);
 
     const undecided = storeMetricTexts({
