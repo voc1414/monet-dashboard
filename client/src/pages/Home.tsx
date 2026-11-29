@@ -268,12 +268,12 @@ export default function Home() {
       {/* KPIカード 6項目: NPSスコア、全店総合売上、全店総合技術売上、全店総合店販売上、全店売上単価、店舗数 */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-8">
         {[
-          { label: "NPSスコア", value: totalResponses > 0 ? `${overallNps > 0 ? "+" : ""}${overallNps}` : "—", icon: TrendingUp, color: "text-[#2D9C8F]", extra: loading ? undefined : (totalResponses > 0 ? getNpsClass(overallNps) : undefined) },
-          { label: "全店総合売上", value: storesWithReport.length > 0 ? formatCurrency(totalAllSales) : "—", icon: DollarSign, color: "text-primary" },
-          { label: "全店総合技術売上", value: storesWithReport.length > 0 ? formatCurrency(totalAllTechSales) : "—", icon: Scissors, color: "text-primary" },
-          { label: "全店総合店販売上", value: storesWithReport.length > 0 ? formatCurrency(totalAllRetailSales) : "—", icon: ShoppingBag, color: "text-primary" },
-          { label: "全店売上単価", value: storesWithReport.length > 0 ? formatCurrency(overallUnitPrice) : "—", icon: BarChart3, color: "text-primary" },
-          { label: "店舗数", value: `${storeCount}`, icon: MapPin, color: "text-primary" },
+          { id: "H6", label: "NPSスコア", value: totalResponses > 0 ? `${overallNps > 0 ? "+" : ""}${overallNps}` : "—", icon: TrendingUp, color: "text-[#2D9C8F]", extra: loading ? undefined : (totalResponses > 0 ? getNpsClass(overallNps) : undefined) },
+          { id: "H2", label: "全店総合売上", value: storesWithReport.length > 0 ? formatCurrency(totalAllSales) : "—", icon: DollarSign, color: "text-primary" },
+          { id: "H3", label: "全店総合技術売上", value: storesWithReport.length > 0 ? formatCurrency(totalAllTechSales) : "—", icon: Scissors, color: "text-primary" },
+          { id: "H4", label: "全店総合店販売上", value: storesWithReport.length > 0 ? formatCurrency(totalAllRetailSales) : "—", icon: ShoppingBag, color: "text-primary" },
+          { id: "H5", label: "全店売上単価", value: storesWithReport.length > 0 ? formatCurrency(overallUnitPrice) : "—", icon: BarChart3, color: "text-primary" },
+          { id: "", label: "店舗数", value: `${storeCount}`, icon: MapPin, color: "text-primary" },
         ].map((stat, i) => (
           <motion.div
             key={stat.label}
@@ -286,7 +286,10 @@ export default function Home() {
                 <div className="flex items-start justify-between mb-1.5">
                   <stat.icon className={`w-4 h-4 ${stat.color}`} />
                 </div>
-                <div className="font-mono-data text-lg lg:text-xl font-bold text-foreground mb-1 truncate">
+                <div
+                  className="font-mono-data text-lg lg:text-xl font-bold text-foreground mb-1 truncate"
+                  {...(!loading && stat.id ? { "data-testid": "verify-metric", "data-verify-id": stat.id, "data-verify-slot": "01", "data-verify-value": stat.value } : {})}
+                >
                   {loading ? "..." : stat.value}
                 </div>
                 <div className="text-[10px] text-muted-foreground leading-tight truncate">{stat.label}</div>
@@ -353,7 +356,14 @@ export default function Home() {
                     </div>
                   ) : (
                     <div className="divide-y divide-border/30">
-                      {areaStores.map((st, i) => (
+                      {areaStores.map((st, i) => {
+                        const slot = String(storeStats.findIndex((row) => row.shortName === st.shortName) + 1).padStart(2, "0");
+                        const salesText = st.hasReportData ? formatCurrency(st.totalSales) : "—";
+                        const unitText = st.hasReportData ? formatCurrency(st.avgUnitPrice) : "—";
+                        const customersText = st.hasReportData ? `${st.totalCustomers}名` : "—";
+                        const newText = st.hasReportData ? `${st.totalNewCustomers}名` : "—";
+                        const rateText = !st.hasReportData ? "—" : st.nextReservationRate > 0 ? `${st.nextReservationRate}%` : "0%";
+                        return (
                         <motion.div
                           key={st.shortName}
                           initial={{ opacity: 0, y: 6 }}
@@ -401,31 +411,31 @@ export default function Home() {
                                 <div className="grid grid-cols-3 sm:grid-cols-5 gap-x-4 gap-y-2">
                                   <div>
                                     <div className="text-[10px] text-muted-foreground mb-0.5">総売上</div>
-                                    <div className="font-mono-data text-sm font-bold">
-                                      {st.hasReportData ? formatCurrency(st.totalSales) : "—"}
+                                    <div className="font-mono-data text-sm font-bold" data-testid="verify-metric" data-verify-id="HC1" data-verify-slot={slot} data-verify-value={salesText}>
+                                      {salesText}
                                     </div>
                                   </div>
                                   <div>
                                     <div className="text-[10px] text-muted-foreground mb-0.5">客単価</div>
-                                    <div className="font-mono-data text-sm font-bold">
-                                      {st.hasReportData ? formatCurrency(st.avgUnitPrice) : "—"}
+                                    <div className="font-mono-data text-sm font-bold" data-testid="verify-metric" data-verify-id="HC3" data-verify-slot={slot} data-verify-value={unitText}>
+                                      {unitText}
                                     </div>
                                   </div>
                                   <div>
                                     <div className="text-[10px] text-muted-foreground mb-0.5">総客数</div>
-                                    <div className="font-mono-data text-sm font-bold">
-                                      {st.hasReportData ? `${st.totalCustomers}名` : "—"}
+                                    <div className="font-mono-data text-sm font-bold" data-testid="verify-metric" data-verify-id="HC2" data-verify-slot={slot} data-verify-value={customersText}>
+                                      {customersText}
                                     </div>
                                   </div>
                                   <div>
                                     <div className="text-[10px] text-muted-foreground mb-0.5">新規数</div>
-                                    <div className="font-mono-data text-sm font-bold">
-                                      {st.hasReportData ? `${st.totalNewCustomers}名` : "—"}
+                                    <div className="font-mono-data text-sm font-bold" data-testid="verify-metric" data-verify-id="HC4" data-verify-slot={slot} data-verify-value={newText}>
+                                      {newText}
                                     </div>
                                   </div>
                                   <div>
                                     <div className="text-[10px] text-muted-foreground mb-0.5">次回予約率</div>
-                                    <div className="font-mono-data text-sm font-bold flex items-center gap-1">
+                                    <div className="font-mono-data text-sm font-bold flex items-center gap-1" data-testid="verify-metric" data-verify-id="HC5" data-verify-slot={slot} data-verify-value={rateText}>
                                       {st.hasReportData ? (
                                         st.nextReservationRate > 0 ? (
                                           <>
@@ -480,7 +490,8 @@ export default function Home() {
                             </div>
                           </Link>
                         </motion.div>
-                      ))}
+                      );
+                      })}
                     </div>
                   )}
                 </div>
