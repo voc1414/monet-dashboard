@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { catalogItems } from "../scripts/verify/catalog";
 import { blankProbe } from "../scripts/verify/catalog/probe";
 import { one } from "../scripts/verify/catalog/item";
+import { MAC_IDS } from "../scripts/verify/catalog/mac";
 import { META_IDS } from "../scripts/verify/catalog/meta";
 import { latestMonetDate, SHEET_IDS } from "../scripts/verify/catalog/sheet";
 import { publicText, toPublicResult } from "../scripts/verify/compare";
@@ -21,7 +22,7 @@ describe("スプレッドシート由来の項目", () => {
 
   it("シートが読めなければ未接続、読めても画面が無ければデータなし。推測で一致にしない", () => {
     const closed = catalogItems(blankProbe());
-    expect(closed.map((item) => item.id)).toEqual([...SHEET_IDS, ...META_IDS]);
+    expect(closed.map((item) => item.id)).toEqual([...SHEET_IDS, ...META_IDS, ...MAC_IDS]);
     expect(closed.every((item) => item.status === "unconnected")).toBe(true);
     const open = catalogItems(blankProbe({ lmessage: true, counseling: true, monet: true }));
     expect(open.filter((item) => (SHEET_IDS as readonly string[]).includes(item.id)).every((item) => item.status === "nodata")).toBe(true);
@@ -36,7 +37,7 @@ describe("スプレッドシート由来の項目", () => {
       ...VERIFY_ROW_IDS.map((id) => ({ id, status: "nodata" as const })),
       ...catalogItems(blankProbe()),
     ];
-    const text = publicText(toPublicResult("2026-11-29T00:00:00.000Z", items), [...VERIFY_ROW_IDS, ...SHEET_IDS, ...META_IDS]);
+    const text = publicText(toPublicResult("2026-11-29T00:00:00.000Z", items), [...VERIFY_ROW_IDS, ...SHEET_IDS, ...META_IDS, ...MAC_IDS]);
     expect(text).toBeTruthy();
     expect(text).toContain('"A4"');
     expect(text).toContain('"unconnected"');
@@ -55,7 +56,7 @@ describe("スプレッドシート由来の項目", () => {
         ...VERIFY_ROW_IDS.map((id) => ({ id, status: "nodata" as const })),
         ...closed,
       ]),
-      [...VERIFY_ROW_IDS, ...SHEET_IDS, ...META_IDS],
+      [...VERIFY_ROW_IDS, ...SHEET_IDS, ...META_IDS, ...MAC_IDS],
     );
     expect(text).toBeTruthy();
     expect(text).not.toContain("1546811782844907");
@@ -73,5 +74,13 @@ describe("スプレッドシート由来の項目", () => {
       screen: { AF1: ["2026-11-27"] },
     }));
     expect(drifted.find((item) => item.id === "AF1")?.status).toBe("mismatch");
+  });
+
+  it("Mac mini由来はサロンボードのシートが読めなければ未接続", () => {
+    const closed = catalogItems(blankProbe());
+    for (const id of MAC_IDS) expect(closed.find((item) => item.id === id)?.status).toBe("unconnected");
+    const open = catalogItems(blankProbe({ salon: true }));
+    for (const id of MAC_IDS) expect(open.find((item) => item.id === id)?.status).toBe("nodata");
+    expect(MAC_IDS).toHaveLength(29);
   });
 });
