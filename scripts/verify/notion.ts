@@ -4,7 +4,10 @@
  */
 
 import type { GbpRow, StoreRow, TaskRow } from "./evaluate";
+import type { RecruitRow, RecruitSource } from "./recruit";
 
+/** 「全スタッフ一覧」。採用画面の照合に使う。名前・かな・日付の列は読まない */
+const STAFF_DB = "2dfab44d3cb98031a890e8de4ed0d1ff";
 const STORE_DB = "354ab44d3cb98068ad2ac3a3aa2e2af2";
 const TASK_DS = process.env.NOTION_TASK_LOG_DS || "424ab44d-3cb9-8195-b5be-000b7cc75cb3";
 const GBP_DS = process.env.NOTION_GBP_HISTORY_DS || "424ab44d-3cb9-81af-aafe-000b3282c1f8";
@@ -114,13 +117,54 @@ function toGbp(page: Page): GbpRow | null {
   return row;
 }
 
-export async function readSources(): Promise<{ stores: StoreRow[] | null; tasks: TaskRow[] | null; gbp: GbpRow[] | null }> {
+function toRecruit(page: Page & { properties?: Record<string, Prop & { checkbox?: boolean }> }): RecruitRow {
+  const props = page.properties ?? {};
+  const sel = (name: string) => (props[name]?.select?.name ?? "").trim();
+  return {
+    store: sel("店舗"),
+    hope: sel("希望店舗"),
+    employment: sel("雇用形態"),
+    stage: sel("採用・在籍"),
+    oldStatus: sel("採用ステータス"),
+    dashboardTarget: (props["ダッシュボード対象"] as { checkbox?: boolean } | undefined)?.checkbox === true,
+  };
+}
+
+/** 採用・在籍のスキーマの選択肢。取れなければ null */
+async function readStageOptions(token: string): Promise<string[] | null> {
+  try {
+    const res = await fetch(`https://api.notion.com/v1/databases/${STAFF_DB}`, {
+      headers: { Authorization: `Bearer ${token}`, "Notion-Version": "2022-06-28" },
+    });
+    if (!res.ok) {
+      await res.arrayBuffer().catch(() => undefined);
+      console.log(`notion-read-failed recruit-schema ${res.status}`);
+      return null;
+    }
+    const json = (await res.json()) as { properties?: Record<string, { select?: { options?: { name?: string }[] } }> };
+    return (json.properties?.["採用・在籍"]?.select?.options ?? []).map((o) => o.name ?? "");
+  } catch {
+    console.log("notion-read-failed recruit-schema");
+    return null;
+  }
+}
+
+export async function readRecruit(token: string): Promise<RecruitSource | null> {
+  const [pages, stageOptions] = await Promise.all([
+    queryAll(`https://api.notion.com/v1/databases/${STAFF_DB}/query`, "2022-06-28", token, {}, "recruit"),
+    readStageOptions(token),
+  ]);
+  if (!pages || !stageOptions || pages.length === 0) return null;
+  return { rows: pages.map(toRecruit), stageOptions };
+}
+
+export async function readSources(): Promise<{ stores: StoreRow[] | null; tasks: TaskRow[] | null; gbp: GbpRow[] | null; recruit: RecruitSource | null }> {
   const token = process.env.NOTION_TOKEN;
   if (!token) {
     console.log("notion-read-failed token");
-    return { stores: null, tasks: null, gbp: null };
+    return { stores: null, tasks: null, gbp: null, recruit: null };
   }
-  const [storePages, taskPages, gbpPages] = await Promise.all([
+  const [storePages, taskPages, gbpPages, recruit] = await Promise.all([
     queryAll(`https://api.notion.com/v1/databases/${STORE_DB}/query`, "2022-06-28", token, {}, "stores"),
     queryAll(
       `https://api.notion.com/v1/data_sources/${TASK_DS}/query`,
@@ -136,11 +180,13 @@ export async function readSources(): Promise<{ stores: StoreRow[] | null; tasks:
       { sorts: [{ property: "日時", direction: "descending" }] },
       "gbp",
     ),
+    readRecruit(token),
   ]);
   const stores = storePages ? storePages.map(toStore).filter((s): s is StoreRow => s !== null) : null;
   return {
     stores: stores && stores.length > 0 ? stores : null,
     tasks: taskPages ? taskPages.map(toTask).filter((s): s is TaskRow => s !== null) : null,
     gbp: gbpPages ? gbpPages.map(toGbp).filter((s): s is GbpRow => s !== null) : null,
+    recruit,
   };
 }

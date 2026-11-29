@@ -15,6 +15,8 @@
  * sync.task-snapshot: 実行記録に写しより新しい行があり、最も新しい行が写しより90分（定時30分の3回分。1回遅れても次で拾える）を超えて新しいときだけ不一致。行の中身は出さない。
  * sync.gbp-snapshot: Googleマップの公開履歴も同じ90分。写しの時刻は自動タスク画面の更新時刻。行の中身は出さない。
  *
+ * R1〜R7 採用画面（/recruit）: 一致のルールは recruit.ts 冒頭。Notion「全スタッフ一覧」から別に数え直して比べる。
+ *
  * 画面の院一覧は11院、実行記録のタスクは6本。G は11行、T は6行。
  * 公開してよいのは、このIDと match / mismatch / nodata と時刻だけ。
  */
@@ -39,6 +41,9 @@ function rows(prefix: string, slots: string[]): string[] {
   return slots.map((n) => `${prefix}.${n}`);
 }
 
+/** 採用画面。店舗ごとの行は1つの項目IDにまとめて比べる（店舗が増えてもIDは増やさない） */
+export const RECRUIT_IDS = ["R1", "R2", "R3", "R4", "R5", "R6", "R7"] as const;
+
 export const SYNC_TASK_SNAPSHOT = "sync.task-snapshot";
 export const SYNC_GBP_SNAPSHOT = "sync.gbp-snapshot";
 
@@ -58,9 +63,10 @@ export const VERIFY_ROW_IDS = [
   ...rows("T4", TASK_SLOTS),
   SYNC_TASK_SNAPSHOT,
   SYNC_GBP_SNAPSHOT,
+  ...RECRUIT_IDS,
 ];
 
-export const VERIFY_GROUPS = ["H1", "G1", "G2", "G3", "G4", "G5", "T1", "T2", "T3", "T4", SYNC_TASK_SNAPSHOT, SYNC_GBP_SNAPSHOT] as const;
+export const VERIFY_GROUPS = ["H1", "G1", "G2", "G3", "G4", "G5", "T1", "T2", "T3", "T4", SYNC_TASK_SNAPSHOT, SYNC_GBP_SNAPSHOT, ...RECRUIT_IDS] as const;
 
 export function groupOf(id: string): string {
   if (id.startsWith("sync.")) return id;

@@ -63,6 +63,7 @@ describe("実効ロール（切替の正本）", () => {
     expect(staffModeRedirect("/next-reservation/堀江院/山田", "staff")).toBe("/staff");
     expect(staffModeRedirect("/google-map", "staff")).toBe("/staff");
     expect(staffModeRedirect("/auto-tasks", "staff")).toBe("/staff");
+    expect(staffModeRedirect("/recruit", "staff")).toBe("/staff");
     expect(staffModeRedirect("/admin", "staff")).toBe("/staff");
     expect(staffModeRedirect("/admin/stores", "staff")).toBe("/staff");
     // 店舗のアンケート詳細はスタッフ向けサイトと同じく一覧へ戻す
