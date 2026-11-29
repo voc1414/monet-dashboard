@@ -131,7 +131,7 @@ export default function AutoTasks() {
 
   return (
     <DashboardLayout breadcrumbs={[{ label: "自動タスク" }]}>
-      <div className="space-y-6">
+      <div className="space-y-6" data-testid="verify-tasks-root" data-verify-synced={TASK_LOG_SYNCED_AT}>
         <div>
           <h1 className="flex items-center gap-2 text-xl font-bold text-foreground">
             <Activity className="w-5 h-5 text-primary" />
@@ -196,7 +196,7 @@ export default function AutoTasks() {
           <h2 className="mb-3 text-sm font-bold text-foreground">動いている自動タスク</h2>
           <ul className="space-y-2 lg:hidden" data-testid="tasks-cards">
             {status.map((s) => (
-              <li key={s.def.name} className={`rounded-xl border border-border/40 p-3 ${LAMP[s.lamp].row}`}>
+              <li key={s.def.name} className={`rounded-xl border border-border/40 p-3 ${LAMP[s.lamp].row}`} data-testid="verify-task" data-verify-task={s.def.name} data-verify-lamp={s.lamp}>
                 <div className="flex flex-wrap items-center gap-x-2">
                   <Dot lamp={statusDot(s)} />
                   <span className="font-bold whitespace-nowrap">{s.def.name}</span>
@@ -228,7 +228,7 @@ export default function AutoTasks() {
               </thead>
               <tbody>
                 {status.map((s) => (
-                  <tr key={s.def.name} className={`border-t border-border/40 align-top ${LAMP[s.lamp].row}`}>
+                  <tr key={s.def.name} className={`border-t border-border/40 align-top ${LAMP[s.lamp].row}`} data-testid="verify-task" data-verify-task={s.def.name} data-verify-lamp={s.lamp}>
                     <td className="py-2 pr-3">
                       <div className="flex items-center gap-2 font-medium whitespace-nowrap">
                         <Dot lamp={statusDot(s)} />

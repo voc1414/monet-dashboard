@@ -72,7 +72,7 @@ export default function GbpDetail() {
           <li key={s.store} className={`rounded-xl border border-border/40 p-3 text-xs ${ROW[s.lamp]}`}>
             <div className="flex flex-wrap items-center gap-x-2">
               <Dot lamp={s.lamp} />
-              <span className="text-sm font-bold whitespace-nowrap">{s.store}</span>
+              <span className="text-sm font-bold whitespace-nowrap" data-testid="verify-gbp-store" data-verify-lamp={s.lamp}>{s.store}</span>
               <span className={`ml-auto font-medium [word-break:auto-phrase] ${tone(s)}`}><Label text={s.label} /></span>
             </div>
             {s.problem?.reason && <div className="mt-1 opacity-80"><Reason text={s.problem.reason} /></div>}
@@ -101,7 +101,7 @@ export default function GbpDetail() {
             {status.map((s) => (
               <tr key={s.store} className={`border-t border-border/40 ${ROW[s.lamp]}`}>
                 <td className="py-1.5 pr-3 font-medium whitespace-nowrap">
-                  <span className="inline-flex items-center gap-2">
+                  <span className="inline-flex items-center gap-2" data-testid="verify-gbp-store" data-verify-lamp={s.lamp}>
                     <Dot lamp={s.lamp} />
                     {s.store}
                   </span>
