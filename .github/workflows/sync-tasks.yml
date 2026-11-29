@@ -23,7 +23,7 @@ name: Sync task log
 
 on:
   schedule:
-    - cron: "41 * * * *" # 毎時41分（UTC）。0分・30分は混むのでずらす
+    - cron: "11,41 * * * *" # 毎時41分（UTC）。0分・30分は混むのでずらす
   push:
     branches: [main]
     paths:
