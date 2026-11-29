@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { catalogItems } from "../scripts/verify/catalog";
 import { blankProbe } from "../scripts/verify/catalog/probe";
-import { latestMonetDate, SHEET_IDS } from "../scripts/verify/catalog/sheet";
 import { one } from "../scripts/verify/catalog/item";
+import { META_IDS } from "../scripts/verify/catalog/meta";
+import { latestMonetDate, SHEET_IDS } from "../scripts/verify/catalog/sheet";
 import { publicText, toPublicResult } from "../scripts/verify/compare";
 import { VERIFY_ROW_IDS } from "../scripts/verify/items";
 import { parseVerifyFile } from "../client/src/lib/verifyFreshness";
@@ -20,10 +21,10 @@ describe("スプレッドシート由来の項目", () => {
 
   it("シートが読めなければ未接続、読めても画面が無ければデータなし。推測で一致にしない", () => {
     const closed = catalogItems(blankProbe());
-    expect(closed.map((item) => item.id)).toEqual([...SHEET_IDS]);
+    expect(closed.map((item) => item.id)).toEqual([...SHEET_IDS, ...META_IDS]);
     expect(closed.every((item) => item.status === "unconnected")).toBe(true);
     const open = catalogItems(blankProbe({ lmessage: true, counseling: true, monet: true }));
-    expect(open.every((item) => item.status === "nodata")).toBe(true);
+    expect(open.filter((item) => (SHEET_IDS as readonly string[]).includes(item.id)).every((item) => item.status === "nodata")).toBe(true);
     const partial = catalogItems(blankProbe({ lmessage: true }));
     expect(partial.find((item) => item.id === "A4")?.status).toBe("nodata");
     expect(partial.find((item) => item.id === "AF2")?.status).toBe("unconnected");
@@ -35,12 +36,42 @@ describe("スプレッドシート由来の項目", () => {
       ...VERIFY_ROW_IDS.map((id) => ({ id, status: "nodata" as const })),
       ...catalogItems(blankProbe()),
     ];
-    const text = publicText(toPublicResult("2026-11-29T00:00:00.000Z", items), [...VERIFY_ROW_IDS, ...SHEET_IDS]);
+    const text = publicText(toPublicResult("2026-11-29T00:00:00.000Z", items), [...VERIFY_ROW_IDS, ...SHEET_IDS, ...META_IDS]);
     expect(text).toBeTruthy();
     expect(text).toContain('"A4"');
     expect(text).toContain('"unconnected"');
     expect(text).not.toMatch(/[¥￥]|https?:|ZZ店|99999/);
     expect(parseVerifyFile({ checkedAt: "2026-11-29T00:00:00.000Z", items: [{ id: "COs2", status: "nodata" }] })?.items[0].id).toBe("COs2");
     expect(parseVerifyFile({ checkedAt: "2026-11-29T00:00:00.000Z", items: [{ id: "SDt14", status: "unconnected" }] })?.items[0].status).toBe("unconnected");
+  });
+
+  it("Meta項目はAPIが読めなければ未接続で、トークンがあっても値を見ずに一致にしない", () => {
+    const closed = catalogItems(blankProbe());
+    for (const id of META_IDS) expect(closed.find((item) => item.id === id)?.status).toBe("unconnected");
+    const open = catalogItems(blankProbe({ metaApi: true, monet: true }));
+    for (const id of META_IDS) expect(open.find((item) => item.id === id)?.status).toBe("nodata");
+    const text = publicText(
+      toPublicResult("2026-11-29T00:00:00.000Z", [
+        ...VERIFY_ROW_IDS.map((id) => ({ id, status: "nodata" as const })),
+        ...closed,
+      ]),
+      [...VERIFY_ROW_IDS, ...SHEET_IDS, ...META_IDS],
+    );
+    expect(text).toBeTruthy();
+    expect(text).not.toContain("1546811782844907");
+    const dated = catalogItems(blankProbe({
+      metaApi: true,
+      monet: true,
+      csv: { monet: "日付\n2026-11-28,S\n" },
+      screen: { AF1: ["2026-11-28"] },
+    }));
+    expect(dated.find((item) => item.id === "AF1")?.status).toBe("match");
+    const drifted = catalogItems(blankProbe({
+      metaApi: true,
+      monet: true,
+      csv: { monet: "日付\n2026-11-28,S\n" },
+      screen: { AF1: ["2026-11-27"] },
+    }));
+    expect(drifted.find((item) => item.id === "AF1")?.status).toBe("mismatch");
   });
 });
