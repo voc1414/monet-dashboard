@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { proratedMonthlyFee } from "../client/src/lib/storeOpening";
+import { diagnosisTotals } from "../scripts/verify/catalog/manual";
 import { hpbFee } from "../scripts/verify/catalog/hpbFee";
 import { CATALOG_IDS, catalogItems } from "../scripts/verify/catalog";
 import { blankProbe } from "../scripts/verify/catalog/probe";
@@ -112,6 +113,8 @@ describe("スプレッドシート由来の項目", () => {
     const open = catalogItems(blankProbe({ manual: true }));
     expect(open.find((item) => item.id === "D12")?.status).toBe("nodata");
     expect(open.find((item) => item.id === "A3")?.status).toBe("nodata");
+    expect(diagnosisTotals("totals: { spendYen: 1000, leads: 2, lineReg: 1, costPerRegYen: 1000, regRatePct: 50 }")).toEqual(["¥1,000", "2", "1", "¥1,000", "50%"]);
+    expect(catalogItems(blankProbe({ manual: true, screen: { D12: ["¥1,000", "2", "1", "¥1,000", "50%"] } })).find((item) => item.id === "D12")?.status).not.toBe("match");
     expect(hpbFee(55000, "2026-10-01", "2026-10-31", "")).toBe(55000);
     expect(hpbFee(55000, "2026-10-29", "2026-11-27", "2026-11")).toBe(proratedMonthlyFee(55000, "2026-10-29", "2026-11-27", "2026-11"));
     const notion = ["H1", "G1", "G2", "G3", "G4", "G5", "T1", "T2", "T3", "T4", "T5"];
