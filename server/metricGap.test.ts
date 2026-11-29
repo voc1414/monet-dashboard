@@ -109,24 +109,29 @@ describe("診断と広告の数値の抜け", () => {
     expect(shownEarlySlots(honSlots, false)).toEqual(honSlots);
   });
 
+  const OPENING = [
+    { name: "本通院", openedOn: "2026-12-21" },
+    { name: "高崎院", openedOn: null },
+    { name: "芦屋院", openedOn: null },
+    { name: "春日院", openedOn: "2026-11-12" },
+    { name: "堀江院", openedOn: "2023-05-17" },
+  ];
+
   it("本通・高崎・芦屋は開店前。春日は営業中。判定の記録は変えない", () => {
-    expect(beforeOpening("本通", period.until)).toBe(true);
-    expect(beforeOpening("本通院", period.until)).toBe(true);
-    expect(beforeOpening("高崎院", period.until)).toBe(true);
-    expect(beforeOpening("芦屋", period.until)).toBe(true);
-    expect(beforeOpening("春日", period.until)).toBe(false);
-    expect(beforeOpening("堀江院", period.until)).toBe(false);
+    expect(beforeOpening("本通", period.until, OPENING)).toBe(true);
+    expect(beforeOpening("本通院", period.until, OPENING)).toBe(true);
+    expect(beforeOpening("高崎院", period.until, OPENING)).toBe(true);
+    expect(beforeOpening("芦屋", period.until, OPENING)).toBe(true);
+    expect(beforeOpening("春日", period.until, OPENING)).toBe(false);
+    expect(beforeOpening("堀江院", period.until, OPENING)).toBe(false);
     const hon = CURRENT_ADS_DIAGNOSIS.stores.find((s) => s.name === "本通")!;
     expect(hon.grade).toBe("C");
     expect(hon.newVisits).toBeNull();
-    const master = STORE_MASTER.find((s) => s.name === "本通院")!;
-    expect(master.openedOn).toBe("2026-12-21");
-    expect(master.openedOn! > period.until).toBe(true);
+    expect(beforeOpeningVisitNote("2026-12-21")).toBe("開店前（開店日2026-12-21）");
   });
 
   it("開店前で新規来店が確認中のときは「—」と開店日の注記。半角スペースは入れない", () => {
-    const master = STORE_MASTER.find((s) => s.name === "本通院")!;
-    const note = beforeOpeningVisitNote(master.openedOn!);
+    const note = beforeOpeningVisitNote("2026-12-21");
     expect(note).toBe("開店前（開店日2026-12-21）");
     expect(note).not.toMatch(/ /);
 
@@ -136,13 +141,14 @@ describe("診断と広告の数値の抜け", () => {
       rows: [],
       since: period.since,
       until: period.until,
+      master: OPENING,
     });
     expect(pending).toEqual({ text: PENDING_LABEL, note });
-    expect(shownEarlyNewVisits("本通", pending, true)).toEqual({ text: "—", note });
-    expect(shownEarlyNewVisits("本通院", pending, true)).toEqual({ text: "—", note });
-    expect(shownEarlyNewVisits("本通", pending, false)).toEqual(pending);
-    expect(shownEarlyNewVisits("本通", { text: "4", note: null }, true)).toEqual({ text: "4", note: null });
-    expect(shownEarlyNewVisits("本通", { text: "…", note: null }, true)).toEqual({ text: "…", note: null });
+    expect(shownEarlyNewVisits("本通", pending, true, OPENING)).toEqual({ text: "—", note });
+    expect(shownEarlyNewVisits("本通院", pending, true, OPENING)).toEqual({ text: "—", note });
+    expect(shownEarlyNewVisits("本通", pending, false, OPENING)).toEqual(pending);
+    expect(shownEarlyNewVisits("本通", { text: "4", note: null }, true, OPENING)).toEqual({ text: "4", note: null });
+    expect(shownEarlyNewVisits("本通", { text: "…", note: null }, true, OPENING)).toEqual({ text: "…", note: null });
 
     const live = storeMetricTexts({
       name: "本通院",
@@ -150,6 +156,7 @@ describe("診断と広告の数値の抜け", () => {
       line: 1,
       newVisits: null,
       periodUntil: period.until,
+      master: OPENING,
     });
     expect(live.newVisits).toEqual({ text: PENDING_LABEL, note });
 
@@ -159,9 +166,29 @@ describe("診断と広告の数値の抜け", () => {
       rows: [],
       since: period.since,
       until: period.until,
+      master: OPENING,
     });
     expect(takasaki.note).toBe("開店日未定");
-    expect(shownEarlyNewVisits("高崎", takasaki, true)).toEqual({ text: "—", note: "開店日未定" });
+    expect(shownEarlyNewVisits("高崎", takasaki, true, OPENING)).toEqual({ text: "—", note: "開店日未定" });
+  });
+
+  it("今の写しの開店日でも、未来と未定は開店前、過ぎた店は開店前ではない", () => {
+    for (const s of STORE_MASTER) {
+      const early = !s.openedOn || s.openedOn > period.until;
+      expect(beforeOpening(s.name, period.until), s.name).toBe(early);
+      if (!early) continue;
+      const pending = diagnosisNewVisits({
+        storeName: s.name,
+        snapshot: null,
+        rows: [],
+        since: period.since,
+        until: period.until,
+      });
+      if (s.name.replace(/院/g, "") === "春日") continue;
+      const note = s.openedOn ? beforeOpeningVisitNote(s.openedOn) : "開店日未定";
+      expect(pending.note, s.name).toBe(note);
+      expect(note).not.toMatch(/ /);
+    }
   });
 
   it("11/29は春日の新規来店が固定値なので、日次が無くても確認中にしない", () => {
@@ -173,9 +200,29 @@ describe("診断と広告の数値の抜け", () => {
       CURRENT_ADS_DIAGNOSIS.totals.spendYen,
     );
     expect(withoutRows.some((line) => line.startsWith("春日の新規来店"))).toBe(false);
-    expect(withoutRows.some((line) => line.includes("本通"))).toBe(false);
     expect(withoutRows.some((line) => line.includes("ずれる"))).toBe(false);
-    expect(withoutRows).toEqual([]);
+    for (const store of CURRENT_ADS_DIAGNOSIS.stores) {
+      if (!beforeOpening(store.name, period.until)) continue;
+      expect(withoutRows.some((line) => line.startsWith(`${store.name}の`)), store.name).toBe(false);
+    }
+    const fixedOpening = [
+      { name: "本通院", openedOn: "2026-12-21" },
+      { name: "春日院", openedOn: "2026-11-12" },
+    ];
+    const fixedLines = diagnosisPendingLines(
+      [
+        { name: "本通", spendYen: 1, lineReg: 1, costPerRegYen: 1, newVisits: null, slotsCut: null, slotsColor: null, slotsNote: null },
+        { name: "春日", spendYen: 1, lineReg: 1, costPerRegYen: 1, newVisits: null, slotsCut: 1, slotsColor: 1, slotsNote: null },
+      ],
+      [],
+      period.since,
+      period.until,
+      2,
+      true,
+      fixedOpening,
+    );
+    expect(fixedLines.some((line) => line.includes("本通"))).toBe(false);
+    expect(fixedLines.some((line) => line.startsWith("春日の新規来店"))).toBe(true);
 
     const missingKasuga = CURRENT_ADS_DIAGNOSIS.stores.map((store) =>
       store.name === "春日" ? { ...store, newVisits: null } : store,
@@ -186,6 +233,8 @@ describe("診断と広告の数値の抜け", () => {
       period.since,
       period.until,
       CURRENT_ADS_DIAGNOSIS.totals.spendYen,
+      true,
+      [{ name: "春日院", openedOn: "2020-01-01" }],
     );
     expect(pending.some((line) => line.startsWith("春日の新規来店") && line.includes(KASUGA_PENDING_NOTE))).toBe(true);
   });

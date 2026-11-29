@@ -81,18 +81,16 @@ describe("理想の自動算出と残り枠", () => {
     expect(formatRemaining(null)).toBe("未設定");
   });
 
-  it("堀江院（席3・自動）の今の写し: 理想 社員3・パート2、残り 社員0・パート1", () => {
-    const summary = summarizeRecruit(current as RecruitSnapshot, STORE_MASTER.map((s) => s.name));
-    const horie = summary.stores.find((r) => r.store === "堀江院")!;
-    const master = STORE_MASTER.find((s) => s.name === "堀江院")!;
-    const s = slotsForStore(horie, master);
-    expect(master.seats).toBe(3);
+  it("席3・自動で在籍3/0・予定0/1なら理想は社員3・パート2、残りは社員0・パート1", () => {
+    const row = emptyRow("堀江院", 3, 0, 0, 1);
+    const s = slotsForStore(row, { name: "堀江院", seats: 3, idealStaff: null, idealPart: null });
+    expect(s.seats).toBe(3);
     expect(s.ideal).toEqual({ 社員: 3, パート: 2 });
     expect(s.idealSource).toEqual({ 社員: "auto", パート: "auto" });
-    expect(horie.active.社員).toBe(3);
-    expect(horie.active.パート).toBe(0);
-    expect(horie.planned.社員).toBe(0);
-    expect(horie.planned.パート).toBe(1);
+    expect(row.active.社員).toBe(3);
+    expect(row.active.パート).toBe(0);
+    expect(row.planned.社員).toBe(0);
+    expect(row.planned.パート).toBe(1);
     expect(s.remaining).toEqual({ 社員: 0, パート: 1 });
   });
 
@@ -126,36 +124,110 @@ describe("理想の自動算出と残り枠", () => {
     expect(verifySlotKeys(t).remaining).toBe("1/2");
   });
 
-  it("今の写しの全店合計の残りは、足りない分だけ足して 社員9・パート12（群馬は高崎院の不足に入る）", () => {
-    const summary = summarizeRecruit(current as RecruitSnapshot, STORE_MASTER.map((s) => s.name));
-    const map = attachSlots(summary.stores, STORE_MASTER);
-    const t = sumSlots(summary.stores.map((r) => map.get(r.store)!));
-    expect(t.remaining).toEqual({ 社員: 9, パート: 12 });
-    expect(verifySlotKeys(t).remaining).toBe("9/12");
-    // 超過していた店も、画面・照合では 0 と出す
-    expect(verifySlotKeys(map.get("岡本院")!).remaining).toBe("0/0");
-    expect(verifySlotKeys(map.get("下伊福院")!).remaining).toBe("0/2");
-    expect(verifySlotKeys(map.get("楽々園院")!).remaining).toBe("1/0");
+  it("席4の岡山新店を足すと全店合計の残りは社員12・パート14。超過は0のまま引かない", () => {
+    // 既存の不足 9/12 に、席4・採用予定社員1（理想4/2・残り3/2）を足すと 12/14。
+    const base = slotsForStore(emptyRow("既存", 0, 0, 0, 0), { name: "既存", seats: 9, idealStaff: 9, idealPart: 12 });
+    const okayama = slotsForStore(emptyRow("岡山新店", 0, 0, 1, 0), { name: "岡山新店", seats: 4, idealStaff: null, idealPart: null });
+    const over = slotsForStore(emptyRow("岡本院", 6, 4, 0, 0), { name: "岡本院", seats: 4, idealStaff: null, idealPart: null });
+    const shimo = slotsForStore(emptyRow("下伊福院", 4, 0, 0, 0), { name: "下伊福院", seats: 4, idealStaff: null, idealPart: null });
+    const rakuraku = slotsForStore(emptyRow("楽々園院", 3, 1, 0, 1), { name: "楽々園院", seats: 4, idealStaff: null, idealPart: null });
+    expect(base.remaining).toEqual({ 社員: 9, パート: 12 });
+    expect(okayama.ideal).toEqual({ 社員: 4, パート: 2 });
+    expect(okayama.idealSource).toEqual({ 社員: "auto", パート: "auto" });
+    expect(okayama.remaining).toEqual({ 社員: 3, パート: 2 });
+    expect(over.remaining).toEqual({ 社員: -2, パート: -2 });
+    expect(verifySlotKeys(over).remaining).toBe("0/0");
+    expect(shimo.remaining).toEqual({ 社員: 0, パート: 2 });
+    expect(verifySlotKeys(shimo).remaining).toBe("0/2");
+    expect(rakuraku.remaining).toEqual({ 社員: 1, パート: 0 });
+    expect(verifySlotKeys(rakuraku).remaining).toBe("1/0");
+    const t = sumSlots([base, okayama, over]);
+    expect(t.remaining).toEqual({ 社員: 12, パート: 14 });
+    expect(verifySlotKeys(t).remaining).toBe("12/14");
   });
 
-  it("今の写しに席を付けても、在籍と採用予定の合計は崩れない", () => {
-    const summary = summarizeRecruit(current as RecruitSnapshot, STORE_MASTER.map((s) => s.name));
-    const map = attachSlots(summary.stores, STORE_MASTER);
-    expect(map.get("群馬")).toBeUndefined();
-    expect(map.get("岡山新店")?.seats).toBe(null);
+  it("席を付けても在籍と採用予定は変わらない。群馬は高崎院に入り、マスタに無い店の席は空", () => {
+    const snap: RecruitSnapshot = {
+      syncedAt: "2026-11-29T00:00:00+09:00",
+      rowCount: 3,
+      options: { stage: ["入社前"], employment: ["正社員"], store: ["群馬", "岡山新店"] },
+      cells: [
+        { store: "群馬", hope: "", employment: "正社員", stage: "入社前", oldStatus: "", dashboardTarget: false, count: 1 },
+        { store: "岡山新店", hope: "", employment: "正社員", stage: "入社前", oldStatus: "", dashboardTarget: false, count: 1 },
+        { store: "", hope: "", employment: "正社員", stage: "入社前", oldStatus: "", dashboardTarget: false, count: 1 },
+      ],
+    };
+    const master = [
+      { name: "高崎院", seats: 4, idealStaff: null, idealPart: null },
+      { name: "岡山新店", seats: 4, idealStaff: null, idealPart: null },
+      { name: "福島院", seats: 5, idealStaff: null, idealPart: null },
+      { name: "堀江院2nd", seats: 6, idealStaff: null, idealPart: null },
+    ];
+    const summary = summarizeRecruit(snap, master.map((s) => s.name));
+    const before = summary.stores.map((r) => ({ store: r.store, active: r.active.total, planned: r.planned.total }));
+    const map = attachSlots(summary.stores, master);
+    expect(summary.stores.some((r) => r.store === "群馬")).toBe(false);
+    expect(map.has("群馬")).toBe(false);
+    for (const r of summary.stores) {
+      const prev = before.find((b) => b.store === r.store)!;
+      expect(r.active.total).toBe(prev.active);
+      expect(r.planned.total).toBe(prev.planned);
+    }
+    const takasaki = map.get("高崎院")!;
+    expect(takasaki.seats).toBe(4);
+    expect(takasaki.ideal).toEqual({ 社員: 4, パート: 2 });
+    expect(takasaki.idealSource).toEqual({ 社員: "auto", パート: "auto" });
+    const takaRow = summary.stores.find((r) => r.store === "高崎院")!;
+    expect(takaRow.planned.社員).toBe(1);
+    expect(takaRow.planned.パート).toBe(0);
+    expect(takaRow.active.社員).toBe(0);
+    expect(takasaki.remaining).toEqual({ 社員: 3, パート: 2 });
+    expect(verifySlotKeys(takasaki).remaining).toBe("3/2");
+    expect(map.get("岡山新店")?.seats).toBe(4);
     expect(map.get("店舗未定")?.seats).toBe(null);
-    expect(map.get("堀江院2nd")?.seats).toBe(6);
-    expect(map.get("福島院")?.ideal.社員).toBe(5);
-    expect(map.get("福島院")?.ideal.パート).toBe(3);
-    const takasaki = map.get("高崎院");
-    expect(takasaki?.seats).toBe(4);
-    expect(takasaki?.ideal).toEqual({ 社員: 4, パート: 2 });
-    expect(takasaki?.idealSource).toEqual({ 社員: "auto", パート: "auto" });
-    const row = summary.stores.find((r) => r.store === "高崎院");
-    expect(row?.planned.社員).toBe(1);
-    expect(row?.planned.パート).toBe(0);
-    expect(row?.active.社員).toBe(0);
-    expect(takasaki?.remaining).toEqual({ 社員: 3, パート: 2 });
-    expect(verifySlotKeys(takasaki!).remaining).toBe("3/2");
+    expect(slotsForStore(emptyRow("堀江院2nd"), master[3]).seats).toBe(6);
+    expect(slotsForStore(emptyRow("福島院"), master[2]).ideal).toEqual({ 社員: 5, パート: 3 });
+  });
+
+  it("今の写しは店ごとの不足の合計と一致し、席がある店には理想が入り、残りはマイナスにならない", () => {
+    const summary = summarizeRecruit(current as RecruitSnapshot, STORE_MASTER.map((s) => s.name));
+    const before = summary.stores.map((r) => ({ store: r.store, active: r.active.社員 + r.active.パート, planned: r.planned.社員 + r.planned.パート }));
+    const map = attachSlots(summary.stores, STORE_MASTER);
+    const slots = summary.stores.map((r) => map.get(r.store)!);
+    const total = sumSlots(slots);
+    const shortfall = (key: "社員" | "パート") => slots.reduce((sum, s) => sum + Math.max(0, s.remaining[key] ?? 0), 0);
+    for (const key of ["社員", "パート"] as const) {
+      const any = slots.some((s) => s.remaining[key] !== null);
+      expect(total.remaining[key]).toBe(any ? shortfall(key) : null);
+      expect(total.remaining[key] === null || total.remaining[key]! >= 0).toBe(true);
+    }
+    expect(summary.stores.some((r) => r.store === "群馬")).toBe(false);
+    const names = new Set(STORE_MASTER.map((s) => s.name));
+    for (const r of summary.stores) {
+      const prev = before.find((b) => b.store === r.store)!;
+      expect(r.active.社員 + r.active.パート).toBe(prev.active);
+      expect(r.planned.社員 + r.planned.パート).toBe(prev.planned);
+      const s = map.get(r.store)!;
+      expect(verifySlotKeys(s).remaining).not.toMatch(/-/);
+      const m = STORE_MASTER.find((x) => x.name === r.store);
+      if (!names.has(r.store)) {
+        expect(s.seats).toBeNull();
+        expect(s.ideal).toEqual({ 社員: null, パート: null });
+        expect(s.remaining).toEqual({ 社員: null, パート: null });
+        continue;
+      }
+      expect(s.seats).toBe(m!.seats);
+      const staffIdeal = m!.idealStaff ?? (m!.seats === null ? null : autoIdeal(m!.seats, HEADCOUNT_RATES.社員));
+      const partIdeal = m!.idealPart ?? (m!.seats === null ? null : autoIdeal(m!.seats, HEADCOUNT_RATES.パート));
+      expect(s.ideal).toEqual({ 社員: staffIdeal, パート: partIdeal });
+      if (staffIdeal !== null) expect(s.remaining.社員).toBe(staffIdeal - r.active.社員 - r.planned.社員);
+      if (partIdeal !== null) expect(s.remaining.パート).toBe(partIdeal - r.active.パート - r.planned.パート);
+      if (m!.seats !== null) {
+        expect(s.ideal.社員).not.toBeNull();
+        expect(s.ideal.パート).not.toBeNull();
+      }
+    }
+    expect(Array.isArray(current.cells)).toBe(true);
+    expect(current.rowCount).toBe(current.cells.reduce((sum, c) => sum + c.count, 0));
   });
 });

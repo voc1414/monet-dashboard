@@ -15,23 +15,27 @@ import adsStoreFill from "@/data/adsStoreFill.json";
 
 const compact = (s: string) => (s || "").replace(/[\s　]/g, "");
 
-// 長い名前から照合する（「堀江院2nd」を「堀江院」に先取りさせない）。
-const FULL = STORE_MASTER.map((s) => ({ key: compact(s.name), name: s.name })).sort(
-  (a, b) => b.key.length - a.key.length
-);
-// 「院」を外した地名だけでも照合する（NPS は「monet 岡本」のように院が付かない）。
-// 2文字未満の地名は誤爆しやすいので使わない。
-const STEM = STORE_MASTER.map((s) => ({ key: compact(s.name).replace(/院/, ""), name: s.name }))
-  .filter((s) => s.key.length >= 2)
-  .sort((a, b) => b.key.length - a.key.length);
+/** 渡した店名の一覧で短縮名に畳む。長い名前を先に見る */
+export function foldStoreName(raw: string, stores: readonly { name: string }[]): string | null {
+  const c = compact(raw);
+  if (!c) return null;
+  const full = stores
+    .map((s) => ({ key: compact(s.name), name: s.name }))
+    .sort((a, b) => b.key.length - a.key.length);
+  // 「院」を外した地名だけでも照合する（NPS は「monet 岡本」のように院が付かない）。
+  // 2文字未満の地名は誤爆しやすいので使わない。最初の「院」だけ外す。
+  const stem = stores
+    .map((s) => ({ key: compact(s.name).replace(/院/, ""), name: s.name }))
+    .filter((s) => s.key.length >= 2)
+    .sort((a, b) => b.key.length - a.key.length);
+  for (const s of full) if (c.includes(s.key)) return s.name;
+  for (const s of stem) if (c.includes(s.key)) return s.name;
+  return null;
+}
 
 /** 店舗マスタのどれかに当たれば短縮名を、当たらなければ null を返す */
 export function storeNameFromMaster(raw: string): string | null {
-  const c = compact(raw);
-  if (!c) return null;
-  for (const s of FULL) if (c.includes(s.key)) return s.name;
-  for (const s of STEM) if (c.includes(s.key)) return s.name;
-  return null;
+  return foldStoreName(raw, STORE_MASTER);
 }
 
 /**
@@ -75,7 +79,12 @@ export function singleStoreAreas(): Record<string, string> {
   return singleStoreAreasFrom(STORE_MASTER);
 }
 
+/** 渡した店のエリア名（接尾辞なし。例: 「岡山」） */
+export function masterRegionBasesFrom(stores: readonly { area: string }[]): string[] {
+  return Array.from(new Set(stores.map((s) => s.area.replace(/エリア$/, ""))));
+}
+
 /** 店舗マスタにあるエリア名（接尾辞なし。例: 「岡山」） */
 export function masterRegionBases(): string[] {
-  return Array.from(new Set(STORE_MASTER.map((s) => s.area.replace(/エリア$/, ""))));
+  return masterRegionBasesFrom(STORE_MASTER);
 }
