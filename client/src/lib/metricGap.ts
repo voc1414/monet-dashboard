@@ -9,7 +9,7 @@ import { storeNameFromMaster } from "@/lib/storeNameFromMaster";
 export const PENDING_LABEL = "確認中";
 
 /** 春日は系列が 11/9 から。合計できるときはこの注記、行が無いときは下の注記。 */
-export const KASUGA_PARTIAL_NOTE = "11/9以降の分（少なめに出ている可能性）";
+export const KASUGA_PARTIAL_NOTE = "11/9から集計（開店前の日は含まない）";
 export const KASUGA_PENDING_NOTE = "11/9以降の分のみ取得";
 
 export interface MetricText {
