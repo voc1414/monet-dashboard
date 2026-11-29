@@ -1,5 +1,5 @@
 {
- "syncedAt": "2026-11-29T09:56:32.000Z",
+ "syncedAt": "2026-11-29T10:13:49.435Z",
  "rowCount": 113,
  "options": {
   "stage": [
@@ -100,6 +100,15 @@
   },
   {
    "store": "",
+   "hope": "",
+   "employment": "",
+   "stage": "事前ヒアリング待ち",
+   "oldStatus": "事前ヒアリング待ち",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "",
    "hope": "その他",
    "employment": "",
    "stage": "事前ヒアリング待ち",
@@ -160,15 +169,6 @@
    "oldStatus": "",
    "dashboardTarget": false,
    "count": 4
-  },
-  {
-   "store": "",
-   "hope": "",
-   "employment": "",
-   "stage": "事前ヒアリング待ち",
-   "oldStatus": "事前ヒアリング待ち",
-   "dashboardTarget": false,
-   "count": 1
   },
   {
    "store": "楽々園院",
