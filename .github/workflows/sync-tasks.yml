@@ -70,7 +70,7 @@ jobs:
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
         run: node scripts/sync-store-master.mjs
-      # 採用画面の件数。名前の列は読まない。失敗しても他の写しは続ける
+      # 採用画面の件数と、在籍（入社済）の人の名前だけ（応募者の名前は読まない。recruitNameStages.json）。失敗しても他の写しは続ける
       - name: 採用の件数も写し直す
         id: recruit
         continue-on-error: true

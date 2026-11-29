@@ -5,15 +5,21 @@
  * 2026-11-29 林さん「採用状況を可視化したい。店舗が増えてどの店舗が何人社員やパートがいて、
  * 何人採用予定なのか？などわからなくなってきま」。
  *
- * 公開リポジトリなので、名前・かな・日付など人を特定できる列は読まない。
- * 読む列は 店舗・希望店舗・雇用形態・採用・在籍・採用ステータス（旧列）・ダッシュボード対象 だけで、
- * その組み合わせごとの「件数」だけを書き出す。全行（ダッシュボード対象でない応募者も）を読む。
+ * 読む列は 店舗・希望店舗・雇用形態・採用・在籍・採用ステータス（旧列）・ダッシュボード対象 で、
+ * その組み合わせごとの「件数」を書き出す。全行（ダッシュボード対象でない応募者も）を読む。
+ *
+ * 名前（2026-11-29 林さん「ダッシュボードの店舗トグルで固有名詞まで出して欲しい」）:
+ *   client/src/data/recruitNameStages.json の stages にある「採用・在籍」の人だけ、
+ *   名前・店舗・希望店舗・雇用形態・採用・在籍を people に書く（今は 入社済 だけ）。
+ *   応募者（採用予定・選考中・内定未契約）の名前は公開リポジトリに写さない。かな・日付は読まない。
+ *   people の人数が件数の合計（同じ採用・在籍の値）と合わないときは書き出さずに止める。
  * Notion は読むだけ（query と database の取得以外は呼ばない）。
  *
  * 使い方:
  *   NOTION_TOKEN=... node scripts/sync-recruit-summary.mjs
  *   node scripts/sync-recruit-summary.mjs --from-cells <path.json>   # 件数の組み合わせを渡す（手元確認用）
- *     { "取得日時": "...", "rowCount": 113, "options": {...}, "cells": [...] } の形（このファイルと同じ形）
+ *     { "取得日時": "...", "rowCount": 113, "options": {...}, "cells": [...], "people": [...] } の形（このファイルと同じ形）
+ *   --check-only を付けると、件数・名前のチェックだけして書き出さない
  *
  * 旧列「採用ステータス」を読むのは「内定済み未契約」がこの列にしか無いため（2026-11-29 時点）。
  * 旧列を消す前に、この値を新列へ移すこと（docs/recruit-summary.md）。
@@ -24,10 +30,16 @@ import { dirname, resolve } from "node:path";
 
 const DATABASE_ID = "2dfab44d3cb98031a890e8de4ed0d1ff";
 const NOTION_VERSION = "2022-06-28";
-const OUT = resolve(dirname(fileURLToPath(import.meta.url)), "../client/src/data/recruitSummary.json");
+const HERE = dirname(fileURLToPath(import.meta.url));
+const OUT = resolve(HERE, "../client/src/data/recruitSummary.json");
+const NAME_STAGES = new Set(
+  JSON.parse(readFileSync(resolve(HERE, "../client/src/data/recruitNameStages.json"), "utf-8")).stages ?? [],
+);
 
 const cellsArg = process.argv.indexOf("--from-cells");
 const cellsPath = cellsArg >= 0 ? process.argv[cellsArg + 1] : null;
+// --check-only: チェックだけして書き出さない（テスト用）
+const checkOnly = process.argv.includes("--check-only");
 const token = process.env.NOTION_TOKEN;
 
 if (!cellsPath && !token) {
@@ -66,23 +78,38 @@ async function readRows() {
     for (const p of json.results) {
       const props = p.properties ?? {};
       const sel = (name) => (props[name]?.select?.name ?? "").trim();
-      out.push({
+      const stage = sel("採用・在籍");
+      const row = {
         store: sel("店舗"),
         hope: sel("希望店舗"),
         employment: sel("雇用形態"),
-        stage: sel("採用・在籍"),
+        stage,
         oldStatus: sel("採用ステータス"),
         dashboardTarget: props["ダッシュボード対象"]?.checkbox === true,
-      });
+      };
+      // 名前は NAME_STAGES の人だけ読む（それ以外の行では名前の列に触れない）
+      if (NAME_STAGES.has(stage)) {
+        row.name = (props["名前"]?.title ?? []).map((t) => t.plain_text ?? "").join("").trim();
+      }
+      out.push(row);
     }
     cursor = json.has_more ? json.next_cursor : undefined;
   } while (cursor);
   return out;
 }
 
+function toPeople(rows) {
+  return rows
+    .filter((r) => NAME_STAGES.has(r.stage))
+    .map((r) => ({ name: r.name ?? "", store: r.store, hope: r.hope, employment: r.employment, stage: r.stage }))
+    .sort((a, b) => JSON.stringify([a.store, a.hope, a.stage, a.employment, a.name]).localeCompare(
+      JSON.stringify([b.store, b.hope, b.stage, b.employment, b.name]),
+    ));
+}
+
 function toCells(rows) {
   const map = new Map();
-  for (const r of rows) {
+  for (const { name: _name, ...r } of rows) {
     const key = JSON.stringify([r.store, r.hope, r.employment, r.stage, r.oldStatus, r.dashboardTarget]);
     const cur = map.get(key);
     if (cur) cur.count += 1;
@@ -103,10 +130,11 @@ if (cellsPath) {
     rowCount: raw.rowCount,
     options: raw.options,
     cells: raw.cells,
+    people: raw.people ?? [],
   };
 } else {
   const [options, rows] = await Promise.all([readOptions(), readRows()]);
-  snapshot = { syncedAt: new Date().toISOString(), rowCount: rows.length, options, cells: toCells(rows) };
+  snapshot = { syncedAt: new Date().toISOString(), rowCount: rows.length, options, cells: toCells(rows), people: toPeople(rows) };
 }
 
 const sum = snapshot.cells.reduce((a, c) => a + c.count, 0);
@@ -114,6 +142,18 @@ if (!snapshot.rowCount || sum !== snapshot.rowCount) {
   console.error(`件数が合いません（行数 ${snapshot.rowCount} / 組み合わせの合計 ${sum}）。書き出しを中止します。`);
   process.exit(1);
 }
-// 書き出すのは件数と選択肢だけ。名前の列は最初から読んでいない
+// 名前を写すのは NAME_STAGES の人だけ。人数が件数と合わない・NAME_STAGES 以外の人が混ざる・名前が空なら止める
+const namedCells = snapshot.cells.filter((c) => NAME_STAGES.has(c.stage)).reduce((a, c) => a + c.count, 0);
+const people = snapshot.people ?? [];
+const outside = people.filter((p) => !NAME_STAGES.has(p.stage)).length;
+const blank = people.filter((p) => !p.name).length;
+if (people.length !== namedCells || outside > 0 || blank > 0) {
+  console.error(`名前の人数が合いません（名前 ${people.length} / 件数 ${namedCells} / 対象外 ${outside} / 名前が空 ${blank}）。書き出しを中止します。`);
+  process.exit(1);
+}
+if (checkOnly) {
+  console.log(`チェックのみ: ${snapshot.rowCount}行 / 名前 ${people.length}人`);
+  process.exit(0);
+}
 writeFileSync(OUT, `${JSON.stringify(snapshot, null, 1)}\n`);
-console.log(`採用の写し: ${snapshot.rowCount}行 / 組み合わせ ${snapshot.cells.length}`);
+console.log(`採用の写し: ${snapshot.rowCount}行 / 組み合わせ ${snapshot.cells.length} / 名前 ${people.length}人`);

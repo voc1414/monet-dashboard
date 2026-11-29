@@ -1,9 +1,10 @@
 /**
  * Page: 採用（管理者向けビルドだけ）
  * 2026-11-29 林さん「採用状況を可視化したい。店舗が増えてどの店舗が何人社員やパートがいて、何人採用予定なのか？」
- * データソース: Notion「全スタッフ一覧」→ scripts/sync-recruit-summary.mjs → data/recruitSummary.json（件数だけ。名前なし）
+ * データソース: Notion「全スタッフ一覧」→ scripts/sync-recruit-summary.mjs → data/recruitSummary.json（件数＋在籍の人の名前）
  * 区分の決め方・店舗の決め方・「内定済み未契約」の扱いは lib/recruitSummary.ts の冒頭。
- * 最初に見えるのは店舗ごとの 社員・パート・採用予定・選考中 だけ。内訳はタップで開く。
+ * 最初に見えるのは店舗ごとの 社員・パート・採用予定・選考中 だけ。内訳と在籍の人の名前はタップで開く（最初の画面に名前は出さない）。
+ * 名前を出す区分は data/recruitNameStages.json（今は入社済だけ。応募者の名前は出さない）。
  */
 import { useMemo } from "react";
 import { ChevronRight, UserPlus } from "lucide-react";
@@ -13,9 +14,13 @@ import snapshotJson from "@/data/recruitSummary.json";
 import { formatJstShort } from "@/lib/taskSummary";
 import {
   GROUP_LABEL,
+  NAME_STAGES,
+  peopleByStore,
+  peopleMismatch,
   summarizeRecruit,
   verifyKeys,
   type EmpCount,
+  type RecruitPerson,
   type RecruitSnapshot,
   type StoreRow,
 } from "@/lib/recruitSummary";
@@ -57,10 +62,28 @@ function StageList({ map }: { map: Record<string, number> }) {
   );
 }
 
-function StoreDetailBody({ row }: { row: StoreRow }) {
+/** 在籍の人の名前（雇用形態）。店舗の行を開いたときだけ描く */
+function PeopleLine({ people }: { people: RecruitPerson[] }) {
+  return (
+    <div className="flex gap-x-3" data-testid="recruit-people">
+      <span className="w-16 flex-none text-muted-foreground">在籍の人</span>
+      <span className="min-w-0">
+        {people.map((p, i) => (
+          <span key={`${p.name}-${i}`} className="mr-3 inline-block whitespace-nowrap">
+            {p.name}
+            <span className="text-muted-foreground">（{p.employment || "雇用形態 未設定"}）</span>
+          </span>
+        ))}
+      </span>
+    </div>
+  );
+}
+
+function StoreDetailBody({ row, people }: { row: StoreRow; people?: RecruitPerson[] }) {
   return (
     <div className="space-y-1.5 pb-3 pl-5 text-xs">
       <EmpLine label="在籍" e={row.active} />
+      {people && people.length > 0 && <PeopleLine people={people} />}
       <EmpLine label="採用予定" e={row.planned} />
       <div className="flex gap-x-3">
         <span className="w-16 flex-none text-muted-foreground">採用予定</span>
@@ -84,7 +107,7 @@ function StoreDetailBody({ row }: { row: StoreRow }) {
 
 const GRID = "grid grid-cols-[minmax(0,1fr)_3rem_3rem_3.5rem_3.5rem] items-center gap-x-1 sm:grid-cols-[minmax(0,1fr)_5rem_5rem_5rem_5rem]";
 
-function StoreLine({ row, total }: { row: StoreRow; total?: boolean }) {
+function StoreLine({ row, total, people }: { row: StoreRow; total?: boolean; people?: RecruitPerson[] }) {
   const k = verifyKeys(row);
   return (
     <details
@@ -110,13 +133,15 @@ function StoreLine({ row, total }: { row: StoreRow; total?: boolean }) {
         <span className="text-right text-primary"><Num n={row.planned.total} /></span>
         <span className="text-right"><Num n={row.selecting} /></span>
       </summary>
-      <StoreDetailBody row={row} />
+      <StoreDetailBody row={row} people={people} />
     </details>
   );
 }
 
 export default function Recruit() {
   const s = useMemo(() => summarizeRecruit(SNAPSHOT, STORE_MASTER.map((m) => m.name)), []);
+  const people = useMemo(() => peopleByStore(SNAPSHOT), []);
+  const mismatch = peopleMismatch(SNAPSHOT);
   const t = s.total;
   const gap = t.activeNotOnDashboard;
   const ended = s.byStage.filter((x) => x.group === "ended" || x.group === "blank" || x.group === "unknown");
@@ -132,6 +157,7 @@ export default function Recruit() {
         data-verify-ended={[s.byGroup.ended, s.byGroup.blank, s.byGroup.unknown].join("/")}
         data-verify-stages={s.byStage.map((x) => `${x.stage || "空"}:${x.count}`).join(",")}
         data-verify-gap={String(gap)}
+        data-verify-people={mismatch === null ? "" : String(mismatch)}
       >
         <div>
           <h1 className="flex items-center gap-2 text-xl font-bold text-foreground">
@@ -164,6 +190,12 @@ export default function Recruit() {
           </div>
         </section>
 
+        {mismatch !== null && mismatch !== 0 && (
+          <p className="text-xs text-red-700 [word-break:auto-phrase]" data-testid="recruit-people-mismatch">
+            名前の人数が件数と {mismatch > 0 ? `${mismatch}人多い` : `${-mismatch}人少ない`}です（写しを確認してください）
+          </p>
+        )}
+
         {gap > 0 && (
           <p className="text-xs text-amber-800 [word-break:auto-phrase]" data-testid="recruit-gap">
             スタッフ一覧（ダッシュボード対象）との差 {gap}人（理由を確認中）
@@ -180,7 +212,7 @@ export default function Recruit() {
             <span className="text-right">選考中</span>
           </div>
           {s.stores.map((row) => (
-            <StoreLine key={row.store} row={row} />
+            <StoreLine key={row.store} row={row} people={people.get(row.store)} />
           ))}
           <StoreLine row={t} total />
         </section>
@@ -208,7 +240,7 @@ export default function Recruit() {
           <div className="space-y-2 pb-4 pl-5 text-xs [word-break:auto-phrase] [text-wrap:pretty]">
             <p>
               Notion「全スタッフ一覧」の{s.rowCount}行を、どれか1つの区分に1回ずつ数えています（合計 {s.counted}
-              {s.counted === s.rowCount ? "・一致" : "・不一致"}）。名前は取り込んでいません。
+              {s.counted === s.rowCount ? "・一致" : "・不一致"}）。名前は {NAME_STAGES.join("・")} の人だけ取り込み、店舗の行を開いたときに出します（応募者の名前は取り込んでいません）。
             </p>
             <p>在籍＝入社済。採用予定＝入社前・仮入社・内定済み契約完了。選考中＝事前ヒアリング待ち・済み・見学待ち・面接予定・空き待ち・内定済み未契約。終了＝辞退・お断り・退職・自然辞退。社員＝正社員・時短・日短（A/Bを含む）。</p>
             <p>店舗が空の人は希望店舗の行に、どちらも空か希望店舗が「その他」の人は「店舗未定」に入れています。</p>
