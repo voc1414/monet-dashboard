@@ -70,6 +70,18 @@ export function parseYmdRange(text: string): { since: string; until: string } | 
   return { since: range[0], until: range[1] };
 }
 
+/** その店の系列で一番古い行の日付。期間の外も含む。来店ゼロの日は行が無い。 */
+function earliestVisitDate(rows: VisitRow[], storeName: string): string | null {
+  const key = storeKey(storeName);
+  let first: string | null = null;
+  for (const row of rows) {
+    if (storeKey(row.store) !== key) continue;
+    if (!row.date || !Number.isFinite(row.newCount)) continue;
+    if (first == null || row.date < first) first = row.date;
+  }
+  return first;
+}
+
 /** 期間内の行だけを足す。同じ店のキーは「院」と空白を除いて比べる。行が無ければ null。 */
 export function sumVisitsInRange(
   rows: VisitRow[],
@@ -118,7 +130,10 @@ function missingVisitNote(storeName: string, until: string, where: "snapshot" | 
 }
 
 /**
- * 診断の新規来店。日次の行があればその合計（期間の途中からなら注記）。
+ * 診断の新規来店。日次の行があればその合計。
+ * 系列の最初の行が期間の途中からなら注記する。
+ * 期間より前から行がある店は、期間の初日に行が無くても注記しない
+ * （その日は来店ゼロで、行を書かない仕様）。
  * 行が無くスナップショットに数があればその数。どちらも無ければ確認中。
  */
 export function diagnosisNewVisits(args: {
@@ -130,7 +145,8 @@ export function diagnosisNewVisits(args: {
 }): MetricText {
   const summed = sumVisitsInRange(args.rows, args.storeName, args.since, args.until);
   if (summed) {
-    const partial = summed.first > args.since;
+    const seriesStart = earliestVisitDate(args.rows, args.storeName);
+    const partial = seriesStart != null && seriesStart > args.since;
     const startedOnKasuga = storeKey(args.storeName) === "春日" && summed.first === "2026-11-09";
     return {
       text: formatCount(summed.total).text,

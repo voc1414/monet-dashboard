@@ -50,8 +50,8 @@ describe("診断と広告の数値の抜け", () => {
     });
     expect(empty).toEqual({ text: PENDING_LABEL, note: KASUGA_PENDING_NOTE });
 
+    // 系列の最初の行は 11/9。期間より前の行があると、すでに営業中とみなしてこの注記は付かない。
     const rows: VisitRow[] = [
-      { store: "春日院", date: "2026-10-27", newCount: 100 },
       { store: "春日院", date: "2026-11-09", newCount: 2 },
       { store: "春日院", date: "2026-11-16", newCount: 3 },
       { store: "春日院", date: "2026-11-26", newCount: 4 },
@@ -73,6 +73,68 @@ describe("診断と広告の数値の抜け", () => {
     expect(filled.note).toBe(KASUGA_PARTIAL_NOTE);
     expect(kasuga.grade).toBe("C");
     expect(kasuga.newVisits).toBe(92);
+  });
+
+  it("期間より前から営業している店は、初日に行が無くても注記しない。途中開始と本通は変えない", () => {
+    expect(period).toEqual({ since: "2026-10-30", until: "2026-11-28" });
+
+    // 堀江院2nd: 10/30 は来店ゼロで行が無い。期間内の最初の行は 10/31。系列はそれより前からある。
+    const horie2: VisitRow[] = [
+      { store: "堀江院2nd", date: "2025-12-01", newCount: 8 },
+      { store: "堀江院2nd", date: "2026-10-31", newCount: 1 },
+      { store: "堀江院2nd", date: "2026-11-15", newCount: 3 },
+      { store: "堀江院2nd", date: "2026-11-29", newCount: 100 },
+    ];
+    expect(sumVisitsInRange(horie2, "堀江2nd", period.since, period.until)).toEqual({
+      total: 4,
+      first: "2026-10-31",
+    });
+    const second = diagnosisNewVisits({
+      storeName: "堀江2nd",
+      snapshot: 4,
+      rows: horie2,
+      since: period.since,
+      until: period.until,
+    });
+    expect(second).toEqual({ text: "4", note: null });
+
+    // 期間の初日に行がある店は、これまでどおり注記なし。
+    const horie = diagnosisNewVisits({
+      storeName: "堀江",
+      snapshot: 47,
+      rows: [
+        { store: "堀江院", date: "2025-12-01", newCount: 1 },
+        { store: "堀江院", date: period.since, newCount: 2 },
+        { store: "堀江院", date: "2026-11-01", newCount: 3 },
+      ],
+      since: period.since,
+      until: period.until,
+    });
+    expect(horie).toEqual({ text: "5", note: null });
+
+    // 系列そのものが期間の途中から始まる店（春日の 11/9 以外）は、少なめの注記のまま。
+    const mid = diagnosisNewVisits({
+      storeName: "下伊福",
+      snapshot: null,
+      rows: [
+        { store: "下伊福院", date: "2026-11-20", newCount: 2 },
+        { store: "下伊福院", date: "2026-11-21", newCount: 1 },
+      ],
+      since: period.since,
+      until: period.until,
+    });
+    expect(mid).toEqual({ text: "3", note: "11/20以降の分（少なめに出ている可能性）" });
+
+    const honPending = diagnosisNewVisits({
+      storeName: "本通",
+      snapshot: null,
+      rows: [],
+      since: period.since,
+      until: period.until,
+    });
+    const honNote = "開店前（開店日2026-12-21）";
+    expect(honPending).toEqual({ text: PENDING_LABEL, note: honNote });
+    expect(shownEarlyNewVisits("本通", honPending, true)).toEqual({ text: "—", note: honNote });
   });
 
   it("スナップショットに数がある院は、日次が無くてもその数。0枠は確認中にしない", () => {
