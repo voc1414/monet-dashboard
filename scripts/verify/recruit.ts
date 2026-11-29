@@ -12,6 +12,7 @@
  * R8 席数: 店舗ごと＋全店合計（席がある店だけ足す。空は none）。完全一致。
  * R9 理想（社員/パート）と出どころ（manual/auto/unset）: 手入力があればその値、空なら席数×係数を切り上げ。完全一致。
  * R10 残り枠（社員/パート）: 理想−在籍−採用予定。未設定の雇用形態は引かない。マイナスは 0。全店合計は足りない分（プラス）だけを足す。未設定は none。完全一致。
+ * 店舗マスタにある店は、スタッフが0人でも行を出す（在籍0・採用予定0。理想は席数×係数。残りは理想−在籍−採用予定）。店舗マスタは呼び出し元が渡す（Notion の店舗一覧）。画面の写しは読まない。
  * R11 TimeRex登録後2か月・確認待ち: 事前ヒアリング日時＋2暦月を迎えた待ち／済みの人数。完全一致。名前・ページIDは見ない。
  *
  * R8〜R10 の計算は、このファイル内で行う（画面の集計コードは使わない）。
@@ -78,6 +79,26 @@ function storeKey(r: RecruitRow): string {
   const hope = r.hope === "その他" ? "" : r.hope;
   const raw = r.store || hope;
   return raw ? (RENAME[raw] ?? raw) : "店舗未定";
+}
+
+function masterStoreName(name: string): string {
+  const raw = name.trim();
+  return raw ? (RENAME[raw] ?? raw) : "店舗未定";
+}
+
+const ZERO_COUNTS = { active: "0/0/0", planned: "0/0/0", selecting: "0", naitei: "0" };
+
+/** 店舗マスタにあって、まだ行が無い店を在籍0・採用予定0で足す。別名は RENAME。画面のコードは使わない */
+function addAbsentMasterStores(stores: RecruitScreen["stores"], master: RecruitMasterRow[]): void {
+  let added = false;
+  for (const row of master) {
+    const name = masterStoreName(row.name);
+    if (name === "店舗未定" || name === "全店合計") continue;
+    if (stores[name]) continue;
+    stores[name] = { ...ZERO_COUNTS };
+    added = true;
+  }
+  if (added && !stores["全店合計"]) stores["全店合計"] = { ...ZERO_COUNTS };
 }
 
 function kind(employment: string): 0 | 1 | 2 {
@@ -167,7 +188,11 @@ export function expectedSlots(
   return out;
 }
 
-export function expectedRecruit(src: RecruitSource, todayYmd: string = tokyoYmd()): RecruitExpected {
+export function expectedRecruit(
+  src: RecruitSource,
+  todayYmd: string = tokyoYmd(),
+  master?: RecruitMasterRow[] | null,
+): RecruitExpected {
   const acc = new Map<string, { a: number[]; p: number[]; s: number; n: number }>();
   const get = (k: string) => {
     if (!acc.has(k)) acc.set(k, { a: [0, 0, 0], p: [0, 0, 0], s: 0, n: 0 });
@@ -202,6 +227,7 @@ export function expectedRecruit(src: RecruitSource, todayYmd: string = tokyoYmd(
   for (const [k, g] of acc) {
     stores[k] = { active: g.a.join("/"), planned: g.p.join("/"), selecting: String(g.s), naitei: String(g.n) };
   }
+  if (master) addAbsentMasterStores(stores, master);
   return {
     rows: String(src.rows.length),
     ended: [ended, blank, unknown].join("/"),
@@ -241,7 +267,7 @@ export function evaluateRecruit(
 ): { id: string; status: Status }[] {
   const ids = ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10", "R11"];
   if (!src || !scr) return ids.map((id) => ({ id, status: "nodata" as const }));
-  const exp = expectedRecruit(src, todayYmd);
+  const exp = expectedRecruit(src, todayYmd, master);
   const slots = expectedSlots(exp.stores, master, rates);
   const haveSlots = Boolean(master && rates);
   const screenStages = scr.stages.split(",").filter(Boolean).sort().join(",");

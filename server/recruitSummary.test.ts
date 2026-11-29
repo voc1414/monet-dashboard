@@ -135,14 +135,7 @@ describe("採用画面の照合（別に数え直す）", () => {
   }
 
   function screenOf(snap: RecruitSnapshot): RecruitScreen {
-    // 照合は人数のいる店だけを別に数える。0人の店は画面の行に足すが、照合ルールは変えない。
-    const present: string[] = [];
-    for (const c of snap.cells) {
-      if (!c.count) continue;
-      const store = storeOf(c);
-      if (!present.includes(store)) present.push(store);
-    }
-    const s = summarizeRecruit(snap, present);
+    const s = summarizeRecruit(snap, ORDER);
     const stores: RecruitScreen["stores"] = {};
     const slots = attachSlots(s.stores, STORE_MASTER);
     const totalSlots = sumSlots(s.stores.map((r) => slots.get(r.store)!));
@@ -299,6 +292,47 @@ describe("マスタにあって人が0の店", () => {
     const hon = summarizeRecruit(snap([cell("本通り院")]), ["本通り院", "本通院"]);
     expect(hon.stores.map((r) => r.store)).toEqual(["本通院"]);
     expect(hon.stores[0].active.社員).toBe(1);
+  });
+
+  it("0人・席4の店は、画面と照合が同じ行になり、照合は一致する", () => {
+    const rates = { 社員: 1, パート: 0.5 };
+    const seats = [{ name: "空院", seats: 4, idealStaff: null, idealPart: null }];
+    const src = { rows: [] as RecruitRow[], stageOptions: ["入社済"] };
+    const summary = summarizeRecruit(snap([]), ["空院"]);
+    const slotMap = attachSlots(summary.stores, seats);
+    const total = sumSlots(summary.stores.map((r) => slotMap.get(r.store)!));
+    const stores: RecruitScreen["stores"] = {};
+    for (const r of summary.stores) stores[r.store] = { ...verifyKeys(r), ...verifySlotKeys(slotMap.get(r.store)!) };
+    stores[summary.total.store] = { ...verifyKeys(summary.total), ...verifySlotKeys(total) };
+    const exp = expectedRecruit(src, "2026-11-29", seats);
+    const screen: RecruitScreen = {
+      rows: "0",
+      counted: "0",
+      ended: "0/0/0",
+      stages: exp.stages,
+      gap: "0",
+      reviewPending: "0",
+      stores,
+    };
+    expect(screen.stores["空院"]).toMatchObject({ active: "0/0/0", planned: "0/0/0", ideal: "4/2", remaining: "4/2" });
+    expect(exp.stores["空院"]).toEqual({ active: "0/0/0", planned: "0/0/0", selecting: "0", naitei: "0" });
+    expect(evaluateRecruit(src, screen, seats, rates, "2026-11-29").map((i) => `${i.id} ${i.status}`)).toEqual([
+      "R1 match", "R2 match", "R3 match", "R4 match", "R5 match", "R6 match", "R7 match", "R8 match", "R9 match", "R10 match", "R11 match",
+    ]);
+  });
+
+  it("照合は群馬と高崎院を1行にし、空の別名行を足さない", () => {
+    const src = {
+      rows: [{ store: "群馬", hope: "", employment: "正社員", stage: "入社済", oldStatus: "", dashboardTarget: true }],
+      stageOptions: ["入社済"],
+    };
+    const master = [
+      { name: "群馬", seats: 4, idealStaff: null, idealPart: null },
+      { name: "高崎院", seats: 4, idealStaff: null, idealPart: null },
+    ];
+    const exp = expectedRecruit(src, "2026-11-29", master);
+    expect(Object.keys(exp.stores).filter((k) => k !== "全店合計")).toEqual(["高崎院"]);
+    expect(exp.stores["高崎院"]).toMatchObject({ active: "1/0/0", planned: "0/0/0" });
   });
 
   it("採用画面と開店タイムラインの合計は、0人の店を含めて同じ", () => {
