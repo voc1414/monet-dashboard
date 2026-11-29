@@ -6,7 +6,7 @@
 
 export const VERIFY_STALE_MS = 26 * 60 * 60 * 1000;
 
-export type VerifyStatus = "match" | "mismatch" | "nodata";
+export type VerifyStatus = "match" | "mismatch" | "nodata" | "unconnected";
 
 export type VerifyItem = { id: string; status: VerifyStatus };
 
@@ -15,7 +15,7 @@ export type VerifyFile = {
   items: VerifyItem[];
 };
 
-const STATUSES = new Set<VerifyStatus>(["match", "mismatch", "nodata"]);
+const STATUSES = new Set<VerifyStatus>(["match", "mismatch", "nodata", "unconnected"]);
 
 export function parseVerifyFile(raw: unknown): VerifyFile | null {
   if (!raw || typeof raw !== "object") return null;
@@ -42,10 +42,11 @@ export function isVerifyStale(checkedAt: string | null, now: Date): boolean {
   return now.getTime() - t > VERIFY_STALE_MS;
 }
 
-export function verifyProblemCounts(items: VerifyItem[]): { mismatch: number; nodata: number } {
+export function verifyProblemCounts(items: VerifyItem[]): { mismatch: number; nodata: number; unconnected: number } {
   return {
     mismatch: items.filter((i) => i.status === "mismatch").length,
     nodata: items.filter((i) => i.status === "nodata").length,
+    unconnected: items.filter((i) => i.status === "unconnected").length,
   };
 }
 
@@ -56,10 +57,11 @@ export function formatVerifyTime(iso: string): string {
   return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
 }
 
-export function problemLine(mismatch: number, nodata: number): string | null {
+export function problemLine(mismatch: number, nodata: number, unconnected = 0): string | null {
   const parts: string[] = [];
   if (mismatch > 0) parts.push(`不一致 ${mismatch}件`);
   if (nodata > 0) parts.push(`データなし ${nodata}件`);
+  if (unconnected > 0) parts.push(`未接続 ${unconnected}件`);
   return parts.length ? parts.join("・") : null;
 }
 
@@ -68,8 +70,8 @@ export function verifyBanner(file: VerifyFile | null, now: Date): { tone: "quiet
   if (!file.checkedAt || file.items.length === 0) return { tone: "red", lines: ["照合結果がまだありません"] };
   const time = formatVerifyTime(file.checkedAt);
   const stale = isVerifyStale(file.checkedAt, now);
-  const { mismatch, nodata } = verifyProblemCounts(file.items);
-  const problem = problemLine(mismatch, nodata);
+  const { mismatch, nodata, unconnected } = verifyProblemCounts(file.items);
+  const problem = problemLine(mismatch, nodata, unconnected);
   const lines: string[] = [];
   if (stale) lines.push(`照合が26時間以上止まっています（${time} 時点）`);
   if (problem) lines.push(stale ? problem : `${problem}（${time} 時点）`);

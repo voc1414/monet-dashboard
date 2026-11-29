@@ -2,13 +2,14 @@
  * 元データを読み直し、本番画面と突き合わせ、結果JSONを書く。
  * ログに出してよいのは項目ID・状態・件数・時刻と、失敗した段階の名前だけ。
  */
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { VerifySafeError, publicText, summarizeCounts, toPublicResult } from "./compare";
 import { evaluate } from "./evaluate";
 import { openIssueIfNeeded } from "./issue";
 import { readSources } from "./notion";
+import { copyAtFromText } from "./rules/view";
 import { readScreen } from "./screen";
 
 const OUT = resolve(dirname(fileURLToPath(import.meta.url)), "../../client/public/verify/latest.json");
@@ -18,7 +19,8 @@ async function main(): Promise<void> {
   const checkedAt = new Date().toISOString();
   const source = await readSources();
   const screen = await readScreen();
-  const items = evaluate(source, screen, new Date());
+  const copyAt = copyAtFromText(readFileSync(new URL("../../client/src/data/taskLog.ts", import.meta.url), "utf8"));
+  const items = evaluate(source, screen, new Date(), copyAt);
   const text = publicText(toPublicResult(checkedAt, items));
   if (!text) {
     console.log("result-rejected");
@@ -32,8 +34,9 @@ async function main(): Promise<void> {
   console.log(`match ${counts.match}`);
   console.log(`mismatch ${counts.mismatch}`);
   console.log(`nodata ${counts.nodata}`);
+  console.log(`unconnected ${counts.unconnected}`);
   console.log(`elapsedMin ${((Date.now() - started) / 60000).toFixed(1)}`);
-  if (counts.mismatch + counts.nodata > 0) openIssueIfNeeded("result", checkedAt, items);
+  if (counts.mismatch + counts.nodata + counts.unconnected > 0) openIssueIfNeeded("result", checkedAt, items);
 }
 
 main().catch((error: unknown) => {
