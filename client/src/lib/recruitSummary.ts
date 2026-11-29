@@ -16,7 +16,7 @@
  *   未分類   … 上のどれでもない値（Notion に選択肢が増えたとき。画面に出して気づけるようにする）
  *
  * 店舗の決め方: 店舗 → 空なら希望店舗 → どちらも空（または希望店舗「その他」）なら「店舗未定」。
- * 表記ゆれは STORE_ALIAS でそろえる（Notion は書き換えない）。群馬・岡山新店は他の院にまとめず別行。
+ * 表記ゆれは STORE_ALIAS でそろえる（Notion は書き換えない）。群馬は高崎院にまとめる（2026-11-29 林さん）。岡山新店は他の院にまとめない。
  *
  * 「内定済み未契約」について（2026-11-29 時点）:
  *   この値が入っているのは旧列「採用ステータス」だけで、新列「採用・在籍」には選択肢はあるが0件。
@@ -132,6 +132,7 @@ export function isKnownEmployment(employment: string): boolean {
 /** 表記ゆれ（Notion の店舗名 → 画面の店舗名）。Notion 側は直さない */
 export const STORE_ALIAS: Record<string, string> = {
   本通り院: "本通院",
+  群馬: "高崎院", // 2026-11-29 林さん「群馬は高崎院のこと。群馬の行は足さんと高崎院にまとめて」
 };
 
 export const UNDECIDED = "店舗未定";
@@ -235,7 +236,7 @@ export function isNaitei(c: Pick<RecruitCell, "stage" | "oldStatus">): boolean {
   return c.stage.trim() === NAITEI_MIKEIYAKU || c.oldStatus.trim() === NAITEI_MIKEIYAKU;
 }
 
-/** 表示の並び: 店舗マスタの順 → それ以外（群馬・岡山新店など、名前順） → 店舗未定 */
+/** 表示の並び: 店舗マスタの順 → それ以外（岡山新店など、名前順） → 店舗未定 */
 export function summarizeRecruit(snap: RecruitSnapshot, storeOrder: string[]): RecruitSummary {
   const rows = new Map<string, StoreRow>();
   const total = emptyRow("全店合計");

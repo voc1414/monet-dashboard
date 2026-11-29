@@ -71,7 +71,8 @@ const ACTIVE = ["入社済"];
 const PLANNED = ["入社前", "仮入社", "内定済み契約完了"];
 const SELECTING = ["事前ヒアリング待ち", "事前ヒアリング済み", "見学待ち", "面接予定", "空き待ち", "内定済み未契約"];
 const ENDED = ["辞退", "お断り", "退職", "自然辞退"];
-const RENAME: Record<string, string> = { 本通り院: "本通院" };
+/** 画面の STORE_ALIAS と同じ（照合は画面コードを使わないので、ここにも持つ） */
+const RENAME: Record<string, string> = { 本通り院: "本通院", 群馬: "高崎院" };
 
 function storeKey(r: RecruitRow): string {
   const hope = r.hope === "その他" ? "" : r.hope;

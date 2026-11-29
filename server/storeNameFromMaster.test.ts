@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { storeNameFromMaster, singleStoreAreas, masterRegionBases } from "@/lib/storeNameFromMaster";
+import { storeNameFromMaster, singleStoreAreas, singleStoreAreasFrom, masterRegionBases } from "@/lib/storeNameFromMaster";
+import { STORE_MASTER } from "@/data/storeMaster";
 import { normalizeSalonBoardStore } from "@/hooks/useSalonBoardStylistData";
 import { normalizeStoreName as normalizeFankuruStore } from "@/hooks/useFankuruData";
 import { normalizeStoreName as normalizeReportStore } from "@/hooks/useMonthlyReport";
@@ -43,14 +44,56 @@ describe("店舗一覧からの自動読み替え", () => {
 });
 
 describe("1店舗だけのエリア（広告の店舗欄が空のときの補完）", () => {
-  it("店舗一覧から決まる。2店舗以上（開店前の店を含む）のエリア（大阪・広島・福岡・兵庫）は含めない", () => {
-    // 2026-11-28: 兵庫に芦屋院、群馬に高崎院（どちらも開店日未定）が店舗一覧に入った
-    expect(singleStoreAreas()).toEqual({ 岡山エリア: "下伊福院", 群馬エリア: "高崎院" });
+  it("開店日がある店だけを数える。岡山は下伊福院のまま。兵庫は芦屋院、群馬は高崎院（開店日が空でも設定で補完）", () => {
+    // 2026-11-29 林さん「広告は開店日がある店だけで数える」
+    // 同日「OPEN予定の芦屋院に入れる」「群馬は高崎院のこと。高崎院にまとめて」
+    // 岡山: 下伊福院だけ（開店日あり）→ 補完する（今までどおり）
+    // 兵庫: 岡本院だけが開店日ありだが、上書きで芦屋院。岡本院には入れない
+    // 群馬: 高崎院は開店日が空。上書きで高崎院
+    // 広島: 楽々園院・土橋院・本通院（未来日）が開店日あり → 複数なので補完しない
+    expect(singleStoreAreas()).toEqual({ 岡山エリア: "下伊福院", 兵庫エリア: "芦屋院", 群馬エリア: "高崎院" });
   });
 
-  it("キャンペーン名のエリアから店舗を補う動きは変わらない", () => {
+  it("本通院は開店日が未来でも「開店日がある」ので数え、広島は1店舗にならない", () => {
+    const hiroshima = STORE_MASTER.filter((s) => s.area === "広島エリア");
+    expect(hiroshima.map((s) => [s.name, s.openedOn])).toEqual([
+      ["楽々園院", "2024-12-06"],
+      ["土橋院", "2026-04-25"],
+      ["本通院", "2026-12-21"],
+    ]);
+    expect(singleStoreAreas()["広島エリア"]).toBeUndefined();
+    const today = "2026-11-29";
+    const alreadyOpen = STORE_MASTER.filter((s) => s.openedOn && s.openedOn <= today);
+    expect(alreadyOpen.filter((s) => s.area === "広島エリア").map((s) => s.name)).toEqual(["楽々園院", "土橋院"]);
+  });
+
+  it("キャンペーン名のエリアから店舗を補う。岡山は下伊福院のまま、群馬は高崎院、兵庫は芦屋院", () => {
     expect(fillRegionAndStore("集客/モネ/岡山/リード/FC", "", "")).toEqual({ region: "岡山エリア", tenpo: "下伊福院" });
     expect(fillRegionAndStore("集客/モネ/大阪/リード/直営", "", "")).toEqual({ region: "大阪エリア", tenpo: "" });
+    expect(fillRegionAndStore("集客/モネ/群馬/リード/FC", "", "")).toEqual({ region: "群馬エリア", tenpo: "高崎院" });
+    expect(fillRegionAndStore("集客/モネ/兵庫/リード/FC", "", "")).toEqual({ region: "兵庫エリア", tenpo: "芦屋院" });
+    expect(fillRegionAndStore("求人/モネ/兵庫/リード/FC", "", "")).toEqual({ region: "兵庫エリア", tenpo: "芦屋院" });
+    expect(fillRegionAndStore("求人/モネ/広島/リード/FC", "広島エリア", "").tenpo).toBe("");
+    expect(fillRegionAndStore("求人/モネ/福岡/リード/FC", "福岡エリア", "").tenpo).toBe("");
+  });
+
+  it("セット名に岡本があれば、兵庫でも岡本院を優先し、エリアの芦屋院上書きより先に使う", () => {
+    expect(
+      fillRegionAndStore("集客/モネ/兵庫/リード/FC", "", "", "集客/モネ/兵庫/岡本/リード/FC", ["岡本院", "芦屋院"])
+    ).toEqual({ region: "兵庫エリア", tenpo: "岡本院" });
+  });
+
+  it("上書きを外すと兵庫は岡本院になる。設定があるときは芦屋院", () => {
+    expect(singleStoreAreasFrom(STORE_MASTER, {})).toEqual({ 岡山エリア: "下伊福院", 兵庫エリア: "岡本院" });
+    expect(singleStoreAreasFrom(STORE_MASTER, { 兵庫エリア: "芦屋院" })).toEqual({ 岡山エリア: "下伊福院", 兵庫エリア: "芦屋院" });
+  });
+
+  it("岡山新店を開店日なしで足しても、下伊福院への補完は残る", () => {
+    const withOkayama = [
+      ...STORE_MASTER,
+      { name: "岡山新店", area: "岡山エリア", openedOn: null },
+    ];
+    expect(singleStoreAreasFrom(withOkayama)).toEqual({ 岡山エリア: "下伊福院", 兵庫エリア: "芦屋院", 群馬エリア: "高崎院" });
   });
 
   it("エリア一覧は店舗一覧から取れる", () => {

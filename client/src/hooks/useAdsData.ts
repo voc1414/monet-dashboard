@@ -848,8 +848,9 @@ export function storeFromAdset(adset: string, knownStores: string[]): string | n
 }
 
 // 1エリア＝1店舗のエリアだけ、地域から店舗を特定できる。
-// 大阪(4店)・広島(2店)のように複数店舗のエリアは特定できないので補完しない。
-// Notion の店舗一覧から自動で決まる（そのエリアに新店を登録すれば自動で補完対象から外れる）。
+// 開店日がある店だけを数える。上書きは adsStoreFill.json（兵庫→芦屋院、群馬→高崎院。2026-11-29 林さん）。
+// 大阪・広島・福岡のように、開店日がある店が複数のエリアは補完しない（上書きがあるエリアを除く）。
+// Notion の店舗一覧から自動で決まる。開店日がある新店をそのエリアに足すと、補完対象から外れる。
 const SINGLE_STORE_AREA: Record<string, string> = singleStoreAreas();
 
 /**

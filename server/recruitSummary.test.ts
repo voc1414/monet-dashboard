@@ -54,14 +54,16 @@ describe("採用の集計", () => {
     expect(s.naiteiByGroup).toMatchObject({ active: 13, planned: 1, selecting: 0, ended: 3 });
   });
 
-  it("群馬と岡山新店は別の行、本通り院は本通院にそろえ、店舗が空の人は希望店舗か店舗未定", () => {
+  it("群馬は高崎院にまとめ、岡山新店は別の行、本通り院は本通院にそろえ、店舗が空の人は希望店舗か店舗未定", () => {
     const s = check(fixture as RecruitSnapshot);
     const names = s.stores.map((r) => r.store);
-    expect(names).toContain("群馬");
+    expect(names).toContain("高崎院");
+    expect(names).not.toContain("群馬");
     expect(names).toContain("岡山新店");
     expect(names).toContain("本通院");
     expect(names).not.toContain("本通り院");
     expect(names[names.length - 1]).toBe("店舗未定");
+    expect(storeOf({ store: "群馬", hope: "" })).toBe("高崎院");
     expect(storeOf({ store: "", hope: "福島院" })).toBe("福島院");
     expect(storeOf({ store: "", hope: "その他" })).toBe("店舗未定");
     expect(storeOf({ store: "", hope: "" })).toBe("店舗未定");
