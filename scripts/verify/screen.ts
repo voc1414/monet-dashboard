@@ -69,7 +69,7 @@ export async function readScreen(base = process.env.VERIFY_BASE_URL || DEFAULT_B
   try {
     try {
       await page.goto(joinUrl(base, "/"), { waitUntil: "domcontentloaded", timeout: 60000 });
-      await page.locator('[data-testid="verify-store-name"]:visible').waitFor({ timeout: 90000 });
+      await page.locator('[data-testid="verify-store-name"]:visible').first().waitFor({ timeout: 90000 });
       const names = await readAttr(page, '[data-testid="verify-store-name"]:visible', "data-verify-name");
       const areas = await readAttr(page, '[data-testid="verify-store-area"]:visible', "data-verify-name");
       if (names.length > 0) screen.stores = { names, areas };
