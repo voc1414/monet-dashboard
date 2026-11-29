@@ -12,6 +12,8 @@ export type Probe = {
   report: boolean;
   boost: boolean;
   metaToken: boolean;
+  /** トークンで広告アカウントのAPIが読めたか。読めなければ Meta 項目は未接続。 */
+  metaApi: boolean;
   manual: boolean;
   screen: Record<string, string[] | null>;
   csv: Partial<Record<"monet" | "lmessage" | "counseling" | "salon" | "nps" | "fankuru" | "report" | "boost", string>>;
@@ -28,6 +30,7 @@ export function blankProbe(over: Partial<Probe> = {}): Probe {
     report: false,
     boost: false,
     metaToken: false,
+    metaApi: false,
     manual: false,
     screen: {},
     csv: {},
@@ -59,8 +62,28 @@ async function readCsv(url: string): Promise<string | null> {
   }
 }
 
+const META_ACCOUNT_ID = "1546811782844907";
+
+async function metaApiOk(token: string): Promise<boolean> {
+  try {
+    const url = new URL(`https://graph.facebook.com/v21.0/act_${META_ACCOUNT_ID}/adsets`);
+    url.searchParams.set("fields", "id");
+    url.searchParams.set("limit", "1");
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+    await res.arrayBuffer().catch(() => undefined);
+    if (!res.ok) console.log(`meta-read-failed api ${res.status}`);
+    return res.ok;
+  } catch {
+    console.log("meta-read-failed api");
+    return false;
+  }
+}
+
 export async function loadProbe(): Promise<Probe> {
-  const probe = blankProbe({ metaToken: Boolean(process.env.META_ACCESS_TOKEN) });
+  const token = process.env.META_ACCESS_TOKEN ?? "";
+  const probe = blankProbe({ metaToken: Boolean(token) });
+  if (!token) console.log("meta-read-failed token");
+  else probe.metaApi = await metaApiOk(token);
   const keys = Object.keys(SHEET) as (keyof typeof SHEET)[];
   await Promise.all(
     keys.map(async (key) => {
