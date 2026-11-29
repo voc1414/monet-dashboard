@@ -8,9 +8,9 @@ import {
   VERIFY_STALE_MS,
 } from "../client/src/lib/verifyFreshness";
 import { publicText, toPublicResult } from "../scripts/verify/compare";
-import { evaluate, expectedTaskLamps, lastMonthYm, openedStores, type ScreenData, type SourceData } from "../scripts/verify/evaluate";
+import { evaluate, expectedGbpFields, expectedTaskFields, groupCoverage, lastMonthYm, minuteKey, openedStores, type ScreenData, type SourceData } from "../scripts/verify/evaluate";
 import { failureKey, issueBody, keyFromBody } from "../scripts/verify/issue";
-import { VERIFY_ITEMS } from "../scripts/verify/items";
+import { VERIFY_GROUPS, VERIFY_ROW_IDS } from "../scripts/verify/items";
 
 const NOW = new Date("2026-11-29T00:00:00.000Z");
 
@@ -28,16 +28,16 @@ describe("照合結果の表示", () => {
     const fresh = new Date(NOW.getTime() - 60 * 60 * 1000).toISOString();
     const ok = verifyBanner({
       checkedAt: fresh,
-      items: VERIFY_ITEMS.map((item) => ({ id: item.id, status: "match" as const })),
+      items: VERIFY_ROW_IDS.map((id) => ({ id, status: "match" as const })),
     }, NOW);
     expect(ok.tone).toBe("quiet");
     expect(ok.lines).toEqual(["照合 11/29 08:00 時点"]);
     const bad = verifyBanner({
       checkedAt: fresh,
       items: [
-        { id: "store.open-count", status: "mismatch" },
-        { id: "store.area-count", status: "nodata" },
-        { id: "task.gbp", status: "match" },
+        { id: "H1", status: "mismatch" },
+        { id: "G1.01", status: "nodata" },
+        { id: "T1.01", status: "match" },
       ],
     }, NOW);
     expect(bad.tone).toBe("red");
@@ -49,12 +49,13 @@ describe("照合結果の表示", () => {
   it("壊れたJSONは読まず、余分な項目は捨てる", () => {
     const parsed = parseVerifyFile({
       checkedAt: "2026-11-29T00:00:00.000Z",
-      items: [{ id: "store.open-count", status: "match", name: "STORE_A" }],
+      items: [{ id: "H1", status: "match", name: "STORE_A" }],
     });
-    expect(parsed?.items).toEqual([{ id: "store.open-count", status: "match" }]);
+    expect(parsed?.items).toEqual([{ id: "H1", status: "match" }]);
     expect(JSON.stringify(parsed)).not.toContain("STORE_A");
     expect(parseVerifyFile({ checkedAt: "not-a-date", items: [] })).toBeNull();
-    expect(parseVerifyFile({ checkedAt: "2026-11-29T00:00:00.000Z", items: [{ id: "store.open-count", status: "weird" }] })).toBeNull();
+    expect(parseVerifyFile({ checkedAt: "2026-11-29T00:00:00.000Z", items: [{ id: "H1", status: "weird" }] })).toBeNull();
+    expect(parseVerifyFile({ checkedAt: "2026-11-29T00:00:00.000Z", items: [{ id: "store.open-count", status: "match" }] })).toBeNull();
   });
 });
 
@@ -68,52 +69,65 @@ describe("照合ジョブ", () => {
         { name: "STORE_FUTURE", area: "東エリア", openedOn: "2026-11-20" },
         { name: "STORE_UNOPENED", area: "西エリア", openedOn: null },
       ],
-      tasks: [{ at: "2026-11-28T07:39:00+09:00", task: "サロンボード取得", result: "成功", count: 14 }],
+      tasks: [{ at: "2026-11-28T07:39:00+09:00", task: "サロンボード取得", result: "要確認", count: 14, reason: "REASON_TOKEN" }],
       gbp: [],
     };
   }
 
-  it("先月までに開店した店だけを数える", () => {
+  it("先月までに開店した店だけを数え、時刻は分までで比べる", () => {
     expect(lastMonthYm(NOW)).toBe("2026-10");
     expect(lastMonthYm(new Date("2026-11-29T15:00:00.000Z"))).toBe("2026-10");
     expect(lastMonthYm(new Date("2026-12-01T00:00:00.000Z"))).toBe("2026-11");
     const opened = openedStores(source().stores!, NOW);
     expect(opened.names).toEqual(["STORE_A"]);
-    expect(opened.areas).toEqual(["東エリア"]);
+    expect(minuteKey("2026-11-28T07:39:40+09:00")).toBe(minuteKey("2026-11-28T07:39:05+09:00"));
+    expect(minuteKey("2026-11-28T07:40:00+09:00")).not.toBe(minuteKey("2026-11-28T07:39:00+09:00"));
   });
 
   it("結果JSONとIssue本文に、比べた値を出さない", () => {
     const src = source();
-    const lamps = expectedTaskLamps(src.tasks!, src.gbp!, new Date(syncedAt));
+    const synced = new Date(syncedAt);
     const screen: ScreenData = {
-      stores: { names: ["STORE_B"], areas: ["東エリア"] },
+      storeCount: 9,
       syncedAt,
-      tasks: { ...lamps, "task.salonboard": lamps["task.salonboard"] === "green" ? "red" : "green" },
-      gbp: {},
+      gbp: expectedGbpFields(src.gbp!, synced),
+      tasks: expectedTaskFields(src.tasks!, synced),
     };
+    screen.tasks!["02"] = { ...screen.tasks!["02"], count: "987654", reason: "REASON_TOKEN" };
     const items = evaluate(src, screen, NOW);
     const text = publicText(toPublicResult("2026-11-29T00:00:00.000Z", items));
     expect(text).toBeTruthy();
     expect(text).not.toContain("STORE_A");
-    expect(text).not.toContain("STORE_B");
-    expect(text).not.toContain("STORE_FUTURE");
-    expect(text).not.toContain("14");
-    expect(text).not.toContain("堀江");
-    expect(text).toContain("store.open-count");
+    expect(text).not.toContain("REASON_TOKEN");
+    expect(text).not.toContain("987654");
+    expect(text).not.toContain("院");
+    expect(text).toContain("\"H1\"");
     const body = issueBody("2026-11-29T00:00:00.000Z", items, "result");
-    expect(body).not.toContain("堀江");
     expect(body).not.toContain("STORE_");
+    expect(body).not.toContain("REASON_TOKEN");
+    expect(body).not.toContain("987654");
     expect(body).toContain("checkedAt: 2026-11-29T00:00:00.000Z");
-    expect(body).toMatch(/store\.open-set mismatch/);
+    expect(body).toMatch(/H1 mismatch/);
+    expect(body).toMatch(/T3\.02 mismatch/);
     const later = issueBody("2026-11-30T00:00:00.000Z", items, "result");
     expect(failureKey(items, "result")).toBe(keyFromBody(later));
     expect(keyFromBody(body)).toBe(keyFromBody(later));
+    const coverage = groupCoverage(items);
+    expect(coverage.H1).toBe("full");
+    expect(coverage.G1).toBe("full");
+    expect(VERIFY_GROUPS.every((group) => coverage[group] === "full")).toBe(true);
   });
 
   it("元データか画面が読めなければデータなし", () => {
-    const items = evaluate({ stores: null, tasks: null, gbp: null }, { stores: null, syncedAt: null, tasks: null, gbp: null }, NOW);
-    expect(items).toHaveLength(VERIFY_ITEMS.length);
+    const items = evaluate(
+      { stores: null, tasks: null, gbp: null },
+      { storeCount: null, syncedAt: null, tasks: null, gbp: null },
+      NOW,
+    );
+    expect(items).toHaveLength(VERIFY_ROW_IDS.length);
     expect(items.every((item) => item.status === "nodata")).toBe(true);
+    const coverage = groupCoverage(items);
+    expect(VERIFY_GROUPS.every((group) => coverage[group] === "none")).toBe(true);
     expect(publicText(toPublicResult("2026-11-29T00:00:00.000Z", items))).toContain('"status": "nodata"');
   });
 

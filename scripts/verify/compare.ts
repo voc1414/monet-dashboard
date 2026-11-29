@@ -3,11 +3,11 @@
  * id・match/mismatch/nodata・checkedAt 以外はここに入れない。
  */
 
-import { VERIFY_ITEMS, type VerifyItemId } from "./items";
+import { VERIFY_ROW_IDS } from "./items";
 
 export type ItemStatus = "match" | "mismatch" | "nodata";
 
-export type ItemResult = { id: VerifyItemId | string; status: ItemStatus };
+export type ItemResult = { id: string; status: ItemStatus };
 
 export function compareCount(id: string, expected: number | null, actual: number | null): ItemResult {
   if (expected === null || actual === null) return { id, status: "nodata" };
@@ -56,12 +56,12 @@ export function toPublicResult(checkedAt: string, items: ItemResult[]): PublicRe
   };
 }
 
-const ALLOWED_IDS = new Set<string>(VERIFY_ITEMS.map((item) => item.id));
+const ALLOWED_IDS = new Set<string>(VERIFY_ROW_IDS);
 
 /** 公開してよいJSONだけを通す。条件を外れた結果は書かない。 */
 export function publicText(result: PublicResult): string | null {
   if (!result.checkedAt || Number.isNaN(Date.parse(result.checkedAt))) return null;
-  if (result.items.length !== VERIFY_ITEMS.length) return null;
+  if (result.items.length !== VERIFY_ROW_IDS.length) return null;
   if (Object.keys(result).sort().join(",") !== "checkedAt,items") return null;
   for (const item of result.items) {
     if (Object.keys(item).sort().join(",") !== "id,status") return null;

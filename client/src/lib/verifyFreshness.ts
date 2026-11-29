@@ -28,7 +28,7 @@ export function parseVerifyFile(raw: unknown): VerifyFile | null {
     if (!it || typeof it !== "object") return null;
     const id = (it as { id?: unknown }).id;
     const status = (it as { status?: unknown }).status;
-    if (typeof id !== "string" || !/^[a-z0-9.-]+$/.test(id)) return null;
+    if (typeof id !== "string" || !/^[A-Z][0-9]+(\.[0-9]{2})?$/.test(id)) return null;
     if (typeof status !== "string" || !STATUSES.has(status as VerifyStatus)) return null;
     items.push({ id, status: status as VerifyStatus });
   }

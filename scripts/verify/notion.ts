@@ -87,9 +87,19 @@ function toTask(page: Page): TaskRow | null {
     task: typed(props["タスク"]),
     result: typed(props["結果"]),
     count: numberOf(props["件数"]),
+    reason: scrubReason(typed(props["理由"])),
   };
   if (!row.at || !row.task || !row.result) return null;
   return row;
+}
+
+/** 写しと同じ伏せ方。本文は取らない。ログにも出さない。 */
+function scrubReason(value: string): string {
+  return value
+    .replace(/accounts\/\d+(\/locations\/\d+)?/g, "accounts/…")
+    .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "（メール）")
+    .replace(/\b\d{7,}\b/g, "…")
+    .slice(0, 160);
 }
 
 function toGbp(page: Page): GbpRow | null {
