@@ -52,6 +52,18 @@ export function formatCount(n: number): MetricText {
   return { text: Math.round(n).toLocaleString("ja-JP"), note: null };
 }
 
+/** 未取得の率。0% は 0% のまま、null は確認中。 */
+export function formatPendingPercent(n: number | null): string {
+  if (n == null || !Number.isFinite(n)) return PENDING_LABEL;
+  return `${n}%`;
+}
+
+/** 未取得の金額。¥0 は ¥0 のまま、null は確認中。 */
+export function formatPendingYen(n: number | null): string {
+  if (n == null || !Number.isFinite(n)) return PENDING_LABEL;
+  return formatYen(n).text;
+}
+
 export function parseYmdRange(text: string): { since: string; until: string } | null {
   const range = text.match(/\d{4}-\d{2}-\d{2}/g);
   if (!range || range.length < 2) return null;
@@ -126,7 +138,10 @@ export function diagnosisNewVisits(args: {
     };
   }
   if (args.snapshot != null && Number.isFinite(args.snapshot)) {
-    return formatCount(args.snapshot);
+    const shown = formatCount(args.snapshot);
+    // 春日の固定値は 11/9 からの部分集計。日次が無いときも同じ注記を出す。
+    if (storeKey(args.storeName) === "春日") return { text: shown.text, note: KASUGA_PARTIAL_NOTE };
+    return shown;
   }
   return { text: PENDING_LABEL, note: missingVisitNote(args.storeName, args.until, "snapshot") };
 }
@@ -140,6 +155,12 @@ export function shownEarlyNewVisits(storeName: string, visits: MetricText, early
   const openedOn = masterOf(storeName)?.openedOn;
   if (!openedOn) return { text: "—", note: visits.note };
   return { text: "—", note: beforeOpeningVisitNote(openedOn) };
+}
+
+/** 開店前で空き枠が確認中のときは「—」にし、未掲載などの注記は残す。 */
+export function shownEarlySlots(slots: MetricText, early: boolean): MetricText {
+  if (!early || slots.text !== PENDING_LABEL) return slots;
+  return { text: "—", note: slots.note };
 }
 
 export function diagnosisSlots(store: {
