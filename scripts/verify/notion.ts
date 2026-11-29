@@ -6,7 +6,7 @@
 import type { GbpRow, StoreRow, TaskRow } from "./evaluate";
 import type { RecruitRow, RecruitSource } from "./recruit";
 
-/** 「全スタッフ一覧」。採用画面の照合に使う。名前・かな・日付の列は読まない */
+/** 「全スタッフ一覧」。採用画面の照合に使う。名前・かなは読まない。確認待ち件数のために事前ヒアリング日時だけ読む（結果には出さない） */
 const STAFF_DB = "2dfab44d3cb98031a890e8de4ed0d1ff";
 const STORE_DB = "354ab44d3cb98068ad2ac3a3aa2e2af2";
 const TASK_DS = process.env.NOTION_TASK_LOG_DS || "424ab44d-3cb9-8195-b5be-000b7cc75cb3";
@@ -134,6 +134,7 @@ function toRecruit(page: Page & { properties?: Record<string, Prop & { checkbox?
     stage: sel("採用・在籍"),
     oldStatus: sel("採用ステータス"),
     dashboardTarget: (props["ダッシュボード対象"] as { checkbox?: boolean } | undefined)?.checkbox === true,
+    hearingAt: props["事前ヒアリング日時"]?.date?.start ?? "",
   };
 }
 

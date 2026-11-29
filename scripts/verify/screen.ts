@@ -150,6 +150,7 @@ async function readRecruitScreen(page: Page, base: string): Promise<RecruitScree
       ended: el.getAttribute("data-verify-ended") || "",
       stages: el.getAttribute("data-verify-stages") || "",
       gap: el.getAttribute("data-verify-gap") || "",
+      reviewPending: el.getAttribute("data-verify-review-pending") || "",
     };
   });
   if (!root || !root.rows) return null;
