@@ -30,6 +30,7 @@ describe("画面の仕分け（スタッフ向け／管理者向け）", () => {
     expect(staffTabs.some((t) => t.href === "/google-map")).toBe(false);
     expect(staffTabs.some((t) => t.href === "/auto-tasks")).toBe(false);
     expect(staffTabs.some((t) => t.href === "/recruit")).toBe(false);
+    expect(staffTabs.some((t) => t.href === "/open-timeline")).toBe(false);
   });
 
   it("管理者向けは既存の全タブ＋雇用形態別の売上＋広告", () => {
@@ -45,6 +46,7 @@ describe("画面の仕分け（スタッフ向け／管理者向け）", () => {
       "/diagnosis",
       "/auto-tasks",
       "/recruit",
+      "/open-timeline",
     ]);
   });
 
@@ -105,6 +107,7 @@ describe("画面の仕分け（スタッフ向け／管理者向け）", () => {
       "/google-map",
       "/auto-tasks",
       "/recruit",
+      "/open-timeline",
       "/admin/login",
       "/admin",
       "/admin/stores",
@@ -124,6 +127,7 @@ describe("画面の仕分け（スタッフ向け／管理者向け）", () => {
     expect(app).not.toMatch(/^\s*<Route path="\/google-map"/m);
     expect(app).not.toMatch(/^\s*<Route path="\/auto-tasks"/m);
     expect(app).not.toMatch(/^\s*<Route path="\/recruit"/m);
+    expect(app).not.toMatch(/^\s*<Route path="\/open-timeline"/m);
     expect(app).not.toMatch(/^\s*<Route path="\/admin/m);
   });
 
