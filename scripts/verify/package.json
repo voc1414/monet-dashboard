@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "照合ジョブが画面を読むためのブラウザ。アプリ本体の依存には入れない。",
+  "dependencies": {
+    "playwright": "1.49.1"
+  }
+}
