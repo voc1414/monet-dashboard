@@ -11,6 +11,7 @@
  * 既存の対応表は残し、それで決まらなかったときの受け皿として使う。
  */
 import { STORE_MASTER } from "@/data/storeMaster";
+import adsStoreFill from "@/data/adsStoreFill.json";
 
 const compact = (s: string) => (s || "").replace(/[\s　]/g, "");
 
@@ -36,16 +37,42 @@ export function storeNameFromMaster(raw: string): string | null {
 /**
  * 店舗が1つしかないエリア → その店舗名。
  * 広告の店舗欄が空で届いたとき、エリアから店舗を特定するのに使う。
- * 開店前の店も数える（開店予定の店があるエリアは、もう1店舗と決め打ちできない）。
+ *
+ * 数えるのは開店日がある店だけ（2026-11-29 林さん「広告は開店日がある店だけで数える」）。
+ * 開店日が未来の店（本通院 2026-12-21）も「開店日がある」ので含める。
+ * 開店日が空の店は、上書きが無い限り数えない。
+ * 上書きは client/src/data/adsStoreFill.json。
+ * 2026-11-29 林さん「OPEN予定の芦屋院に入れる」（兵庫→芦屋院。岡本院には入れない）。
+ * 同日「群馬は高崎院のこと。高崎院にまとめて」（群馬→高崎院）。
  */
-export function singleStoreAreas(): Record<string, string> {
+export function datedStoresForAds<T extends { name: string; area: string; openedOn: string | null }>(stores: T[]): T[] {
+  return stores.filter((s) => Boolean(s.openedOn));
+}
+
+export function singleStoreAreaOverrides(): Record<string, string> {
+  return { ...(adsStoreFill.singleStoreAreaOverrides as Record<string, string>) };
+}
+
+export function singleStoreAreasFrom(
+  stores: { name: string; area: string; openedOn: string | null }[],
+  overrides: Record<string, string> = singleStoreAreaOverrides()
+): Record<string, string> {
   const byArea = new Map<string, string[]>();
-  for (const s of STORE_MASTER) byArea.set(s.area, [...(byArea.get(s.area) || []), s.name]);
+  for (const s of datedStoresForAds(stores)) {
+    byArea.set(s.area, [...(byArea.get(s.area) || []), s.name]);
+  }
   const out: Record<string, string> = {};
   byArea.forEach((names, area) => {
     if (names.length === 1) out[area] = names[0];
   });
+  for (const [area, name] of Object.entries(overrides)) {
+    if (name) out[area] = name;
+  }
   return out;
+}
+
+export function singleStoreAreas(): Record<string, string> {
+  return singleStoreAreasFrom(STORE_MASTER);
 }
 
 /** 店舗マスタにあるエリア名（接尾辞なし。例: 「岡山」） */
