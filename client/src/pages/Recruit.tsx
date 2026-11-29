@@ -3,8 +3,9 @@
  * 2026-11-29 林さん「採用状況を可視化したい。店舗が増えてどの店舗が何人社員やパートがいて、何人採用予定なのか？」
  * データソース: Notion「全スタッフ一覧」→ scripts/sync-recruit-summary.mjs → data/recruitSummary.json（件数＋在籍の人の名前）
  * 区分の決め方・店舗の決め方・「内定済み未契約」の扱いは lib/recruitSummary.ts の冒頭。
- * 最初に見えるのは店舗ごとの 社員・パート・採用予定・選考中 だけ。内訳と在籍の人の名前はタップで開く（最初の画面に名前は出さない）。
+ * 店舗の行に 席数・理想・在籍・採用予定・残り を並べる。内訳と在籍の人の名前はタップで開く。
  * 名前を出す区分は data/recruitNameStages.json（今は入社済だけ。応募者の名前は出さない）。
+ * 理想・残り枠は lib/recruitHeadcount.ts（係数は data/recruitHeadcount.json）。
  */
 import { useMemo } from "react";
 import { ChevronRight, UserPlus } from "lucide-react";
@@ -12,6 +13,16 @@ import DashboardLayout from "@/components/DashboardLayout";
 import { STORE_MASTER } from "@/data/storeMaster";
 import snapshotJson from "@/data/recruitSummary.json";
 import { formatJstShort } from "@/lib/taskSummary";
+import {
+  attachSlots,
+  formatSeat,
+  formatSlot,
+  hasOpenSlot,
+  hasOverage,
+  sumSlots,
+  verifySlotKeys,
+  type StoreSlots,
+} from "@/lib/recruitHeadcount";
 import {
   GROUP_LABEL,
   NAME_STAGES,
@@ -79,12 +90,29 @@ function PeopleLine({ people }: { people: RecruitPerson[] }) {
   );
 }
 
-function StoreDetailBody({ row, people }: { row: StoreRow; people?: RecruitPerson[] }) {
+function SlotLine({ label, staff, part, source }: { label: string; staff: number | null; part: number | null; source?: StoreSlots["idealSource"] }) {
+  const srcLabel = (s: StoreSlots["idealSource"]["社員"]) => (s === "manual" ? "手入力" : s === "auto" ? "自動" : "未設定");
+  return (
+    <div className="flex flex-wrap gap-x-3 gap-y-0.5">
+      <span className="w-16 flex-none text-muted-foreground">{label}</span>
+      <span>社員 {formatSlot(staff)}{source ? `（${srcLabel(source.社員)}）` : ""}</span>
+      <span>パート {formatSlot(part)}{source ? `（${srcLabel(source.パート)}）` : ""}</span>
+    </div>
+  );
+}
+
+function StoreDetailBody({ row, people, slots }: { row: StoreRow; people?: RecruitPerson[]; slots: StoreSlots }) {
   return (
     <div className="space-y-1.5 pb-3 pl-5 text-xs">
+      <div className="flex gap-x-3">
+        <span className="w-16 flex-none text-muted-foreground">席数</span>
+        <span>{formatSeat(slots.seats)}</span>
+      </div>
+      <SlotLine label="理想" staff={slots.ideal.社員} part={slots.ideal.パート} source={slots.idealSource} />
       <EmpLine label="在籍" e={row.active} />
       {people && people.length > 0 && <PeopleLine people={people} />}
       <EmpLine label="採用予定" e={row.planned} />
+      <SlotLine label="残り" staff={slots.remaining.社員} part={slots.remaining.パート} />
       <div className="flex gap-x-3">
         <span className="w-16 flex-none text-muted-foreground">採用予定</span>
         <span><StageList map={row.plannedByStage} /></span>
@@ -105,35 +133,85 @@ function StoreDetailBody({ row, people }: { row: StoreRow; people?: RecruitPerso
   );
 }
 
-const GRID = "grid grid-cols-[minmax(0,1fr)_3rem_3rem_3.5rem_3.5rem] items-center gap-x-1 sm:grid-cols-[minmax(0,1fr)_5rem_5rem_5rem_5rem]";
+const GRID = "grid grid-cols-[minmax(0,1.15fr)_3.2rem_repeat(4,minmax(3.4rem,1fr))] items-center gap-x-1 sm:grid-cols-[minmax(0,1.2fr)_3.5rem_repeat(4,minmax(4.6rem,1fr))]";
 
-function StoreLine({ row, total, people }: { row: StoreRow; total?: boolean; people?: RecruitPerson[] }) {
+function Pair({ staff, part, kind }: { staff: number | null; part: number | null; kind?: "remain" }) {
+  const cls = (n: number | null) => {
+    if (n === null) return "text-muted-foreground";
+    if (kind === "remain" && n > 0) return "font-semibold text-emerald-800";
+    if (kind === "remain" && n < 0) return "font-semibold text-rose-700";
+    if (n === 0) return "text-muted-foreground/60";
+    return "";
+  };
+  if (staff === null && part === null) {
+    return <span className="block whitespace-nowrap text-right text-xs text-muted-foreground sm:text-sm">未設定</span>;
+  }
+  return (
+    <span className="block whitespace-nowrap text-right text-xs leading-tight tabular-nums sm:text-sm">
+      <span className={cls(staff)}>{formatSlot(staff)}</span>
+      <span className="text-muted-foreground/50"> / </span>
+      <span className={cls(part)}>{formatSlot(part)}</span>
+    </span>
+  );
+}
+
+function StoreLine({
+  row,
+  slots,
+  total,
+  people,
+}: {
+  row: StoreRow;
+  slots: StoreSlots;
+  total?: boolean;
+  people?: RecruitPerson[];
+}) {
   const k = verifyKeys(row);
+  const sk = verifySlotKeys(slots);
+  const open = hasOpenSlot(slots);
+  const over = hasOverage(slots);
+  const unsetNote = [
+    row.active.未設定 > 0 ? `在籍の未設定 ${row.active.未設定}人` : "",
+    row.planned.未設定 > 0 ? `採用予定の未設定 ${row.planned.未設定}人` : "",
+  ].filter(Boolean);
   return (
     <details
-      className={`group border-t border-border/40 ${total ? "bg-slate-50 font-bold" : ""}`}
+      className={`group border-t border-border/40 ${total ? "bg-slate-50 font-bold" : ""} ${open && !total ? "bg-emerald-50/70" : ""}`}
       data-testid={total ? "verify-recruit-total" : "verify-recruit-row"}
       data-verify-store={row.store}
       data-verify-active={k.active}
       data-verify-planned={k.planned}
       data-verify-selecting={k.selecting}
       data-verify-naitei={k.naitei}
+      data-verify-seats={sk.seats}
+      data-verify-ideal={sk.ideal}
+      data-verify-ideal-source={sk.idealSource}
+      data-verify-remaining={sk.remaining}
     >
       <summary className={`${GRID} min-h-[48px] cursor-pointer list-none py-1.5 text-sm [&::-webkit-details-marker]:hidden`}>
         <span className="flex min-w-0 items-center gap-1">
           <Chevron />
           <span className="min-w-0">
             <span className="block truncate">{row.store}</span>
-            {/* 社員＋パート＋未設定＝在籍。未設定があるときだけ名前の下に小さく出す */}
-            {row.active.未設定 > 0 && <span className="block text-[10px] font-medium leading-tight text-amber-700">未設定 {row.active.未設定}</span>}
+            {open && <span className="block text-[10px] font-medium leading-tight text-emerald-800">残りあり</span>}
+            {over && !open && <span className="block text-[10px] font-medium leading-tight text-rose-700">超過あり</span>}
+            {unsetNote.length > 0 && <span className="block text-[10px] font-medium leading-tight text-amber-700">{unsetNote.join("・")}</span>}
           </span>
         </span>
-        <span className="text-right"><Num n={row.active.社員} /></span>
-        <span className="text-right"><Num n={row.active.パート} /></span>
-        <span className="text-right text-primary"><Num n={row.planned.total} /></span>
-        <span className="text-right"><Num n={row.selecting} /></span>
+        <span className={`whitespace-nowrap text-right text-xs tabular-nums sm:text-sm ${slots.seats === null ? "text-muted-foreground" : ""}`}>{formatSeat(slots.seats)}</span>
+        <span>
+          <Pair staff={slots.ideal.社員} part={slots.ideal.パート} />
+          {slots.idealSource.社員 !== "unset" && (
+            <span className="block text-right text-[10px] font-normal leading-tight text-muted-foreground">
+              {slots.idealSource.社員 === "manual" || slots.idealSource.パート === "manual" ? "手入力" : "自動"}
+            </span>
+          )}
+        </span>
+        <Pair staff={row.active.社員} part={row.active.パート} />
+        <Pair staff={row.planned.社員} part={row.planned.パート} />
+        <Pair staff={slots.remaining.社員} part={slots.remaining.パート} kind="remain" />
       </summary>
-      <StoreDetailBody row={row} people={people} />
+      <StoreDetailBody row={row} people={people} slots={slots} />
     </details>
   );
 }
@@ -142,6 +220,8 @@ export default function Recruit() {
   const s = useMemo(() => summarizeRecruit(SNAPSHOT, STORE_MASTER.map((m) => m.name)), []);
   const people = useMemo(() => peopleByStore(SNAPSHOT), []);
   const mismatch = peopleMismatch(SNAPSHOT);
+  const slotMap = useMemo(() => attachSlots(s.stores, STORE_MASTER), [s]);
+  const totalSlots = useMemo(() => sumSlots(s.stores.map((r) => slotMap.get(r.store)!)), [s, slotMap]);
   const t = s.total;
   const gap = t.activeNotOnDashboard;
   const ended = s.byStage.filter((x) => x.group === "ended" || x.group === "blank" || x.group === "unknown");
@@ -169,16 +249,24 @@ export default function Recruit() {
           </h1>
         </div>
 
-        <section className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="全店の人数">
+        <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" aria-label="全店の人数">
           <div className="rounded-2xl border border-border/60 bg-white/70 p-3 shadow-sm">
             <p className="text-xs text-muted-foreground">在籍</p>
             <p className="text-2xl font-bold tabular-nums">{t.active.total}<span className="ml-0.5 text-sm font-medium">人</span></p>
-            <p className="text-xs tabular-nums text-muted-foreground">社員 {t.active.社員}・パート {t.active.パート}{t.active.未設定 > 0 ? `・未設定 ${t.active.未設定}` : ""}</p>
+            <p className="text-xs tabular-nums text-muted-foreground">社員 {t.active.社員}・パート {t.active.パート}{t.active.未設定 > 0 ? `・未設定 ${t.active.未設定}人` : ""}</p>
           </div>
           <div className="rounded-2xl border border-border/60 bg-white/70 p-3 shadow-sm">
             <p className="text-xs text-muted-foreground">採用予定</p>
             <p className="text-2xl font-bold tabular-nums text-primary">{t.planned.total}<span className="ml-0.5 text-sm font-medium">人</span></p>
-            <p className="text-xs tabular-nums text-muted-foreground">社員 {t.planned.社員}・パート {t.planned.パート}{t.planned.未設定 > 0 ? `・未設定 ${t.planned.未設定}` : ""}</p>
+            <p className="text-xs tabular-nums text-muted-foreground">社員 {t.planned.社員}・パート {t.planned.パート}{t.planned.未設定 > 0 ? `・未設定 ${t.planned.未設定}人` : ""}</p>
+          </div>
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-3 shadow-sm">
+            <p className="text-xs text-emerald-900">残り枠</p>
+            <p className="text-2xl font-bold tabular-nums text-emerald-900">
+              {formatSlot(totalSlots.remaining.社員 === null && totalSlots.remaining.パート === null ? null : (totalSlots.remaining.社員 ?? 0) + (totalSlots.remaining.パート ?? 0))}
+              <span className="ml-0.5 text-sm font-medium">人</span>
+            </p>
+            <p className="text-xs tabular-nums text-emerald-900/80">社員 {formatSlot(totalSlots.remaining.社員)}・パート {formatSlot(totalSlots.remaining.パート)}</p>
           </div>
           <div className="rounded-2xl border border-border/60 bg-white/70 p-3 shadow-sm">
             <p className="text-xs text-muted-foreground">選考中</p>
@@ -204,17 +292,19 @@ export default function Recruit() {
 
         <section className="rounded-2xl border border-border/60 bg-white/70 px-3 pb-1 pt-3 shadow-sm sm:px-4">
           <h2 className="mb-1 text-sm font-bold text-foreground">店舗ごと</h2>
-          <div className={`${GRID} pb-1 text-[11px] text-muted-foreground`}>
+          <p className="mb-2 text-[11px] text-muted-foreground">数字は 社員 / パート。残りがある店は緑。マイナスは超過。理想の下の「自動」は席数×係数、「手入力」は店舗マスタの値です。</p>
+          <div className={`${GRID} pb-1 text-[11px] leading-tight text-muted-foreground`}>
             <span className="pl-[18px]">店舗</span>
-            <span className="text-right">社員</span>
-            <span className="text-right">パート</span>
-            <span className="text-right">採用予定</span>
-            <span className="text-right">選考中</span>
+            <span className="text-right">席</span>
+            <span className="text-right">理想<br />社員 / パ</span>
+            <span className="text-right">在籍<br />社員 / パ</span>
+            <span className="text-right">予定<br />社員 / パ</span>
+            <span className="text-right">残り<br />社員 / パ</span>
           </div>
           {s.stores.map((row) => (
-            <StoreLine key={row.store} row={row} people={people.get(row.store)} />
+            <StoreLine key={row.store} row={row} slots={slotMap.get(row.store)!} people={people.get(row.store)} />
           ))}
-          <StoreLine row={t} total />
+          <StoreLine row={t} slots={totalSlots} total />
         </section>
 
         <details className="group rounded-2xl border border-border/60 bg-white/70 px-4 shadow-sm">
@@ -244,6 +334,9 @@ export default function Recruit() {
             </p>
             <p>在籍＝入社済。採用予定＝入社前・仮入社・内定済み契約完了。選考中＝事前ヒアリング待ち・済み・見学待ち・面接予定・空き待ち・内定済み未契約。終了＝辞退・お断り・退職・自然辞退。社員＝正社員・時短・日短（A/Bを含む）。</p>
             <p>店舗が空の人は希望店舗の行に、どちらも空か希望店舗が「その他」の人は「店舗未定」に入れています。</p>
+            <p>
+              席数と理想の手入力は Notion の店舗一覧から写しています。理想が空の店は、席数×係数（1席あたり社員1・パート0.5、切り上げ。係数は設定ファイル）で出します。残り＝理想−在籍−採用予定（雇用形態が未設定の人は残りに入れず、横に出します）。席数が空の店は「未設定」と出し、0 にはしません。残りの合計は、席数が分かっている店だけを足しています。
+            </p>
             <p>内定済み未契約は、採用・在籍か旧列「採用ステータス」のどちらかがこの値の人です（在籍・採用予定・選考中の人だけ。うち在籍 {s.naiteiByGroup.active}・採用予定 {s.naiteiByGroup.planned}・選考中 {s.naiteiByGroup.selecting}）。</p>
             <div>
               <p className="font-medium">採用・在籍</p>

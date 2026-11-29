@@ -19,8 +19,9 @@
  *       "rows": [ { "名前": "下伊福院", "エリア": "岡山", "開店日": "2026-09-10" } ] }
  *   「開店日」は "YYYY-MM-DD" か null。
  *
- * 取り込むのは 名前・エリア・開店日 の3つだけ。住所・電話・LP URL などは
- * ダッシュボードで使っていないので取得しない。
+ * 取り込むのは 名前・エリア・開店日・席数・理想社員・理想パート。住所・電話・LP URL などは
+ * ダッシュボードの店舗マスタでは使っていないので取得しない。
+ * 席数・理想は採用画面（/recruit）の残り枠に使う。理想が空なら席数×係数（recruitHeadcount.json）。
  */
 import { writeFileSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -90,8 +91,18 @@ async function readRows() {
       名前: plain(props["名前"]),
       エリア: props["エリア"]?.select?.name ?? "",
       開店日: props["開店日"]?.date?.start ?? null,
+      席数: props["席数"]?.number ?? null,
+      理想社員: props["理想社員"]?.number ?? null,
+      理想パート: props["理想パート"]?.number ?? null,
     };
   });
+}
+
+/** 数値列。空・非数は null。0 は 0 のまま（未設定にはしない） */
+function num(v) {
+  if (v === null || v === undefined || v === "") return null;
+  const n = typeof v === "number" ? v : Number(v);
+  return Number.isFinite(n) ? n : null;
 }
 
 const stores = (await readRows())
@@ -101,6 +112,9 @@ const stores = (await readRows())
       name: (r["名前"] ?? "").trim(),
       area: area ? `${area}エリア` : "",
       openedOn: r["開店日"] || null,
+      seats: num(r["席数"]),
+      idealStaff: num(r["理想社員"]),
+      idealPart: num(r["理想パート"]),
     };
   })
   .filter((s) => s.name && s.area)
@@ -134,6 +148,9 @@ const body = `/**
  * openedOn が null = 開店日が未定＝まだ開店していない。
  * 店舗一覧などの「営業中の店」には出さないが、広告のように開店前から
  * 数字が出るものには使う。開店日が決まったら Notion に入れること。
+ *
+ * seats / idealStaff / idealPart は採用の残り枠用。ideal が null なら
+ * 画面が席数×係数（client/src/data/recruitHeadcount.json）で補う。
  */
 
 export type StoreMasterEntry = {
@@ -143,10 +160,16 @@ export type StoreMasterEntry = {
   area: string;
   /** "YYYY-MM-DD"。未定なら null */
   openedOn: string | null;
+  /** Notion「席数」。未入力なら null */
+  seats: number | null;
+  /** Notion「理想社員」。未入力なら null（画面は席数×係数で補う） */
+  idealStaff: number | null;
+  /** Notion「理想パート」。未入力なら null（画面は席数×係数で補う） */
+  idealPart: number | null;
 };
 
 export const STORE_MASTER: StoreMasterEntry[] = [
-${stores.map((s) => `  { name: ${j(s.name)}, area: ${j(s.area)}, openedOn: ${s.openedOn ? j(s.openedOn) : "null"} },`).join("\n")}
+${stores.map((s) => `  { name: ${j(s.name)}, area: ${j(s.area)}, openedOn: ${s.openedOn ? j(s.openedOn) : "null"}, seats: ${s.seats === null ? "null" : s.seats}, idealStaff: ${s.idealStaff === null ? "null" : s.idealStaff}, idealPart: ${s.idealPart === null ? "null" : s.idealPart} },`).join("\n")}
 ];
 
 /** 指定日（既定=今日）までに開店している店だけを、エリアごとにまとめる */

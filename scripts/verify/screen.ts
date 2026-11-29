@@ -163,6 +163,10 @@ async function readRecruitScreen(page: Page, base: string): Promise<RecruitScree
         planned: el.getAttribute("data-verify-planned") || "",
         selecting: el.getAttribute("data-verify-selecting") || "",
         naitei: el.getAttribute("data-verify-naitei") || "",
+        seats: el.getAttribute("data-verify-seats") || "",
+        ideal: el.getAttribute("data-verify-ideal") || "",
+        idealSource: el.getAttribute("data-verify-ideal-source") || "",
+        remaining: el.getAttribute("data-verify-remaining") || "",
       };
     }
     return out;

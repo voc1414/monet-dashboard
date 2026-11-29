@@ -15,7 +15,7 @@
  * sync.task-snapshot: 実行記録に写しより新しい行があり、最も新しい行が写しより90分（定時30分の3回分。1回遅れても次で拾える）を超えて新しいときだけ不一致。行の中身は出さない。
  * sync.gbp-snapshot: Googleマップの公開履歴も同じ90分。写しの時刻は自動タスク画面の更新時刻。行の中身は出さない。
  *
- * R1〜R7 採用画面（/recruit）: 一致のルールは recruit.ts 冒頭。Notion「全スタッフ一覧」から別に数え直して比べる。
+ * R1〜R10 採用画面（/recruit）: 一致のルールは recruit.ts 冒頭。R1〜R7 は全スタッフ一覧、R8〜R10 は店舗マスタの席数・理想と係数ファイルから別に計算して比べる。
  *
  * 画面の院一覧は11院、実行記録のタスクは6本。G は11行、T は6行。
  * 公開してよいのは、このIDと match / mismatch / nodata と時刻だけ。
@@ -42,7 +42,7 @@ function rows(prefix: string, slots: string[]): string[] {
 }
 
 /** 採用画面。店舗ごとの行は1つの項目IDにまとめて比べる（店舗が増えてもIDは増やさない） */
-export const RECRUIT_IDS = ["R1", "R2", "R3", "R4", "R5", "R6", "R7"] as const;
+export const RECRUIT_IDS = ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10"] as const;
 
 export const SYNC_TASK_SNAPSHOT = "sync.task-snapshot";
 export const SYNC_GBP_SNAPSHOT = "sync.gbp-snapshot";
