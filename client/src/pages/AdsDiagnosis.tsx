@@ -23,7 +23,10 @@ import {
   diagnosisPendingLines,
   diagnosisSlots,
   shownEarlyNewVisits,
+  shownEarlySlots,
   formatCount,
+  formatPendingPercent,
+  formatPendingYen,
   formatYen,
   parseYmdRange,
   PENDING_LABEL,
@@ -114,7 +117,7 @@ function StoreRow({
         since: period?.since ?? "",
         until: period?.until ?? "",
       });
-  const slotsShown = early && slots.text === PENDING_LABEL ? { text: "—", note: null } : slots;
+  const slotsShown = shownEarlySlots(slots, early);
   const visitsShown = shownEarlyNewVisits(store.name, visits, early);
   const spend = formatYen(store.spendYen);
   const line = formatCount(store.lineReg);
@@ -144,8 +147,8 @@ function StoreRow({
             value={store.regRateNote ? `${store.regRateNote}（30日 ${pctOrNone(store.regRatePct)}）` : pctOrNone(store.regRatePct)}
             source={"登録 ÷ Metaリード · " + src("line")}
           />
-          <Metric label="CTR" value={pctOrNone(store.ctrPct)} source={src("meta")} />
-          <Metric label="CPM" value={yen(store.cpmYen)} source={src("meta")} />
+          <Metric label="CTR" value={formatPendingPercent(store.ctrPct)} source={src("meta")} />
+          <Metric label="CPM" value={formatPendingYen(store.cpmYen)} source={src("meta")} />
           <Metric label="空き枠（2週間）" value={slotsShown.text} source={withNote(src("slots"), slotsShown.note)} />
           <Metric label="LP 95%到達" {...lpMetricLines(store, src("lp"))} />
           <Metric label="広告費" value={spend.text} source={withNote(src("meta"), spend.note)} />
@@ -273,7 +276,11 @@ export default function AdsDiagnosis() {
             {d.stores.filter((s) => s.history).map((s) => (
               <li key={s.name}>・{s.name}：{s.history}</li>
             ))}
-            <li>・それ以外の院は、前回（11/20）の区分と同じ</li>
+            <li>
+              ・{d.stores.some((s) => s.history)
+                ? "それ以外の院は、前回（11/27）の区分と同じ"
+                : "11院とも前回（11/27）の区分と同じ"}
+            </li>
           </ul>
         </Fold>
       </div>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CURRENT_ADS_DIAGNOSIS, storesInGradeOrder } from "../client/src/data/adsDiagnosis";
+import { ADS_DIAGNOSIS_20261127 } from "../client/src/data/adsDiagnosis/2026-11-27";
 import { shukyakuSpendByStore } from "../client/src/data/adsDiagnosis/metaAdsets";
 import { STORE_MASTER } from "../client/src/data/storeMaster";
 import {
@@ -8,12 +9,15 @@ import {
   diagnosisNewVisits,
   diagnosisPendingLines,
   diagnosisSlots,
+  formatPendingPercent,
+  formatPendingYen,
   formatYen,
   KASUGA_PARTIAL_NOTE,
   KASUGA_PENDING_NOTE,
   parseYmdRange,
   PENDING_LABEL,
   shownEarlyNewVisits,
+  shownEarlySlots,
   storeMetricTexts,
   sumVisitsInRange,
   type VisitRow,
@@ -22,15 +26,24 @@ import {
 const period = parseYmdRange(CURRENT_ADS_DIAGNOSIS.periodAds)!;
 
 describe("診断と広告の数値の抜け", () => {
-  it("日次の行が無い春日は確認中。行があれば診断期間の分だけ足す", () => {
+  it("春日の固定値は92と部分集計の注記。日次が無いnullは確認中。行があれば診断期間の分だけ足す", () => {
     const kasuga = CURRENT_ADS_DIAGNOSIS.stores.find((s) => s.name === "春日")!;
-    expect(kasuga.newVisits).toBeNull();
+    expect(kasuga.newVisits).toBe(92);
     expect(kasuga.grade).toBe("C");
     expect(kasuga.action).toBe("問題なし");
 
-    const empty = diagnosisNewVisits({
+    const fromSnapshot = diagnosisNewVisits({
       storeName: "春日",
       snapshot: kasuga.newVisits,
+      rows: [],
+      since: period.since,
+      until: period.until,
+    });
+    expect(fromSnapshot).toEqual({ text: "92", note: KASUGA_PARTIAL_NOTE });
+
+    const empty = diagnosisNewVisits({
+      storeName: "春日",
+      snapshot: null,
       rows: [],
       since: period.since,
       until: period.until,
@@ -42,7 +55,7 @@ describe("診断と広告の数値の抜け", () => {
       { store: "春日院", date: "2026-11-09", newCount: 2 },
       { store: "春日院", date: "2026-11-16", newCount: 3 },
       { store: "春日院", date: "2026-11-26", newCount: 4 },
-      { store: "春日院", date: "2026-11-27", newCount: 100 },
+      { store: "春日院", date: "2026-11-29", newCount: 100 },
       { store: "堀江院", date: "2026-11-09", newCount: 50 },
       { store: "monet 白髪染めと髪質改善のサロン 春日院【モネ】", date: "2026-11-10", newCount: 1 },
     ];
@@ -59,7 +72,7 @@ describe("診断と広告の数値の抜け", () => {
     expect(filled.text).toBe(String(expected.total));
     expect(filled.note).toBe(KASUGA_PARTIAL_NOTE);
     expect(kasuga.grade).toBe("C");
-    expect(kasuga.newVisits).toBeNull();
+    expect(kasuga.newVisits).toBe(92);
   });
 
   it("スナップショットに数がある院は、日次が無くてもその数。0枠は確認中にしない", () => {
@@ -75,15 +88,25 @@ describe("診断と広告の数値の抜け", () => {
     expect(shown.note).toBeNull();
 
     const second = CURRENT_ADS_DIAGNOSIS.stores.find((s) => s.name === "堀江2nd")!;
-    expect(second.slotsCut).toBe(0);
+    expect(second.slotsCut).toBe(2);
     const slots = diagnosisSlots(second);
-    expect(slots.text).toContain("カット 0枠");
+    expect(slots.text).toContain("カット 2枠");
     expect(slots.text).not.toBe(PENDING_LABEL);
+
+    const zero = diagnosisSlots({ slotsCut: 0, slotsColor: 0, slotsNote: null });
+    expect(zero.text).toContain("カット 0枠");
+    expect(zero.text).toContain("カット＋カラー 0枠");
+    expect(zero.text).not.toBe(PENDING_LABEL);
+
+    const colorMissing = diagnosisSlots({ slotsCut: 4, slotsColor: null, slotsNote: null });
+    expect(colorMissing.text).toBe(`カット 4枠 ／ カット＋カラー ${PENDING_LABEL}`);
 
     const hon = CURRENT_ADS_DIAGNOSIS.stores.find((s) => s.name === "本通")!;
     const honSlots = diagnosisSlots(hon);
     expect(honSlots.text).toBe(PENDING_LABEL);
     expect(honSlots.note).toContain("未掲載");
+    expect(shownEarlySlots(honSlots, true)).toEqual({ text: "—", note: honSlots.note });
+    expect(shownEarlySlots(honSlots, false)).toEqual(honSlots);
   });
 
   it("本通・高崎・芦屋は開店前。春日は営業中。判定の記録は変えない", () => {
@@ -141,7 +164,7 @@ describe("診断と広告の数値の抜け", () => {
     expect(shownEarlyNewVisits("高崎", takasaki, true)).toEqual({ text: "—", note: "開店日未定" });
   });
 
-  it("営業中の確認中は春日の日次が無いときだけ。広告費は広告セットの合計と一致する", () => {
+  it("11/29は春日の新規来店が固定値なので、日次が無くても確認中にしない", () => {
     const withoutRows = diagnosisPendingLines(
       CURRENT_ADS_DIAGNOSIS.stores,
       [],
@@ -149,22 +172,28 @@ describe("診断と広告の数値の抜け", () => {
       period.until,
       CURRENT_ADS_DIAGNOSIS.totals.spendYen,
     );
-    expect(withoutRows.some((line) => line.startsWith("春日の新規来店") && line.includes(KASUGA_PENDING_NOTE))).toBe(true);
+    expect(withoutRows.some((line) => line.startsWith("春日の新規来店"))).toBe(false);
     expect(withoutRows.some((line) => line.includes("本通"))).toBe(false);
     expect(withoutRows.some((line) => line.includes("ずれる"))).toBe(false);
+    expect(withoutRows).toEqual([]);
 
-    const withRows = diagnosisPendingLines(
-      CURRENT_ADS_DIAGNOSIS.stores,
-      [{ store: "春日院", date: "2026-11-09", newCount: 2 }],
+    const missingKasuga = CURRENT_ADS_DIAGNOSIS.stores.map((store) =>
+      store.name === "春日" ? { ...store, newVisits: null } : store,
+    );
+    const pending = diagnosisPendingLines(
+      missingKasuga,
+      [],
       period.since,
       period.until,
       CURRENT_ADS_DIAGNOSIS.totals.spendYen,
     );
-    expect(withRows).toEqual([]);
+    expect(pending.some((line) => line.startsWith("春日の新規来店") && line.includes(KASUGA_PENDING_NOTE))).toBe(true);
+  });
 
+  it("11/27の広告費は当時の広告セットと一致する。11/29の院別合計は全店合計と一致する", () => {
     const meta = shukyakuSpendByStore();
     expect(meta.unassigned).toBe(0);
-    expect(meta.total).toBe(CURRENT_ADS_DIAGNOSIS.totals.spendYen);
+    expect(meta.total).toBe(ADS_DIAGNOSIS_20261127.totals.spendYen);
     const funnel: Record<string, number> = {
       福島: 90205,
       高槻: 45083,
@@ -174,17 +203,31 @@ describe("診断と広告の数値の抜け", () => {
       下伊福: 41077,
     };
     let roundedOff = 0;
-    for (const store of CURRENT_ADS_DIAGNOSIS.stores) {
+    for (const store of ADS_DIAGNOSIS_20261127.stores) {
       expect(store.spendYen).toBe(meta.byStore[store.name]);
       if (funnel[store.name] != null) roundedOff += store.spendYen - funnel[store.name];
     }
     expect(roundedOff).toBe(17);
+    const previousSum = ADS_DIAGNOSIS_20261127.stores.reduce((sum, store) => sum + store.spendYen, 0);
+    expect(previousSum).toBe(meta.total);
+
     const storeSum = CURRENT_ADS_DIAGNOSIS.stores.reduce((sum, store) => sum + store.spendYen, 0);
-    expect(storeSum).toBe(meta.total);
+    expect(storeSum).toBe(CURRENT_ADS_DIAGNOSIS.totals.spendYen);
+    expect(storeSum).toBe(584525);
     expect(storesInGradeOrder(CURRENT_ADS_DIAGNOSIS.stores).map((s) => s.grade).join("")).toBe("AAABBBBCCCC");
     for (const store of CURRENT_ADS_DIAGNOSIS.stores) {
       expect(store.action).not.toContain(PENDING_LABEL);
     }
+  });
+
+  it("未取得のCTR・CPMは確認中。0はそのまま出す", () => {
+    expect(formatPendingPercent(null)).toBe(PENDING_LABEL);
+    expect(formatPendingPercent(Number.NaN)).toBe(PENDING_LABEL);
+    expect(formatPendingPercent(0)).toBe("0%");
+    expect(formatPendingPercent(3.93)).toBe("3.93%");
+    expect(formatPendingYen(null)).toBe(PENDING_LABEL);
+    expect(formatPendingYen(0)).toBe("¥0");
+    expect(formatPendingYen(1604)).toBe("¥1,604");
   });
 
   it("広告ページは0を残し、無いものだけ確認中。NaNは確認中", () => {

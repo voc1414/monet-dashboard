@@ -1,10 +1,10 @@
 /**
  * 画面が読む診断スナップショット。次回は新しいファイルを足して、この1行を差し替える。
  */
-export { ADS_DIAGNOSIS_20261127 as CURRENT_ADS_DIAGNOSIS } from "./2026-11-27";
-export type { AdsDiagnosisSnapshot, DiagnosisGrade, DiagnosisStore, DiagnosisSource } from "./2026-11-27";
+export { ADS_DIAGNOSIS_20261129 as CURRENT_ADS_DIAGNOSIS } from "./2026-11-29";
+export type { AdsDiagnosisSnapshot, DiagnosisGrade, DiagnosisStore, DiagnosisSource } from "./2026-11-29";
 
-import type { AdsDiagnosisSnapshot, DiagnosisGrade, DiagnosisStore } from "./2026-11-27";
+import type { AdsDiagnosisSnapshot, DiagnosisGrade, DiagnosisStore } from "./2026-11-29";
 
 const GRADE_ORDER: Record<DiagnosisGrade, number> = { A: 0, B: 1, C: 2 };
 
@@ -16,7 +16,7 @@ function monthDay(ymd: string): string {
 
 /**
  * 診断がライブの広告ページと取り違えられないよう、期間と取得日を短く出す。
- * 例: 「10/28〜11/26の固定値（11/27取得）」
+ * 例: 「10/30〜11/28の固定値（11/29取得）」
  */
 export function snapshotFixedLabel(
   snapshot: Pick<AdsDiagnosisSnapshot, "id" | "periodAds" | "sources">,
