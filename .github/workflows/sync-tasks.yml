@@ -22,7 +22,7 @@
 # 2026-11-29 追加: 採用画面の件数（Notion「全スタッフ一覧」→ client/src/data/recruitSummary.json）も同じ回で写す。
 #   林さん「採用状況を可視化したい」。件数だけで名前は書かない。GAS「monet-dashboard 定時起動」が
 #   30分ごとにこのワークフローを workflow_dispatch で起こすので、別の定時（cron）は足さない。
-#   失敗しても他の写しは止めない（continue-on-error）。止まったら照合（R1〜R7）が不一致になって Issue が立つ。
+#   失敗しても他の写しは止めない（continue-on-error）。ただし最後に実行全体を「失敗」にして、Actions の赤表示と失敗通知で気づけるようにする（2026-11-29）。
 name: Sync task log
 
 on:
@@ -72,6 +72,7 @@ jobs:
         run: node scripts/sync-store-master.mjs
       # 採用画面の件数。名前の列は読まない。失敗しても他の写しは続ける
       - name: 採用の件数も写し直す
+        id: recruit
         continue-on-error: true
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
@@ -116,3 +117,8 @@ jobs:
           git push origin HEAD:main
           # 自動コミットの push では Deploy Pages が起動しないため、ここで起動する
           gh workflow run pages.yml --ref main
+      - if: steps.recruit.outcome == 'failure'
+        name: 採用の件数が写せなかったので失敗にする
+        run: |
+          echo "::error::採用の件数（recruitSummary.json）を写せませんでした。画面は前回の写しのままです。"
+          exit 1
