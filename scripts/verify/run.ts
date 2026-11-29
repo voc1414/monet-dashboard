@@ -5,9 +5,12 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { CATALOG_IDS, catalogItems } from "./catalog";
+import { loadProbe } from "./catalog/probe";
 import { VerifySafeError, publicText, summarizeCounts, toPublicResult } from "./compare";
 import { evaluate } from "./evaluate";
 import { openIssueIfNeeded } from "./issue";
+import { VERIFY_ROW_IDS } from "./items";
 import { readSources } from "./notion";
 import { copyAtFromText } from "./rules/view";
 import { readScreen } from "./screen";
@@ -20,8 +23,9 @@ async function main(): Promise<void> {
   const source = await readSources();
   const screen = await readScreen();
   const copyAt = copyAtFromText(readFileSync(new URL("../../client/src/data/taskLog.ts", import.meta.url), "utf8"));
-  const items = evaluate(source, screen, new Date(), copyAt);
-  const text = publicText(toPublicResult(checkedAt, items));
+  const probe = await loadProbe();
+  const items = [...evaluate(source, screen, new Date(), copyAt), ...catalogItems(probe)];
+  const text = publicText(toPublicResult(checkedAt, items), [...VERIFY_ROW_IDS, ...CATALOG_IDS]);
   if (!text) {
     console.log("result-rejected");
     openIssueIfNeeded("job", checkedAt, []);
