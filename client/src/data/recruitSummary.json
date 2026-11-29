@@ -1,6 +1,6 @@
 {
- "syncedAt": "2026-11-29T12:37:25.039Z",
- "rowCount": 113,
+ "syncedAt": "2026-11-29T14:04:10.689Z",
+ "rowCount": 114,
  "options": {
   "stage": [
    "事前ヒアリング待ち",
@@ -212,9 +212,18 @@
    "hope": "",
    "employment": "正社員",
    "stage": "入社前",
-   "oldStatus": "",
+   "oldStatus": "内定済み契約完了",
    "dashboardTarget": false,
-   "count": 2
+   "count": 1
+  },
+  {
+   "store": "下伊福院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社前",
+   "oldStatus": "内定済み未契約",
+   "dashboardTarget": false,
+   "count": 1
   },
   {
    "store": "堀江院",
@@ -285,6 +294,15 @@
    "employment": "正社員",
    "stage": "入社前",
    "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "",
+   "hope": "",
+   "employment": "",
+   "stage": "入社済",
+   "oldStatus": "",
    "dashboardTarget": false,
    "count": 1
   },
@@ -776,6 +794,13 @@
   }
  ],
  "people": [
+  {
+   "name": "氏名.",
+   "store": "",
+   "hope": "",
+   "employment": "",
+   "stage": "入社済"
+  },
   {
    "name": "岡野彩純",
    "store": "下伊福院",
