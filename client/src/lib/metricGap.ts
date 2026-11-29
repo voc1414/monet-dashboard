@@ -25,6 +25,11 @@ export interface VisitRow {
 
 export const BEFORE_OPENING_LABEL = "開店前";
 
+/** 開店前の新規来店注記。日付の前に半角スペースは入れない。 */
+export function beforeOpeningVisitNote(openedOn: string): string {
+  return `開店前（開店日${openedOn}）`;
+}
+
 /** サロンボードの長い店名も、診断の短い店名も、同じキーに畳む。 */
 export function storeKey(name: string): string {
   const folded = storeNameFromMaster(name) || name || "";
@@ -94,7 +99,7 @@ function missingVisitNote(storeName: string, until: string, where: "snapshot" | 
   if (storeKey(storeName) === "春日") return KASUGA_PENDING_NOTE;
   const master = masterOf(storeName);
   if (master?.openedOn && until && master.openedOn > until) {
-    return `開店前（開店日 ${master.openedOn}）`;
+    return beforeOpeningVisitNote(master.openedOn);
   }
   if (master && !master.openedOn) return "開店日未定";
   return where === "snapshot" ? "日次の新規来店がリポジトリに無い" : "この期間の日次新規来店が無い";
@@ -124,6 +129,17 @@ export function diagnosisNewVisits(args: {
     return formatCount(args.snapshot);
   }
   return { text: PENDING_LABEL, note: missingVisitNote(args.storeName, args.until, "snapshot") };
+}
+
+/**
+ * 診断画面の新規来店。開店前で確認中のときは値を「—」にし、
+ * 開店日があれば「開店前（開店日YYYY-MM-DD）」を注記する。
+ */
+export function shownEarlyNewVisits(storeName: string, visits: MetricText, early: boolean): MetricText {
+  if (!early || visits.text !== PENDING_LABEL) return visits;
+  const openedOn = masterOf(storeName)?.openedOn;
+  if (!openedOn) return { text: "—", note: visits.note };
+  return { text: "—", note: beforeOpeningVisitNote(openedOn) };
 }
 
 export function diagnosisSlots(store: {

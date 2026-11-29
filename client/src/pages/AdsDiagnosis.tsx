@@ -22,6 +22,7 @@ import {
   diagnosisNewVisits,
   diagnosisPendingLines,
   diagnosisSlots,
+  shownEarlyNewVisits,
   formatCount,
   formatYen,
   parseYmdRange,
@@ -114,7 +115,7 @@ function StoreRow({
         until: period?.until ?? "",
       });
   const slotsShown = early && slots.text === PENDING_LABEL ? { text: "—", note: null } : slots;
-  const visitsShown = early && visits.text === PENDING_LABEL ? { text: "—", note: null } : visits;
+  const visitsShown = shownEarlyNewVisits(store.name, visits, early);
   const spend = formatYen(store.spendYen);
   const line = formatCount(store.lineReg);
   const unit = diagnosisLineUnit(store.spendYen, store.lineReg, store.costPerRegYen);
