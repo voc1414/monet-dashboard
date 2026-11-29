@@ -1,5 +1,5 @@
 {
- "syncedAt": "2026-11-29T11:04:10.406Z",
+ "syncedAt": "2026-11-29T11:30:43.874Z",
  "rowCount": 113,
  "options": {
   "stage": [
@@ -15,7 +15,8 @@
    "空き待ち",
    "お断り",
    "辞退",
-   "退職"
+   "退職",
+   "自然辞退"
   ],
   "employment": [
    "日短正社員B",
@@ -754,6 +755,302 @@
    "oldStatus": "辞退",
    "dashboardTarget": true,
    "count": 1
+  }
+ ],
+ "people": [
+  {
+   "name": "岡野彩純",
+   "store": "下伊福院",
+   "hope": "",
+   "employment": "時短正社員A",
+   "stage": "入社済"
+  },
+  {
+   "name": "坂本あさみ",
+   "store": "下伊福院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済"
+  },
+  {
+   "name": "田窪莉央",
+   "store": "下伊福院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済"
+  },
+  {
+   "name": "湯木麻由子",
+   "store": "土橋院",
+   "hope": "",
+   "employment": "日短正社員",
+   "stage": "入社済"
+  },
+  {
+   "name": "中島真優",
+   "store": "土橋院",
+   "hope": "",
+   "employment": "時短正社員",
+   "stage": "入社済"
+  },
+  {
+   "name": "小田りえ",
+   "store": "土橋院",
+   "hope": "",
+   "employment": "時短正社員",
+   "stage": "入社済"
+  },
+  {
+   "name": "藤原牧子",
+   "store": "土橋院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済"
+  },
+  {
+   "name": "小池明子",
+   "store": "堀江院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済"
+  },
+  {
+   "name": "末次 優香",
+   "store": "堀江院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済"
+  },
+  {
+   "name": "谷口 楓",
+   "store": "堀江院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済"
+  },
+  {
+   "name": "坂手 芳",
+   "store": "堀江院2nd",
+   "hope": "",
+   "employment": "パート",
+   "stage": "入社済"
+  },
+  {
+   "name": "本吉真優",
+   "store": "堀江院2nd",
+   "hope": "",
+   "employment": "パート",
+   "stage": "入社済"
+  },
+  {
+   "name": "安達 まり",
+   "store": "堀江院2nd",
+   "hope": "",
+   "employment": "日短正社員",
+   "stage": "入社済"
+  },
+  {
+   "name": "尾上みゆき",
+   "store": "姪浜院",
+   "hope": "",
+   "employment": "パート",
+   "stage": "入社済"
+  },
+  {
+   "name": "山田さやか",
+   "store": "姪浜院",
+   "hope": "",
+   "employment": "パート",
+   "stage": "入社済"
+  },
+  {
+   "name": "山口純奈",
+   "store": "姪浜院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済"
+  },
+  {
+   "name": "石橋茜",
+   "store": "姪浜院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済"
+  },
+  {
+   "name": "金田あゆみ",
+   "store": "姪浜院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済"
+  },
+  {
+   "name": "福長久美子",
+   "store": "岡本院",
+   "hope": "",
+   "employment": "パート",
+   "stage": "入社済"
+  },
+  {
+   "name": "中村夏菜子",
+   "store": "岡本院",
+   "hope": "",
+   "employment": "日短正社員A",
+   "stage": "入社済"
+  },
+  {
+   "name": "小笠原理歩",
+   "store": "岡本院",
+   "hope": "",
+   "employment": "時短正社員B",
+   "stage": "入社済"
+  },
+  {
+   "name": "松田さつき",
+   "store": "岡本院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済"
+  },
+  {
+   "name": "岡沙紀",
+   "store": "春日院",
+   "hope": "",
+   "employment": "パート",
+   "stage": "入社済"
+  },
+  {
+   "name": "甲斐久仁子",
+   "store": "春日院",
+   "hope": "",
+   "employment": "時短正社員",
+   "stage": "入社済"
+  },
+  {
+   "name": "水城ひろ子",
+   "store": "春日院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済"
+  },
+  {
+   "name": "伊達ちあき",
+   "store": "本通り院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済"
+  },
+  {
+   "name": "前田慶子",
+   "store": "楽々園院",
+   "hope": "",
+   "employment": "パート",
+   "stage": "入社済"
+  },
+  {
+   "name": "千葉祐子",
+   "store": "楽々園院",
+   "hope": "",
+   "employment": "パート",
+   "stage": "入社済"
+  },
+  {
+   "name": "山岡ようこ",
+   "store": "楽々園院",
+   "hope": "",
+   "employment": "パート",
+   "stage": "入社済"
+  },
+  {
+   "name": "井上恵子",
+   "store": "楽々園院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済"
+  },
+  {
+   "name": "田中江梨子",
+   "store": "楽々園院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済"
+  },
+  {
+   "name": "松野 美香",
+   "store": "福島院",
+   "hope": "",
+   "employment": "パート",
+   "stage": "入社済"
+  },
+  {
+   "name": "齊藤 佳代",
+   "store": "福島院",
+   "hope": "",
+   "employment": "パート",
+   "stage": "入社済"
+  },
+  {
+   "name": "杉本寛子",
+   "store": "福島院",
+   "hope": "",
+   "employment": "日短正社員",
+   "stage": "入社済"
+  },
+  {
+   "name": "木下夕季子",
+   "store": "福島院",
+   "hope": "",
+   "employment": "日短正社員B",
+   "stage": "入社済"
+  },
+  {
+   "name": "渡利 由恵",
+   "store": "福島院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済"
+  },
+  {
+   "name": "阿部楓",
+   "store": "福島院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済"
+  },
+  {
+   "name": "橋本 尚江",
+   "store": "高槻院",
+   "hope": "",
+   "employment": "パート",
+   "stage": "入社済"
+  },
+  {
+   "name": "田中 莉子",
+   "store": "高槻院",
+   "hope": "",
+   "employment": "時短正社員",
+   "stage": "入社済"
+  },
+  {
+   "name": "藤谷 裕子",
+   "store": "高槻院",
+   "hope": "",
+   "employment": "時短正社員A",
+   "stage": "入社済"
+  },
+  {
+   "name": "北相模ひろみ",
+   "store": "高槻院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済"
+  },
+  {
+   "name": "原田 明日香",
+   "store": "高槻院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済"
   }
  ]
 }
