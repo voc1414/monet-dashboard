@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { catalogItems } from "../scripts/verify/catalog";
+import { CATALOG_IDS, catalogItems } from "../scripts/verify/catalog";
 import { blankProbe } from "../scripts/verify/catalog/probe";
 import { one } from "../scripts/verify/catalog/item";
 import { MAC_IDS } from "../scripts/verify/catalog/mac";
@@ -22,7 +22,7 @@ describe("スプレッドシート由来の項目", () => {
 
   it("シートが読めなければ未接続、読めても画面が無ければデータなし。推測で一致にしない", () => {
     const closed = catalogItems(blankProbe());
-    expect(closed.map((item) => item.id)).toEqual([...SHEET_IDS, ...META_IDS, ...MAC_IDS]);
+    expect(closed.map((item) => item.id)).toEqual([...CATALOG_IDS]);
     expect(closed.every((item) => item.status === "unconnected")).toBe(true);
     const open = catalogItems(blankProbe({ lmessage: true, counseling: true, monet: true }));
     expect(open.filter((item) => (SHEET_IDS as readonly string[]).includes(item.id)).every((item) => item.status === "nodata")).toBe(true);
@@ -37,7 +37,7 @@ describe("スプレッドシート由来の項目", () => {
       ...VERIFY_ROW_IDS.map((id) => ({ id, status: "nodata" as const })),
       ...catalogItems(blankProbe()),
     ];
-    const text = publicText(toPublicResult("2026-11-29T00:00:00.000Z", items), [...VERIFY_ROW_IDS, ...SHEET_IDS, ...META_IDS, ...MAC_IDS]);
+    const text = publicText(toPublicResult("2026-11-29T00:00:00.000Z", items), [...VERIFY_ROW_IDS, ...CATALOG_IDS]);
     expect(text).toBeTruthy();
     expect(text).toContain('"A4"');
     expect(text).toContain('"unconnected"');
@@ -56,7 +56,7 @@ describe("スプレッドシート由来の項目", () => {
         ...VERIFY_ROW_IDS.map((id) => ({ id, status: "nodata" as const })),
         ...closed,
       ]),
-      [...VERIFY_ROW_IDS, ...SHEET_IDS, ...META_IDS, ...MAC_IDS],
+      [...VERIFY_ROW_IDS, ...CATALOG_IDS],
     );
     expect(text).toBeTruthy();
     expect(text).not.toContain("1546811782844907");
@@ -82,5 +82,23 @@ describe("スプレッドシート由来の項目", () => {
     const open = catalogItems(blankProbe({ salon: true }));
     for (const id of MAC_IDS) expect(open.find((item) => item.id === id)?.status).toBe("nodata");
     expect(MAC_IDS).toHaveLength(29);
+  });
+
+  it("NPS・ファンくる・報告書・強化シート・計算は、必要なシートが無いと未接続", () => {
+    const closed = catalogItems(blankProbe());
+    expect(closed.find((item) => item.id === "H6")?.status).toBe("unconnected");
+    expect(closed.find((item) => item.id === "N4")?.status).toBe("unconnected");
+    expect(closed.find((item) => item.id === "SL7")?.status).toBe("unconnected");
+    const nps = catalogItems(blankProbe({ nps: true }));
+    expect(nps.find((item) => item.id === "H6")?.status).toBe("nodata");
+    expect(nps.find((item) => item.id === "SDt8")?.status).toBe("unconnected");
+    const both = catalogItems(blankProbe({ nps: true, fankuru: true }));
+    expect(both.find((item) => item.id === "SDt8")?.status).toBe("nodata");
+    expect(both.find((item) => item.id === "SD9")?.status).toBe("nodata");
+    const report = catalogItems(blankProbe({ report: true, boost: true, lmessage: true }));
+    expect(report.find((item) => item.id === "N1")?.status).toBe("nodata");
+    expect(report.find((item) => item.id === "N4")?.status).toBe("nodata");
+    expect(report.find((item) => item.id === "A5")?.status).toBe("nodata");
+    expect(report.find((item) => item.id === "K1")?.status).toBe("unconnected");
   });
 });
