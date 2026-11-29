@@ -1,8 +1,10 @@
 /**
  * 採用画面（/recruit）の集計。入力は data/recruitSummary.json（Notion「全スタッフ一覧」の件数だけの写し）。
  *
- * 写しには名前を入れない。scripts/sync-recruit-summary.mjs が「店舗・希望店舗・雇用形態・採用・在籍・
- * 採用ステータス・ダッシュボード対象」の組み合わせごとの件数だけを書き出す（公開リポジトリのため）。
+ * scripts/sync-recruit-summary.mjs が「店舗・希望店舗・雇用形態・採用・在籍・採用ステータス・ダッシュボード対象」の
+ * 組み合わせごとの件数（cells）を書き出す。数字はすべて cells から数える（名前の一覧からは数えない）。
+ * 名前（people）は data/recruitNameStages.json の stages にある「採用・在籍」の人だけ（2026-11-29 時点は入社済だけ）。
+ * 応募者（採用予定・選考中・内定未契約）の名前は写さない・出さない。名前は店舗の行を開いたときだけ出す。
  *
  * 区分（どの行も、どこか1つにだけ数える。足すと Notion の全行数になる）:
  *   在籍     … 採用・在籍＝入社済
@@ -23,6 +25,8 @@
  *     移さずに消すと、この数字が黙って0になる。docs/recruit-summary.md にも同じことを書いている。
  */
 
+import nameStagesJson from "@/data/recruitNameStages.json";
+
 export type RecruitCell = {
   /** Notion「店舗」。空なら "" */
   store: string;
@@ -39,6 +43,15 @@ export type RecruitCell = {
   count: number;
 };
 
+/** 名前を出す人（NAME_STAGES の人だけ）。かな・日付は持たない */
+export type RecruitPerson = {
+  name: string;
+  store: string;
+  hope: string;
+  employment: string;
+  stage: string;
+};
+
 export type RecruitSnapshot = {
   /** 写しを作った時刻（ISO） */
   syncedAt: string;
@@ -47,7 +60,12 @@ export type RecruitSnapshot = {
   /** Notion のスキーマにある選択肢（件数0の選択肢も並べるため） */
   options: { stage: string[]; employment: string[]; store: string[] };
   cells: RecruitCell[];
+  /** 名前（NAME_STAGES の人だけ）。古い写しには無い */
+  people?: RecruitPerson[];
 };
+
+/** 名前を出す「採用・在籍」の値。sync スクリプトと同じファイルを読む（広げるときはファイル1つを直す） */
+export const NAME_STAGES: readonly string[] = nameStagesJson.stages;
 
 export type Group = "active" | "planned" | "selecting" | "ended" | "blank" | "unknown";
 
@@ -273,4 +291,38 @@ export function verifyKeys(row: StoreRow): { active: string; planned: string; se
     selecting: String(row.selecting),
     naitei: String(row.naitei),
   };
+}
+
+/**
+ * 店舗ごとの名前一覧（NAME_STAGES の人だけ。写しに別の区分の人が混ざっていても出さない）。
+ * 店舗の決め方は件数と同じ storeOf。並びは 雇用形態の区分 → 名前。
+ */
+export function peopleByStore(snap: RecruitSnapshot): Map<string, RecruitPerson[]> {
+  const out = new Map<string, RecruitPerson[]>();
+  const empOrder: EmpKind[] = ["正社員", "時短", "日短", "パート", "未設定"];
+  for (const p of snap.people ?? []) {
+    if (!NAME_STAGES.includes(p.stage.trim()) || !p.name.trim()) continue;
+    const store = storeOf(p);
+    if (!out.has(store)) out.set(store, []);
+    out.get(store)!.push(p);
+  }
+  out.forEach((list) =>
+    list.sort(
+      (a, b) =>
+        empOrder.indexOf(empKind(a.employment)) - empOrder.indexOf(empKind(b.employment)) ||
+        a.name.localeCompare(b.name, "ja"),
+    ),
+  );
+  return out;
+}
+
+/**
+ * 名前の人数と件数（同じ採用・在籍の値）の差。0 でなければ写しが壊れている（画面に出して気づけるようにする）。
+ * 古い写し（people が無い）は null。
+ */
+export function peopleMismatch(snap: RecruitSnapshot): number | null {
+  if (!snap.people) return null;
+  const cells = snap.cells.filter((c) => NAME_STAGES.includes(c.stage.trim())).reduce((a, c) => a + c.count, 0);
+  const named = snap.people.filter((p) => NAME_STAGES.includes(p.stage.trim()) && p.name.trim()).length;
+  return named - cells;
 }
