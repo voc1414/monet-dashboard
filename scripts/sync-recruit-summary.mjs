@@ -7,11 +7,14 @@
  *
  * 読む列は 店舗・希望店舗・雇用形態・採用・在籍・採用ステータス（旧列）・ダッシュボード対象 で、
  * その組み合わせごとの「件数」を書き出す。全行（ダッシュボード対象でない応募者も）を読む。
+ * 「事前ヒアリング日時」は確認待ち件数（②）のためにだけ読む。写しには件数 reviewPending だけ書く
+ * （日付・ページID・名前は書かない）。申込日だけの人（①）は数えない。
  *
  * 名前（2026-11-29 林さん「ダッシュボードの店舗トグルで固有名詞まで出して欲しい」）:
  *   client/src/data/recruitNameStages.json の stages にある「採用・在籍」の人だけ、
  *   名前・店舗・希望店舗・雇用形態・採用・在籍を people に書く（今は 入社済 だけ）。
- *   応募者（採用予定・選考中・内定未契約）の名前は公開リポジトリに写さない。かな・日付は読まない。
+ *   応募者（採用予定・選考中・内定未契約）の名前は公開リポジトリに写さない。かなは読まない。
+ *   日付は確認待ち件数のために「事前ヒアリング日時」だけ読む（写しには出さない）。
  *   people の人数が件数の合計（同じ採用・在籍の値）と合わないときは書き出さずに止める。
  * Notion は読むだけ（query と database の取得以外は呼ばない）。
  *
@@ -35,6 +38,37 @@ const OUT = resolve(HERE, "../client/src/data/recruitSummary.json");
 const NAME_STAGES = new Set(
   JSON.parse(readFileSync(resolve(HERE, "../client/src/data/recruitNameStages.json"), "utf-8")).stages ?? [],
 );
+
+
+// GAS の自然辞退②と同じ判定（scripts/lib/hearingReviewPending.ts と揃えること）
+const WAIT_STAGES = new Set(["事前ヒアリング待ち", "事前ヒアリング済み"]);
+function tokyoYmd(d = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+}
+function notionDateToTokyoYmd(raw) {
+  const t = String(raw ?? "").trim();
+  if (!t) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
+  const d = new Date(t);
+  if (Number.isNaN(d.getTime())) return null;
+  return tokyoYmd(d);
+}
+function addCalendarMonthsYmd(ymd, months) {
+  const p = String(ymd).split("-");
+  let y = +p[0], m = +p[1], day = +p[2];
+  m += months;
+  while (m > 12) { y += 1; m -= 12; }
+  while (m < 1) { y -= 1; m += 12; }
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  if (day > last) day = last;
+  return `${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+function isHearingReviewPending(stage, hearingAt, today) {
+  if (!WAIT_STAGES.has(stage)) return false;
+  const start = notionDateToTokyoYmd(hearingAt);
+  if (!start) return false;
+  return today >= addCalendarMonthsYmd(start, 2);
+}
 
 const cellsArg = process.argv.indexOf("--from-cells");
 const cellsPath = cellsArg >= 0 ? process.argv[cellsArg + 1] : null;
@@ -79,6 +113,7 @@ async function readRows() {
       const props = p.properties ?? {};
       const sel = (name) => (props[name]?.select?.name ?? "").trim();
       const stage = sel("採用・在籍");
+      const hearingAt = props["事前ヒアリング日時"]?.date?.start ?? "";
       const row = {
         store: sel("店舗"),
         hope: sel("希望店舗"),
@@ -86,6 +121,7 @@ async function readRows() {
         stage,
         oldStatus: sel("採用ステータス"),
         dashboardTarget: props["ダッシュボード対象"]?.checkbox === true,
+        hearingAt,
       };
       // 名前は NAME_STAGES の人だけ読む（それ以外の行では名前の列に触れない）
       if (NAME_STAGES.has(stage)) {
@@ -109,7 +145,7 @@ function toPeople(rows) {
 
 function toCells(rows) {
   const map = new Map();
-  for (const { name: _name, ...r } of rows) {
+  for (const { name: _name, hearingAt: _hearingAt, ...r } of rows) {
     const key = JSON.stringify([r.store, r.hope, r.employment, r.stage, r.oldStatus, r.dashboardTarget]);
     const cur = map.get(key);
     if (cur) cur.count += 1;
@@ -131,10 +167,13 @@ if (cellsPath) {
     options: raw.options,
     cells: raw.cells,
     people: raw.people ?? [],
+    reviewPending: raw.reviewPending ?? 0,
   };
 } else {
   const [options, rows] = await Promise.all([readOptions(), readRows()]);
-  snapshot = { syncedAt: new Date().toISOString(), rowCount: rows.length, options, cells: toCells(rows), people: toPeople(rows) };
+  const today = tokyoYmd();
+  const reviewPending = rows.filter((r) => isHearingReviewPending(r.stage, r.hearingAt, today)).length;
+  snapshot = { syncedAt: new Date().toISOString(), rowCount: rows.length, options, cells: toCells(rows), people: toPeople(rows), reviewPending };
 }
 
 const sum = snapshot.cells.reduce((a, c) => a + c.count, 0);
@@ -152,8 +191,8 @@ if (people.length !== namedCells || outside > 0 || blank > 0) {
   process.exit(1);
 }
 if (checkOnly) {
-  console.log(`チェックのみ: ${snapshot.rowCount}行 / 名前 ${people.length}人`);
+  console.log(`チェックのみ: ${snapshot.rowCount}行 / 名前 ${people.length}人 / 確認待ち ${snapshot.reviewPending ?? 0}人`);
   process.exit(0);
 }
 writeFileSync(OUT, `${JSON.stringify(snapshot, null, 1)}\n`);
-console.log(`採用の写し: ${snapshot.rowCount}行 / 組み合わせ ${snapshot.cells.length} / 名前 ${people.length}人`);
+console.log(`採用の写し: ${snapshot.rowCount}行 / 組み合わせ ${snapshot.cells.length} / 名前 ${people.length}人 / 確認待ち ${snapshot.reviewPending ?? 0}人`);

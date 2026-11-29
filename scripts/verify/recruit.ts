@@ -12,12 +12,15 @@
  * R8 席数: 店舗ごと＋全店合計（席がある店だけ足す。空は none）。完全一致。
  * R9 理想（社員/パート）と出どころ（manual/auto/unset）: 手入力があればその値、空なら席数×係数を切り上げ。完全一致。
  * R10 残り枠（社員/パート）: 理想−在籍−採用予定。未設定の雇用形態は引かない。マイナスは 0。全店合計は足りない分（プラス）だけを足す。未設定は none。完全一致。
+ * R11 TimeRex登録後2か月・確認待ち: 事前ヒアリング日時＋2暦月を迎えた待ち／済みの人数。完全一致。名前・ページIDは見ない。
  *
  * R8〜R10 の計算は、このファイル内で行う（画面の集計コードは使わない）。
  * 係数は client/src/data/recruitHeadcount.json。席数・理想の手入力は店舗マスタ（Notion の写し）。
  *
  * 画面は30分おきの写しなので、写しのあとに Notion が変わると次の写しまで不一致になる（その場合は次の照合で戻る）。
  */
+
+import { countHearingReviewPending, tokyoYmd } from "../lib/hearingReviewPending";
 
 export type RecruitRow = {
   store: string;
@@ -26,6 +29,8 @@ export type RecruitRow = {
   stage: string;
   oldStatus: string;
   dashboardTarget: boolean;
+  /** Notion「事前ヒアリング日時」。確認待ちの件数のためにだけ使う。結果には出さない */
+  hearingAt?: string | null;
 };
 
 export type RecruitSource = { rows: RecruitRow[]; stageOptions: string[] };
@@ -47,7 +52,9 @@ export type RecruitScreen = {
     idealSource?: string;
     remaining?: string;
   }>;
-}
+  /** TimeRex登録後2か月・確認待ちの人数 */
+  reviewPending: string;
+};
 
 /** 照合用の店舗マスタ（席数・理想）。画面の集計コードは使わない */
 export type RecruitMasterRow = {
@@ -58,7 +65,7 @@ export type RecruitMasterRow = {
 };
 
 export type HeadcountRates = { 社員: number; パート: number };
-;
+
 
 const ACTIVE = ["入社済"];
 const PLANNED = ["入社前", "仮入社", "内定済み契約完了"];
@@ -84,6 +91,7 @@ export type RecruitExpected = {
   stages: string;
   gap: string;
   stores: RecruitScreen["stores"];
+  reviewPending: string;
 };
 
 function autoIdeal(seats: number, rate: number): number {
@@ -158,7 +166,7 @@ export function expectedSlots(
   return out;
 }
 
-export function expectedRecruit(src: RecruitSource): RecruitExpected {
+export function expectedRecruit(src: RecruitSource, todayYmd: string = tokyoYmd()): RecruitExpected {
   const acc = new Map<string, { a: number[]; p: number[]; s: number; n: number }>();
   const get = (k: string) => {
     if (!acc.has(k)) acc.set(k, { a: [0, 0, 0], p: [0, 0, 0], s: 0, n: 0 });
@@ -199,6 +207,7 @@ export function expectedRecruit(src: RecruitSource): RecruitExpected {
     stages: [...stageCount.entries()].map(([s, n]) => `${s || "空"}:${n}`).sort().join(","),
     gap: String(gap),
     stores,
+    reviewPending: String(countHearingReviewPending(src.rows, todayYmd)),
   };
 }
 
@@ -227,10 +236,11 @@ export function evaluateRecruit(
   scr: RecruitScreen | null,
   master?: RecruitMasterRow[] | null,
   rates?: HeadcountRates | null,
+  todayYmd: string = tokyoYmd(),
 ): { id: string; status: Status }[] {
-  const ids = ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10"];
+  const ids = ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10", "R11"];
   if (!src || !scr) return ids.map((id) => ({ id, status: "nodata" as const }));
-  const exp = expectedRecruit(src);
+  const exp = expectedRecruit(src, todayYmd);
   const slots = expectedSlots(exp.stores, master, rates);
   const haveSlots = Boolean(master && rates);
   const screenStages = scr.stages.split(",").filter(Boolean).sort().join(",");
@@ -246,5 +256,6 @@ export function evaluateRecruit(
     { id: "R8", status: haveSlots ? mapSlot(slots, scr, "seats") : "nodata" },
     { id: "R9", status: r9 },
     { id: "R10", status: haveSlots ? mapSlot(slots, scr, "remaining") : "nodata" },
+    { id: "R11", status: exp.reviewPending === scr.reviewPending ? "match" : "mismatch" },
   ];
 }

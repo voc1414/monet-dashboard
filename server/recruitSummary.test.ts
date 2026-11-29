@@ -13,6 +13,11 @@ import {
 } from "../client/src/lib/recruitSummary";
 import { evaluateRecruit, expectedRecruit, type RecruitRow, type RecruitScreen } from "../scripts/verify/recruit";
 import { HEADCOUNT_RATES, attachSlots, sumSlots, verifySlotKeys } from "../client/src/lib/recruitHeadcount";
+import {
+  addCalendarMonthsYmd,
+  isHearingReviewPending,
+  notionDateToTokyoYmd,
+} from "../scripts/lib/hearingReviewPending";
 
 const ORDER = STORE_MASTER.map((s) => s.name);
 
@@ -91,6 +96,7 @@ describe("採用の集計", () => {
       ended: "1/0/0",
       stages: "自然辞退:1,辞退:0,お断り:0,退職:0",
       gap: "0",
+      reviewPending: "0",
       stores: { 堀江院: { active: "0/0/0", planned: "0/0/0", selecting: "0", naitei: "0" }, 全店合計: { active: "0/0/0", planned: "0/0/0", selecting: "0", naitei: "0" } },
     };
     // expectedRecruit の stages は stageOptions 順ではなく sort 済み
@@ -139,6 +145,7 @@ describe("採用画面の照合（別に数え直す）", () => {
       ended: [s.byGroup.ended, s.byGroup.blank, s.byGroup.unknown].join("/"),
       stages: s.byStage.map((x) => `${x.stage || "空"}:${x.count}`).join(","),
       gap: String(s.total.activeNotOnDashboard),
+      reviewPending: String(snap.reviewPending ?? 0),
       stores,
     };
   }
@@ -166,6 +173,7 @@ describe("採用画面の照合（別に数え直す）", () => {
     expect(res.R9).toBe("match");
     // 在籍と採用予定の間で動かすだけなので、残り（理想−在籍−採用予定）は変わらない
     expect(res.R10).toBe("match");
+    expect(res.R11).toBe("match");
   });
 
   it("採用予定の人を1人外すと残り枠が不一致になる", () => {
@@ -180,11 +188,59 @@ describe("採用画面の照合（別に数え直す）", () => {
     expect(res.R8).toBe("match");
     expect(res.R9).toBe("match");
     expect(res.R10).toBe("mismatch");
+    expect(res.R11).toBe("match");
   });
 
+  it("読めなければ11項目ともデータなし", () => {
+    expect(evaluateRecruit(null, null).map((x) => x.status)).toEqual(Array(11).fill("nodata"));
+  });
+});
 
+describe("TimeRex登録後2か月・確認待ち（R11）", () => {
+  it("暦月の足し方は7/31＋2か月が9/30、日付だけの値はずらさない", () => {
+    expect(addCalendarMonthsYmd("2026-09-29", 2)).toBe("2026-11-29");
+    expect(addCalendarMonthsYmd("2026-07-31", 2)).toBe("2026-09-30");
+    expect(notionDateToTokyoYmd("2026-09-29")).toBe("2026-09-29");
+    expect(notionDateToTokyoYmd("2026-09-28T16:00:00Z")).toBe("2026-09-29");
+  });
 
-  it("読めなければ10項目ともデータなし", () => {
-    expect(evaluateRecruit(null, null).map((x) => x.status)).toEqual(Array(10).fill("nodata"));
+  it("日時がある待ち／済みだけを数え、申込日だけの人（①）と他のステータスは入れない", () => {
+    expect(isHearingReviewPending("事前ヒアリング待ち", "2026-09-29", "2026-11-29")).toBe(true);
+    expect(isHearingReviewPending("事前ヒアリング待ち", "2026-09-30", "2026-11-29")).toBe(false);
+    expect(isHearingReviewPending("事前ヒアリング済み", "2026-09-29T10:00:00+09:00", "2026-11-29")).toBe(true);
+    expect(isHearingReviewPending("事前ヒアリング待ち", "", "2026-11-29")).toBe(false);
+    expect(isHearingReviewPending("見学待ち", "2026-09-01", "2026-11-29")).toBe(false);
+  });
+
+  it("画面の件数と別に数えた件数が一致し、ずらすと R11 だけ不一致になる", () => {
+    const src = {
+      rows: [
+        { store: "堀江院", hope: "", employment: "正社員", stage: "事前ヒアリング待ち", oldStatus: "", dashboardTarget: false, hearingAt: "2026-09-29" },
+        { store: "堀江院", hope: "", employment: "正社員", stage: "事前ヒアリング待ち", oldStatus: "", dashboardTarget: false, hearingAt: "" },
+        { store: "堀江院", hope: "", employment: "正社員", stage: "見学待ち", oldStatus: "", dashboardTarget: false, hearingAt: "2026-09-01" },
+      ],
+      stageOptions: ["事前ヒアリング待ち", "見学待ち"],
+    };
+    const today = "2026-11-29";
+    expect(expectedRecruit(src, today).reviewPending).toBe("1");
+    const baseStores = {
+      堀江院: { active: "0/0/0", planned: "0/0/0", selecting: "3", naitei: "0" },
+      全店合計: { active: "0/0/0", planned: "0/0/0", selecting: "3", naitei: "0" },
+    };
+    const scr = {
+      rows: "3",
+      counted: "3",
+      ended: "0/0/0",
+      stages: expectedRecruit(src, today).stages,
+      gap: "0",
+      reviewPending: "1",
+      stores: baseStores,
+    };
+    const ok = Object.fromEntries(evaluateRecruit(src, scr, undefined, undefined, today).map((x) => [x.id, x.status]));
+    expect(ok.R11).toBe("match");
+    expect(ok.R3).toBe("match");
+    const bad = Object.fromEntries(evaluateRecruit(src, { ...scr, reviewPending: "0" }, undefined, undefined, today).map((x) => [x.id, x.status]));
+    expect(bad.R11).toBe("mismatch");
+    expect(bad.R3).toBe("match");
   });
 });

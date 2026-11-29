@@ -4,6 +4,7 @@
  * データソース: Notion「全スタッフ一覧」→ scripts/sync-recruit-summary.mjs → data/recruitSummary.json（件数＋在籍の人の名前）
  * 区分の決め方・店舗の決め方・「内定済み未契約」の扱いは lib/recruitSummary.ts の冒頭。
  * 店舗の行に 席数・理想・在籍・採用予定・残り を並べる。内訳と在籍の人の名前はタップで開く。
+ * TimeRex登録後2か月・確認待ちは件数だけ出す（名前・ページIDは出さない）。
  * 名前を出す区分は data/recruitNameStages.json（今は入社済だけ。応募者の名前は出さない）。
  * 理想・残り枠は lib/recruitHeadcount.ts（係数は data/recruitHeadcount.json）。
  */
@@ -240,6 +241,7 @@ export default function Recruit() {
         data-verify-stages={s.byStage.map((x) => `${x.stage || "空"}:${x.count}`).join(",")}
         data-verify-gap={String(gap)}
         data-verify-people={mismatch === null ? "" : String(mismatch)}
+        data-verify-review-pending={String(SNAPSHOT.reviewPending ?? 0)}
       >
         <div>
           <h1 className="flex items-center gap-2 text-xl font-bold text-foreground">
@@ -292,6 +294,10 @@ export default function Recruit() {
           </p>
         )}
 
+        <p className="text-xs text-muted-foreground [word-break:auto-phrase]" data-testid="recruit-review-pending">
+          TimeRex登録後2か月・確認待ち {SNAPSHOT.reviewPending ?? 0}人
+        </p>
+
         <section className="rounded-2xl border border-border/60 bg-white/70 px-3 pb-1 pt-3 shadow-sm sm:px-4">
           <h2 className="mb-1 text-sm font-bold text-foreground">店舗ごと</h2>
           <p className="mb-2 text-[11px] text-muted-foreground">数字は 社員 / パート。残りがある店は緑。残りがマイナスの店は 0 と出す。全店合計の残りは、足りない店だけを足した数です。理想の下の「自動」は席数×係数、「手入力」は店舗マスタの値です。</p>
@@ -335,6 +341,7 @@ export default function Recruit() {
               {s.counted === s.rowCount ? "・一致" : "・不一致"}）。名前は {NAME_STAGES.join("・")} の人だけ取り込み、店舗の行を開いたときに出します（応募者の名前は取り込んでいません）。
             </p>
             <p>在籍＝入社済。採用予定＝入社前・仮入社・内定済み契約完了。選考中＝事前ヒアリング待ち・済み・見学待ち・面接予定・空き待ち・内定済み未契約。終了＝辞退・お断り・退職・自然辞退。社員＝正社員・時短・日短（A/Bを含む）。</p>
+            <p>「TimeRex登録後2か月・確認待ち」は、事前ヒアリング日時（TimeRex登録）があり、その日の Asia/Tokyo の日付＋2暦月を迎えても採用・在籍が事前ヒアリング待ち／済みのままの人数です（同期とGASの②と同じ判定）。名前とページIDは出しません。日時が空で申込日だけの人は、この件数に入れません。</p>
             <p>店舗が空の人は希望店舗の行に、どちらも空か希望店舗が「その他」の人は「店舗未定」に入れています。</p>
             <p>
               席数と理想の手入力は Notion の店舗一覧から写しています。理想が空の店は、席数×係数（1席あたり社員1・パート0.5、切り上げ。係数は設定ファイル）で出します。残り＝理想−在籍−採用予定（雇用形態が未設定の人は残りに入れず、横に出します）。席数が空の店は「未設定」と出し、0 にはしません。残りがマイナスの店は 0 と出します。全店合計の残りは、足りない店だけを足します。
