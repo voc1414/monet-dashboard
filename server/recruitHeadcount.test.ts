@@ -7,6 +7,8 @@ import {
   HEADCOUNT_RATES,
   attachSlots,
   autoIdeal,
+  clampRemaining,
+  formatRemaining,
   formatSeat,
   formatSlot,
   remainingOf,
@@ -52,10 +54,14 @@ describe("理想の自動算出と残り枠", () => {
     expect(resolveIdeal(0, 3, 1)).toEqual({ value: 0, source: "manual" });
   });
 
-  it("残りは理想−在籍−採用予定。理想が空なら残りも空。超過はマイナス", () => {
+  it("残りは理想−在籍−採用予定。理想が空なら残りも空。計算上の不足超過はマイナス", () => {
     expect(remainingOf(4, 1, 2)).toBe(1);
     expect(remainingOf(4, 1, 4)).toBe(-1);
     expect(remainingOf(null, 1, 0)).toBe(null);
+    expect(clampRemaining(-1)).toBe(0);
+    expect(clampRemaining(0)).toBe(0);
+    expect(clampRemaining(2)).toBe(2);
+    expect(clampRemaining(null)).toBe(null);
   });
 
   it("席数が空の店は席・理想・残りを未設定とし、0 とは出さない", () => {
@@ -68,10 +74,11 @@ describe("理想の自動算出と残り枠", () => {
     expect(verifySlotKeys(s)).toEqual({ seats: "none", ideal: "none/none", idealSource: "unset/unset", remaining: "none/none" });
   });
 
-  it("表示はマイナスを超過◯、0 は 0", () => {
-    expect(formatSlot(-1)).toBe("超過1");
-    expect(formatSlot(0)).toBe("0");
-    expect(formatSlot(2)).toBe("2");
+  it("残りの表示はマイナスを 0 とし、超過とは出さない", () => {
+    expect(formatRemaining(-1)).toBe("0");
+    expect(formatRemaining(0)).toBe("0");
+    expect(formatRemaining(2)).toBe("2");
+    expect(formatRemaining(null)).toBe("未設定");
   });
 
   it("堀江院（席3・自動）の今の写し: 理想 社員3・パート2、残り 社員0・パート1", () => {
@@ -104,7 +111,31 @@ describe("理想の自動算出と残り枠", () => {
     expect(s.ideal).toEqual({ 社員: 3, パート: 1 });
     expect(s.idealSource).toEqual({ 社員: "manual", パート: "manual" });
     expect(s.remaining).toEqual({ 社員: -1, パート: -1 });
-    expect(formatSlot(s.remaining.社員)).toBe("超過1");
+    expect(formatRemaining(s.remaining.社員)).toBe("0");
+    expect(verifySlotKeys(s).remaining).toBe("0/0");
+  });
+
+  it("全店合計の残りは足りない分だけを足し、超過は引かない", () => {
+    const short = slotsForStore(emptyRow("堀江院", 2, 0, 0, 0), { name: "堀江院", seats: 3, idealStaff: null, idealPart: null });
+    const over = slotsForStore(emptyRow("岡本院", 6, 4, 0, 0), { name: "岡本院", seats: 4, idealStaff: null, idealPart: null });
+    // 堀江: 理想 3/2、在籍 2/0 → 残り 1/2。岡本: 理想 4/2、在籍 6/4 → 残り -2/-2
+    expect(short.remaining).toEqual({ 社員: 1, パート: 2 });
+    expect(over.remaining).toEqual({ 社員: -2, パート: -2 });
+    const t = sumSlots([short, over]);
+    expect(t.remaining).toEqual({ 社員: 1, パート: 2 });
+    expect(verifySlotKeys(t).remaining).toBe("1/2");
+  });
+
+  it("今の写しの全店合計の残りは、足りない分だけ足して 社員6・パート10", () => {
+    const summary = summarizeRecruit(current as RecruitSnapshot, STORE_MASTER.map((s) => s.name));
+    const map = attachSlots(summary.stores, STORE_MASTER);
+    const t = sumSlots(summary.stores.map((r) => map.get(r.store)!));
+    expect(t.remaining).toEqual({ 社員: 6, パート: 10 });
+    expect(verifySlotKeys(t).remaining).toBe("6/10");
+    // 超過していた店も、画面・照合では 0 と出す
+    expect(verifySlotKeys(map.get("岡本院")!).remaining).toBe("0/0");
+    expect(verifySlotKeys(map.get("下伊福院")!).remaining).toBe("0/2");
+    expect(verifySlotKeys(map.get("楽々園院")!).remaining).toBe("1/0");
   });
 
   it("今の写しに席を付けても、在籍と採用予定の合計は崩れない", () => {
