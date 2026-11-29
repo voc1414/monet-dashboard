@@ -11,7 +11,7 @@
  * R7 ダッシュボード対象との差: 入社済でダッシュボード対象が付いていない人数。完全一致。
  * R8 席数: 店舗ごと＋全店合計（席がある店だけ足す。空は none）。完全一致。
  * R9 理想（社員/パート）と出どころ（manual/auto/unset）: 手入力があればその値、空なら席数×係数を切り上げ。完全一致。
- * R10 残り枠（社員/パート）: 理想−在籍−採用予定。未設定の雇用形態は引かない。未設定は none、超過はマイナス。完全一致。
+ * R10 残り枠（社員/パート）: 理想−在籍−採用予定。未設定の雇用形態は引かない。マイナスは 0。全店合計は足りない分（プラス）だけを足す。未設定は none。完全一致。
  *
  * R8〜R10 の計算は、このファイル内で行う（画面の集計コードは使わない）。
  * 係数は client/src/data/recruitHeadcount.json。席数・理想の手入力は店舗マスタ（Notion の写し）。
@@ -100,7 +100,7 @@ function slotKey(n: number | null): string {
   return n === null ? "none" : String(n);
 }
 
-/** 店舗ごとの席・理想・残り。全店合計は席が出せる店だけ足す。この計算は画面側の関数を使わない */
+/** 店舗ごとの席・理想・残り。残りはマイナスを 0 にする。全店合計の残りは足りない分だけを足す。この計算は画面側の関数を使わない */
 export function expectedSlots(
   stores: RecruitExpected["stores"],
   master: RecruitMasterRow[] | null | undefined,
@@ -131,8 +131,10 @@ export function expectedSlots(
     const part = resolveIdeal(m?.idealPart ?? null, m?.seats ?? null, rates.パート);
     const [aS, aP] = parse(stores[name].active);
     const [pS, pP] = parse(stores[name].planned);
-    const remS = staff.value === null ? null : staff.value - aS - pS;
-    const remP = part.value === null ? null : part.value - aP - pP;
+    const rawS = staff.value === null ? null : staff.value - aS - pS;
+    const rawP = part.value === null ? null : part.value - aP - pP;
+    const remS = rawS === null ? null : Math.max(0, rawS);
+    const remP = rawP === null ? null : Math.max(0, rawP);
     out[name] = {
       seats: slotKey(m?.seats ?? null),
       ideal: `${slotKey(staff.value)}/${slotKey(part.value)}`,
