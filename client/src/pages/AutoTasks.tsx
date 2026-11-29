@@ -196,7 +196,7 @@ export default function AutoTasks() {
           <h2 className="mb-3 text-sm font-bold text-foreground">動いている自動タスク</h2>
           <ul className="space-y-2 lg:hidden" data-testid="tasks-cards">
             {status.map((s) => (
-              <li key={s.def.name} className={`rounded-xl border border-border/40 p-3 ${LAMP[s.lamp].row}`} data-testid="verify-task" data-verify-task={s.def.name} data-verify-lamp={s.lamp}>
+              <li key={s.def.name} className={`rounded-xl border border-border/40 p-3 ${LAMP[s.lamp].row}`} data-testid="verify-task" data-verify-task={s.def.name} data-verify-lamp={s.lamp} data-verify-at={s.latest?.at ?? ""} data-verify-state={s.label} data-verify-count={s.latest?.count != null && s.label === s.latest.result && s.latest.result === "成功" ? String(s.latest.count) : ""} data-verify-reason={s.latest?.reason && s.latest.result !== "成功" ? s.latest.reason : ""} data-verify-next={s.next ?? ""}>
                 <div className="flex flex-wrap items-center gap-x-2">
                   <Dot lamp={statusDot(s)} />
                   <span className="font-bold whitespace-nowrap">{s.def.name}</span>
@@ -228,7 +228,7 @@ export default function AutoTasks() {
               </thead>
               <tbody>
                 {status.map((s) => (
-                  <tr key={s.def.name} className={`border-t border-border/40 align-top ${LAMP[s.lamp].row}`} data-testid="verify-task" data-verify-task={s.def.name} data-verify-lamp={s.lamp}>
+                  <tr key={s.def.name} className={`border-t border-border/40 align-top ${LAMP[s.lamp].row}`} data-testid="verify-task" data-verify-task={s.def.name} data-verify-lamp={s.lamp} data-verify-at={s.latest?.at ?? ""} data-verify-state={s.label} data-verify-count={s.latest?.count != null && s.label === s.latest.result && s.latest.result === "成功" ? String(s.latest.count) : ""} data-verify-reason={s.latest?.reason && s.latest.result !== "成功" ? s.latest.reason : ""} data-verify-next={s.next ?? ""}>
                     <td className="py-2 pr-3">
                       <div className="flex items-center gap-2 font-medium whitespace-nowrap">
                         <Dot lamp={statusDot(s)} />

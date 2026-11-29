@@ -68,8 +68,8 @@ export default function GbpDetail() {
         )}
       </h3>
       <ul className="space-y-2 lg:hidden" data-testid="gbp-status-cards">
-        {status.map((s) => (
-          <li key={s.store} className={`rounded-xl border border-border/40 p-3 text-xs ${ROW[s.lamp]}`}>
+        {status.map((s, i) => (
+          <li key={s.store} className={`rounded-xl border border-border/40 p-3 text-xs ${ROW[s.lamp]}`} data-testid="verify-gbp-row" data-verify-slot={String(i + 1).padStart(2, "0")} data-verify-posts={String(s.posts)} data-verify-photos={String(s.photos)} data-verify-last-post={s.lastPost ?? ""} data-verify-last-photo={s.lastPhoto ?? ""} data-verify-state={s.label}>
             <div className="flex flex-wrap items-center gap-x-2">
               <Dot lamp={s.lamp} />
               <span className="text-sm font-bold whitespace-nowrap" data-testid="verify-gbp-store" data-verify-lamp={s.lamp}>{s.store}</span>
@@ -98,8 +98,8 @@ export default function GbpDetail() {
             </tr>
           </thead>
           <tbody>
-            {status.map((s) => (
-              <tr key={s.store} className={`border-t border-border/40 ${ROW[s.lamp]}`}>
+            {status.map((s, i) => (
+              <tr key={s.store} className={`border-t border-border/40 ${ROW[s.lamp]}`} data-testid="verify-gbp-row" data-verify-slot={String(i + 1).padStart(2, "0")} data-verify-posts={String(s.posts)} data-verify-photos={String(s.photos)} data-verify-last-post={s.lastPost ?? ""} data-verify-last-photo={s.lastPhoto ?? ""} data-verify-state={s.label}>
                 <td className="py-1.5 pr-3 font-medium whitespace-nowrap">
                   <span className="inline-flex items-center gap-2" data-testid="verify-gbp-store" data-verify-lamp={s.lamp}>
                     <Dot lamp={s.lamp} />
