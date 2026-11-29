@@ -9,6 +9,12 @@
  * R5 終了など: 「終了/空/未分類」の件数と、採用・在籍の値ごとの件数（スキーマの選択肢は0件も）。完全一致。
  * R6 全件: Notion の行数＝画面の行数＝画面の区分の合計。
  * R7 ダッシュボード対象との差: 入社済でダッシュボード対象が付いていない人数。完全一致。
+ * R8 席数: 店舗ごと＋全店合計（席がある店だけ足す。空は none）。完全一致。
+ * R9 理想（社員/パート）と出どころ（manual/auto/unset）: 手入力があればその値、空なら席数×係数を切り上げ。完全一致。
+ * R10 残り枠（社員/パート）: 理想−在籍−採用予定。未設定の雇用形態は引かない。未設定は none、超過はマイナス。完全一致。
+ *
+ * R8〜R10 の計算は、このファイル内で行う（画面の集計コードは使わない）。
+ * 係数は client/src/data/recruitHeadcount.json。席数・理想の手入力は店舗マスタ（Notion の写し）。
  *
  * 画面は30分おきの写しなので、写しのあとに Notion が変わると次の写しまで不一致になる（その場合は次の照合で戻る）。
  */
@@ -30,9 +36,29 @@ export type RecruitScreen = {
   ended: string;
   stages: string;
   gap: string;
-  /** 店舗 → [在籍, 採用予定, 選考中, 内定未契約]。全店合計は "全店合計" */
-  stores: Record<string, { active: string; planned: string; selecting: string; naitei: string }>;
+  /** 店舗 → 在籍・採用予定・選考中・内定未契約 と、席数・理想・残り（無い写しでは席などは空）。全店合計は "全店合計" */
+  stores: Record<string, {
+    active: string;
+    planned: string;
+    selecting: string;
+    naitei: string;
+    seats?: string;
+    ideal?: string;
+    idealSource?: string;
+    remaining?: string;
+  }>;
+}
+
+/** 照合用の店舗マスタ（席数・理想）。画面の集計コードは使わない */
+export type RecruitMasterRow = {
+  name: string;
+  seats: number | null;
+  idealStaff: number | null;
+  idealPart: number | null;
 };
+
+export type HeadcountRates = { 社員: number; パート: number };
+;
 
 const ACTIVE = ["入社済"];
 const PLANNED = ["入社前", "仮入社", "内定済み契約完了"];
@@ -59,6 +85,76 @@ export type RecruitExpected = {
   gap: string;
   stores: RecruitScreen["stores"];
 };
+
+function autoIdeal(seats: number, rate: number): number {
+  return Math.ceil(seats * rate);
+}
+
+function resolveIdeal(manual: number | null, seats: number | null, rate: number): { value: number | null; source: "manual" | "auto" | "unset" } {
+  if (manual !== null) return { value: manual, source: "manual" };
+  if (seats !== null) return { value: autoIdeal(seats, rate), source: "auto" };
+  return { value: null, source: "unset" };
+}
+
+function slotKey(n: number | null): string {
+  return n === null ? "none" : String(n);
+}
+
+/** 店舗ごとの席・理想・残り。全店合計は席が出せる店だけ足す。この計算は画面側の関数を使わない */
+export function expectedSlots(
+  stores: RecruitExpected["stores"],
+  master: RecruitMasterRow[] | null | undefined,
+  rates: HeadcountRates | null | undefined,
+): Record<string, { seats: string; ideal: string; idealSource: string; remaining: string }> {
+  const out: Record<string, { seats: string; ideal: string; idealSource: string; remaining: string }> = {};
+  if (!master || !rates) return out;
+  const by = new Map(master.map((s) => [s.name, s]));
+  const parse = (s: string) => s.split("/").map((x) => Number(x) || 0);
+  let sumSeats: number | null = null;
+  let sumIdealS: number | null = null;
+  let sumIdealP: number | null = null;
+  let sumRemS: number | null = null;
+  let sumRemP: number | null = null;
+  let srcS: "manual" | "auto" | "unset" = "unset";
+  let srcP: "manual" | "auto" | "unset" = "unset";
+  const bumpSrc = (cur: typeof srcS, next: typeof srcS): typeof srcS => {
+    if (cur === "unset") return next;
+    if (next === "unset") return cur;
+    if (cur === next) return cur;
+    return "manual";
+  };
+  const add = (acc: number | null, n: number | null) => (n === null ? acc : (acc ?? 0) + n);
+  for (const name of Object.keys(stores)) {
+    if (name === "全店合計") continue;
+    const m = by.get(name);
+    const staff = resolveIdeal(m?.idealStaff ?? null, m?.seats ?? null, rates.社員);
+    const part = resolveIdeal(m?.idealPart ?? null, m?.seats ?? null, rates.パート);
+    const [aS, aP] = parse(stores[name].active);
+    const [pS, pP] = parse(stores[name].planned);
+    const remS = staff.value === null ? null : staff.value - aS - pS;
+    const remP = part.value === null ? null : part.value - aP - pP;
+    out[name] = {
+      seats: slotKey(m?.seats ?? null),
+      ideal: `${slotKey(staff.value)}/${slotKey(part.value)}`,
+      idealSource: `${staff.source}/${part.source}`,
+      remaining: `${slotKey(remS)}/${slotKey(remP)}`,
+    };
+    sumSeats = add(sumSeats, m?.seats ?? null);
+    sumIdealS = add(sumIdealS, staff.value);
+    sumIdealP = add(sumIdealP, part.value);
+    sumRemS = add(sumRemS, remS);
+    sumRemP = add(sumRemP, remP);
+    srcS = bumpSrc(srcS, staff.source);
+    srcP = bumpSrc(srcP, part.source);
+  }
+  out["全店合計"] = {
+    seats: slotKey(sumSeats),
+    ideal: `${slotKey(sumIdealS)}/${slotKey(sumIdealP)}`,
+    idealSource: `${srcS}/${srcP}`,
+    remaining: `${slotKey(sumRemS)}/${slotKey(sumRemP)}`,
+  };
+  return out;
+}
 
 export function expectedRecruit(src: RecruitSource): RecruitExpected {
   const acc = new Map<string, { a: number[]; p: number[]; s: number; n: number }>();
@@ -115,11 +211,28 @@ function mapStatus(exp: RecruitExpected, scr: RecruitScreen, field: "active" | "
   return "match";
 }
 
-export function evaluateRecruit(src: RecruitSource | null, scr: RecruitScreen | null): { id: string; status: Status }[] {
-  const ids = ["R1", "R2", "R3", "R4", "R5", "R6", "R7"];
+function mapSlot(exp: Record<string, { seats: string; ideal: string; idealSource: string; remaining: string }>, scr: RecruitScreen, field: "seats" | "ideal" | "idealSource" | "remaining"): Status {
+  const keys = new Set([...Object.keys(exp), ...Object.keys(scr.stores)]);
+  if (keys.size === 0) return "nodata";
+  for (const k of keys) {
+    if ((exp[k]?.[field] ?? "") !== (scr.stores[k]?.[field] ?? "")) return "mismatch";
+  }
+  return "match";
+}
+
+export function evaluateRecruit(
+  src: RecruitSource | null,
+  scr: RecruitScreen | null,
+  master?: RecruitMasterRow[] | null,
+  rates?: HeadcountRates | null,
+): { id: string; status: Status }[] {
+  const ids = ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10"];
   if (!src || !scr) return ids.map((id) => ({ id, status: "nodata" as const }));
   const exp = expectedRecruit(src);
+  const slots = expectedSlots(exp.stores, master, rates);
+  const haveSlots = Boolean(master && rates);
   const screenStages = scr.stages.split(",").filter(Boolean).sort().join(",");
+  const r9 = !haveSlots ? "nodata" : (mapSlot(slots, scr, "ideal") === "match" && mapSlot(slots, scr, "idealSource") === "match" ? "match" : "mismatch");
   return [
     { id: "R1", status: mapStatus(exp, scr, "active") },
     { id: "R2", status: mapStatus(exp, scr, "planned") },
@@ -128,5 +241,8 @@ export function evaluateRecruit(src: RecruitSource | null, scr: RecruitScreen | 
     { id: "R5", status: exp.ended === scr.ended && exp.stages === screenStages ? "match" : "mismatch" },
     { id: "R6", status: exp.rows === scr.rows && scr.rows === scr.counted ? "match" : "mismatch" },
     { id: "R7", status: exp.gap === scr.gap ? "match" : "mismatch" },
+    { id: "R8", status: haveSlots ? mapSlot(slots, scr, "seats") : "nodata" },
+    { id: "R9", status: r9 },
+    { id: "R10", status: haveSlots ? mapSlot(slots, scr, "remaining") : "nodata" },
   ];
 }

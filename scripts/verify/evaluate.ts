@@ -7,10 +7,11 @@
 
 import { summarize, type GbpEntry } from "@/lib/gbpSummary";
 import { summarizeTasks, type TaskLogEntry, type TaskStatus } from "@/lib/taskSummary";
+import ratesJson from "../../client/src/data/recruitHeadcount.json";
 import { evaluateRecruit, type RecruitScreen, type RecruitSource } from "./recruit";
 import { GBP_SLOTS, LOG_TASKS, SNAPSHOT_LAG_MS, SYNC_GBP_SNAPSHOT, SYNC_TASK_SNAPSHOT, TASK_SLOTS, VERIFY_ROW_IDS, groupOf } from "./items";
 
-export type StoreRow = { name: string; area: string; openedOn: string | null };
+export type StoreRow = { name: string; area: string; openedOn: string | null; seats?: number | null; idealStaff?: number | null; idealPart?: number | null };
 export type TaskRow = { at: string; task: string; result: string; count: number | null; reason: string };
 export type GbpRow = { at: string; store: string; kind: string; result: string };
 
@@ -215,7 +216,12 @@ export function evaluate(source: SourceData, screen: ScreenData, now: Date): Ite
 
   items.push(snapshotItem(SYNC_TASK_SNAPSHOT, source.tasks, synced));
   items.push(snapshotItem(SYNC_GBP_SNAPSHOT, source.gbp, synced));
-  items.push(...evaluateRecruit(source.recruit ?? null, screen.recruit ?? null));
+  items.push(...evaluateRecruit(
+    source.recruit ?? null,
+    screen.recruit ?? null,
+    source.stores?.map((s) => ({ name: s.name, seats: s.seats ?? null, idealStaff: s.idealStaff ?? null, idealPart: s.idealPart ?? null })) ?? null,
+    { 社員: ratesJson.perSeat.社員, パート: ratesJson.perSeat.パート },
+  ));
 
   if (items.length !== VERIFY_ROW_IDS.length) {
     const have = new Set(items.map((item) => item.id));

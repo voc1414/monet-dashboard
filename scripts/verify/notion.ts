@@ -80,7 +80,14 @@ function toStore(page: Page): StoreRow | null {
   const opened = props["開店日"]?.date?.start ?? null;
   const openedOn = opened ? opened.slice(0, 10) : null;
   if (!name || !area) return null;
-  return { name, area, openedOn };
+  return {
+    name,
+    area,
+    openedOn,
+    seats: numberOf(props["席数"]),
+    idealStaff: numberOf(props["理想社員"]),
+    idealPart: numberOf(props["理想パート"]),
+  };
 }
 
 function toTask(page: Page): TaskRow | null {

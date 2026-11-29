@@ -12,6 +12,7 @@ import {
   type RecruitSnapshot,
 } from "../client/src/lib/recruitSummary";
 import { evaluateRecruit, expectedRecruit, type RecruitRow, type RecruitScreen } from "../scripts/verify/recruit";
+import { HEADCOUNT_RATES, attachSlots, sumSlots, verifySlotKeys } from "../client/src/lib/recruitHeadcount";
 
 const ORDER = STORE_MASTER.map((s) => s.name);
 
@@ -93,7 +94,13 @@ describe("採用の集計", () => {
       stores: { 堀江院: { active: "0/0/0", planned: "0/0/0", selecting: "0", naitei: "0" }, 全店合計: { active: "0/0/0", planned: "0/0/0", selecting: "0", naitei: "0" } },
     };
     // expectedRecruit の stages は stageOptions 順ではなく sort 済み
-    expect(evaluateRecruit(src, { ...scr, stages: expectedRecruit(src).stages }).every((i) => i.status === "match")).toBe(true);
+    const scrFull = { ...scr, stages: expectedRecruit(src).stages };
+    // 席数の照合まで含める
+    const master = STORE_MASTER.map((s) => ({ name: s.name, seats: s.seats, idealStaff: s.idealStaff, idealPart: s.idealPart }));
+    const horie = STORE_MASTER.find((s) => s.name === "堀江院")!;
+    scrFull.stores.堀江院 = { ...scrFull.stores.堀江院, seats: String(horie.seats), ideal: "3/2", idealSource: "auto/auto", remaining: "3/2" };
+    scrFull.stores.全店合計 = { ...scrFull.stores.全店合計, seats: String(horie.seats), ideal: "3/2", idealSource: "auto/auto", remaining: "3/2" };
+    expect(evaluateRecruit(src, scrFull, master, HEADCOUNT_RATES).every((i) => i.status === "match")).toBe(true);
   });
 
   it("雇用形態の区分: A/B は同じ、空は未設定", () => {
@@ -122,7 +129,10 @@ describe("採用画面の照合（別に数え直す）", () => {
   function screenOf(snap: RecruitSnapshot): RecruitScreen {
     const s = summarizeRecruit(snap, ORDER);
     const stores: RecruitScreen["stores"] = {};
-    for (const r of [...s.stores, s.total]) stores[r.store] = verifyKeys(r);
+    const slots = attachSlots(s.stores, STORE_MASTER);
+    const totalSlots = sumSlots(s.stores.map((r) => slots.get(r.store)!));
+    for (const r of s.stores) stores[r.store] = { ...verifyKeys(r), ...verifySlotKeys(slots.get(r.store)!) };
+    stores[s.total.store] = { ...verifyKeys(s.total), ...verifySlotKeys(totalSlots) };
     return {
       rows: String(s.rowCount),
       counted: String(s.counted),
@@ -137,7 +147,7 @@ describe("採用画面の照合（別に数え直す）", () => {
     const snap = fixture as RecruitSnapshot;
     const src = { rows: rowsOf(snap), stageOptions: snap.options.stage };
     expect(expectedRecruit(src).rows).toBe("113");
-    expect(evaluateRecruit(src, screenOf(snap)).every((i) => i.status === "match")).toBe(true);
+    expect(evaluateRecruit(src, screenOf(snap), STORE_MASTER.map((s) => ({ name: s.name, seats: s.seats, idealStaff: s.idealStaff, idealPart: s.idealPart })), HEADCOUNT_RATES).every((i) => i.status === "match")).toBe(true);
   });
 
   it("Notion が1行変わると該当の項目だけ不一致になる", () => {
@@ -145,16 +155,36 @@ describe("採用画面の照合（別に数え直す）", () => {
     const rows = rowsOf(snap);
     const i = rows.findIndex((r) => r.stage === "入社前");
     rows[i] = { ...rows[i], stage: "入社済", dashboardTarget: true };
-    const res = Object.fromEntries(evaluateRecruit({ rows, stageOptions: snap.options.stage }, screenOf(snap)).map((x) => [x.id, x.status]));
+    const res = Object.fromEntries(evaluateRecruit({ rows, stageOptions: snap.options.stage }, screenOf(snap), STORE_MASTER.map((s) => ({ name: s.name, seats: s.seats, idealStaff: s.idealStaff, idealPart: s.idealPart })), HEADCOUNT_RATES).map((x) => [x.id, x.status]));
     expect(res.R1).toBe("mismatch");
     expect(res.R2).toBe("mismatch");
     expect(res.R3).toBe("match");
     expect(res.R5).toBe("mismatch");
     expect(res.R6).toBe("match");
     expect(res.R7).toBe("match");
+    expect(res.R8).toBe("match");
+    expect(res.R9).toBe("match");
+    // 在籍と採用予定の間で動かすだけなので、残り（理想−在籍−採用予定）は変わらない
+    expect(res.R10).toBe("match");
   });
 
-  it("読めなければ7項目ともデータなし", () => {
-    expect(evaluateRecruit(null, null).map((x) => x.status)).toEqual(Array(7).fill("nodata"));
+  it("採用予定の人を1人外すと残り枠が不一致になる", () => {
+    const snap = fixture as RecruitSnapshot;
+    const rows = rowsOf(snap);
+    const i = rows.findIndex((r) => r.stage === "入社前");
+    rows.splice(i, 1);
+    const master = STORE_MASTER.map((s) => ({ name: s.name, seats: s.seats, idealStaff: s.idealStaff, idealPart: s.idealPart }));
+    const res = Object.fromEntries(evaluateRecruit({ rows, stageOptions: snap.options.stage }, screenOf(snap), master, HEADCOUNT_RATES).map((x) => [x.id, x.status]));
+    expect(res.R2).toBe("mismatch");
+    expect(res.R6).toBe("mismatch");
+    expect(res.R8).toBe("match");
+    expect(res.R9).toBe("match");
+    expect(res.R10).toBe("mismatch");
+  });
+
+
+
+  it("読めなければ10項目ともデータなし", () => {
+    expect(evaluateRecruit(null, null).map((x) => x.status)).toEqual(Array(10).fill("nodata"));
   });
 });
