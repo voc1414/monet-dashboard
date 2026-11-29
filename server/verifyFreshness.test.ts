@@ -42,6 +42,12 @@ describe("照合結果の表示", () => {
     }, NOW);
     expect(bad.tone).toBe("red");
     expect(bad.lines).toEqual(["不一致 1件・データなし 1件（11/29 08:00 時点）"]);
+    const gap = verifyBanner({
+      checkedAt: fresh,
+      items: [{ id: "meta.account", status: "unconnected" }],
+    }, NOW);
+    expect(gap.tone).toBe("red");
+    expect(gap.lines).toEqual(["未接続 1件（11/29 08:00 時点）"]);
     expect(verifyBanner(null, NOW).lines).toEqual(["照合結果を読めません"]);
     expect(verifyBanner({ checkedAt: null, items: [] }, NOW).lines).toEqual(["照合結果がまだありません"]);
   });
@@ -55,6 +61,9 @@ describe("照合結果の表示", () => {
     expect(JSON.stringify(parsed)).not.toContain("STORE_A");
     expect(parseVerifyFile({ checkedAt: "not-a-date", items: [] })).toBeNull();
     expect(parseVerifyFile({ checkedAt: "2026-11-29T00:00:00.000Z", items: [{ id: "H1", status: "weird" }] })).toBeNull();
+    expect(parseVerifyFile({ checkedAt: "2026-11-29T00:00:00.000Z", items: [{ id: "meta.account", status: "unconnected" }] })?.items).toEqual([
+      { id: "meta.account", status: "unconnected" },
+    ]);
     expect(parseVerifyFile({ checkedAt: "2026-11-29T00:00:00.000Z", items: [{ id: "store.open-count", status: "match" }] })).toBeNull();
   });
 });
@@ -115,7 +124,9 @@ describe("照合ジョブ", () => {
     const coverage = groupCoverage(items);
     expect(coverage.H1).toBe("full");
     expect(coverage.G1).toBe("full");
-    expect(VERIFY_GROUPS.every((group) => coverage[group] === "full")).toBe(true);
+    expect(coverage["meta.token-expiry"]).toBe("full");
+    expect(coverage["meta.account"]).toBe("none");
+    expect(VERIFY_GROUPS.filter((group) => group !== "meta.account").every((group) => coverage[group] === "full")).toBe(true);
   });
 
   it("写しより後の行は比べず、90分を超えた新しさだけを遅れにする", () => {
@@ -152,9 +163,12 @@ describe("照合ジョブ", () => {
       NOW,
     );
     expect(items).toHaveLength(VERIFY_ROW_IDS.length);
-    expect(items.every((item) => item.status === "nodata")).toBe(true);
+    expect(items.filter((item) => item.id !== "meta.token-expiry" && item.id !== "meta.account").every((item) => item.status === "nodata")).toBe(true);
+    expect(items.find((item) => item.id === "meta.token-expiry")?.status).toBe("match");
+    expect(items.find((item) => item.id === "meta.account")?.status).toBe("unconnected");
     const coverage = groupCoverage(items);
-    expect(VERIFY_GROUPS.every((group) => coverage[group] === "none")).toBe(true);
+    expect(coverage["meta.token-expiry"]).toBe("full");
+    expect(VERIFY_GROUPS.filter((group) => group !== "meta.token-expiry").every((group) => coverage[group] === "none")).toBe(true);
     expect(publicText(toPublicResult("2026-11-29T00:00:00.000Z", items))).toContain('"status": "nodata"');
   });
 
@@ -165,6 +179,8 @@ describe("照合ジョブ", () => {
     expect(ui).not.toContain("text-emerald");
     const yml = readFileSync(".github/workflows/verify.yml", "utf8");
     expect(yml).toContain("secrets.NOTION_TOKEN");
+    expect(yml).toContain("secrets.META_ACCESS_TOKEN");
+    expect(yml).not.toContain("echo \"$META");
     expect(yml).not.toContain("upload-artifact");
     expect(yml).not.toMatch(/ntn_/);
     expect(yml).not.toContain("echo \"$NOTION");
