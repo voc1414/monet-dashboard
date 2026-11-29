@@ -1,0 +1,61 @@
+# 画面の数字が Notion の写しと合っているかを、毎日人の手なしで確かめる。
+# 結果に書いてよいのは項目ID・一致／不一致／データなし・件数・時刻だけ。
+# 値（氏名・売上・金額・口コミ本文）はログにも JSON にも Issue にも出さない。
+# Notion は読むだけ。鍵は既存の NOTION_TOKEN。新しい secret は足さない。
+# 目印（data-testid）が本番に無いあいだは、画面側がデータなしになる。
+name: Verify source
+
+on:
+  schedule:
+    # 毎朝 8:17（日本時間）。0分・30分は混むのでずらす。サロンボード取得（7:30）のあと。
+    - cron: "17 23 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: verify-source
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - name: 画面を読むブラウザ
+        run: |
+          npm ci --prefix scripts/verify
+          npx --prefix scripts/verify playwright install --with-deps chromium
+      - name: 照合
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          VERIFY_ISSUE: "1"
+          VERIFY_BASE_URL: https://voc1414.github.io/monet-dashboard/admin-view
+        run: npx tsx scripts/verify/run.ts
+      - name: 結果を保存
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add client/public/verify/latest.json
+          if git diff --cached --quiet; then
+            echo "changed=false"
+            exit 0
+          fi
+          git commit -m "照合結果を更新（$(TZ=Asia/Tokyo date '+%F %H:%M')）"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          # 自動コミットの push では Deploy Pages が起動しないため、ここで起動する
+          gh workflow run pages.yml --ref main

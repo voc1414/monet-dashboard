@@ -17,7 +17,8 @@
     "sync:staff": "node scripts/sync-staff-master.mjs",
     "sync:stores": "node scripts/sync-store-master.mjs",
     "sync:gbp": "node scripts/sync-gbp-history.mjs",
-    "sync:tasks": "node scripts/sync-task-log.mjs"
+    "sync:tasks": "node scripts/sync-task-log.mjs",
+    "verify": "tsx scripts/verify/run.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.693.0",

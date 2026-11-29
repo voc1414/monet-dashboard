@@ -10,6 +10,7 @@ import { motion } from "framer-motion";
 import type { ReactNode } from "react";
 
 import DataHealthPanel from "@/components/DataHealthPanel";
+import VerifyFreshness from "@/components/VerifyFreshness";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -276,6 +277,7 @@ export default function DashboardLayout({
         transition={{ duration: 0.3, ease: "easeOut" }}
         className={`container py-6 lg:pb-16 ${compactBottomNav ? "pb-32" : "pb-24"}`}
       >
+        <VerifyFreshness />
         {/* データ点検はスタッフが直せる内容ではなく不安を招くだけなので、管理者向けビルドだけに出す */}
         {isAdmin && healthPanel !== "off" && <DataHealthPanel hideWhenOk={healthPanel !== "always"} />}
         {children}
