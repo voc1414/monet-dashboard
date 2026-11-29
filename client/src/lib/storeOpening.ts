@@ -21,25 +21,30 @@ export function hpbStartMonth(
   storeName: string,
   explicit: Record<string, string>,
   key: (name: string) => string,
+  master: readonly { name: string; openedOn: string | null }[] = STORE_MASTER,
 ): string | null {
   const k = key(storeName);
   const fromTable = Object.entries(explicit).find(([name]) => key(name) === k)?.[1];
   if (fromTable) return fromTable;
-  const master = STORE_MASTER.find((s) => key(s.name) === k);
-  if (!master) return "";
-  if (!master.openedOn) return null;
-  return master.openedOn.slice(0, 7);
+  const row = master.find((s) => key(s.name) === k);
+  if (!row) return "";
+  if (!row.openedOn) return null;
+  return row.openedOn.slice(0, 7);
 }
 
 /**
  * その月の末日までに開店していた店か（店舗一覧で、開店前の月に「—」だけのカードを出さないため）。
  * 店舗マスタに無い店は判定できないので true（今までどおり出す）。開店日未定の店は false。
  */
-export function openedByMonth(storeName: string, ym: string): boolean {
-  const master = STORE_MASTER.find((s) => s.name === storeName);
-  if (!master) return true;
-  if (!master.openedOn) return false;
-  return master.openedOn <= `${ym}-31`;
+export function openedByMonth(
+  storeName: string,
+  ym: string,
+  master: readonly { name: string; openedOn: string | null }[] = STORE_MASTER,
+): boolean {
+  const row = master.find((s) => s.name === storeName);
+  if (!row) return true;
+  if (!row.openedOn) return false;
+  return row.openedOn <= `${ym}-31`;
 }
 
 /**

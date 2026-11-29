@@ -93,27 +93,34 @@ export function sumVisitsInRange(
   return { total, first };
 }
 
-function masterOf(storeName: string) {
+type OpeningMaster = readonly { name: string; openedOn: string | null }[];
+
+function masterOf(storeName: string, master: OpeningMaster = STORE_MASTER) {
   const key = storeKey(storeName);
-  return STORE_MASTER.find((s) => storeKey(s.name) === key) ?? null;
+  return master.find((s) => storeKey(s.name) === key) ?? null;
 }
 
 /** 開店日が期間の終わりより後、または未定。asOf が空なら判定しない。 */
-export function beforeOpening(name: string, asOf: string): boolean {
+export function beforeOpening(name: string, asOf: string, master: OpeningMaster = STORE_MASTER): boolean {
   if (!asOf) return false;
-  const master = masterOf(name);
-  if (!master) return false;
-  if (!master.openedOn) return true;
-  return master.openedOn > asOf;
+  const row = masterOf(name, master);
+  if (!row) return false;
+  if (!row.openedOn) return true;
+  return row.openedOn > asOf;
 }
 
-function missingVisitNote(storeName: string, until: string, where: "snapshot" | "live"): string {
+function missingVisitNote(
+  storeName: string,
+  until: string,
+  where: "snapshot" | "live",
+  master: OpeningMaster = STORE_MASTER,
+): string {
   if (storeKey(storeName) === "春日") return KASUGA_PENDING_NOTE;
-  const master = masterOf(storeName);
-  if (master?.openedOn && until && master.openedOn > until) {
-    return beforeOpeningVisitNote(master.openedOn);
+  const row = masterOf(storeName, master);
+  if (row?.openedOn && until && row.openedOn > until) {
+    return beforeOpeningVisitNote(row.openedOn);
   }
-  if (master && !master.openedOn) return "開店日未定";
+  if (row && !row.openedOn) return "開店日未定";
   return where === "snapshot" ? "日次の新規来店がリポジトリに無い" : "この期間の日次新規来店が無い";
 }
 
@@ -127,6 +134,7 @@ export function diagnosisNewVisits(args: {
   rows: VisitRow[];
   since: string;
   until: string;
+  master?: OpeningMaster;
 }): MetricText {
   const summed = sumVisitsInRange(args.rows, args.storeName, args.since, args.until);
   if (summed) {
@@ -143,16 +151,21 @@ export function diagnosisNewVisits(args: {
     if (storeKey(args.storeName) === "春日") return { text: shown.text, note: KASUGA_PARTIAL_NOTE };
     return shown;
   }
-  return { text: PENDING_LABEL, note: missingVisitNote(args.storeName, args.until, "snapshot") };
+  return { text: PENDING_LABEL, note: missingVisitNote(args.storeName, args.until, "snapshot", args.master) };
 }
 
 /**
  * 診断画面の新規来店。開店前で確認中のときは値を「—」にし、
  * 開店日があれば「開店前（開店日YYYY-MM-DD）」を注記する。
  */
-export function shownEarlyNewVisits(storeName: string, visits: MetricText, early: boolean): MetricText {
+export function shownEarlyNewVisits(
+  storeName: string,
+  visits: MetricText,
+  early: boolean,
+  master: OpeningMaster = STORE_MASTER,
+): MetricText {
   if (!early || visits.text !== PENDING_LABEL) return visits;
-  const openedOn = masterOf(storeName)?.openedOn;
+  const openedOn = masterOf(storeName, master)?.openedOn;
   if (!openedOn) return { text: "—", note: visits.note };
   return { text: "—", note: beforeOpeningVisitNote(openedOn) };
 }
@@ -203,6 +216,8 @@ export interface StoreMetricInput {
   periodUntil: string;
   /** 開店前の店は、無い新規来店・LINEを確認中にしない */
   beforeOpening?: boolean;
+  /** 省略時は店舗マスタの写し。テストは固定の店一覧を渡す */
+  master?: OpeningMaster;
 }
 
 export interface StoreGap {
@@ -240,7 +255,7 @@ export function storeMetricTexts(input: StoreMetricInput): {
       ? formatCount(input.newVisits)
       : input.beforeOpening
         ? blank
-        : { text: PENDING_LABEL, note: missingVisitNote(input.name, input.periodUntil, "live") };
+        : { text: PENDING_LABEL, note: missingVisitNote(input.name, input.periodUntil, "live", input.master) };
   const lineShown = input.beforeOpening && line.text === PENDING_LABEL ? blank : line;
   const unitShown = input.beforeOpening && lineUnit.text === PENDING_LABEL ? blank : lineUnit;
   const gaps: StoreGap[] = [];
@@ -285,10 +300,11 @@ export function diagnosisPendingLines(
   until: string,
   totalSpendYen: number,
   visitsReady = true,
+  master: OpeningMaster = STORE_MASTER,
 ): string[] {
   const lines: string[] = [];
   for (const store of stores) {
-    if (beforeOpening(store.name, until)) continue;
+    if (beforeOpening(store.name, until, master)) continue;
     const spend = formatYen(store.spendYen);
     const line = formatCount(store.lineReg);
     const unit = diagnosisLineUnit(store.spendYen, store.lineReg, store.costPerRegYen);
@@ -298,6 +314,7 @@ export function diagnosisPendingLines(
       rows,
       since,
       until,
+      master,
     });
     const slots = diagnosisSlots(store);
     const parts: [string, MetricText][] = [

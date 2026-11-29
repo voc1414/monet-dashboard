@@ -862,13 +862,14 @@ export function fillRegionAndStore(
   rawRegion: string,
   rawTenpo: string,
   adset = "",
-  knownStores: string[] = []
+  knownStores: string[] = [],
+  areaMap: Record<string, string> = SINGLE_STORE_AREA,
 ): { region: string; tenpo: string } {
   const region = (rawRegion || "").trim() || regionFromCampaign(camp) || regionFromCampaign(adset) || "";
   const tenpo =
     (rawTenpo || "").trim() ||
     storeFromAdset(adset, knownStores) ||
-    SINGLE_STORE_AREA[region] ||
+    areaMap[region] ||
     "";
   return { region, tenpo };
 }

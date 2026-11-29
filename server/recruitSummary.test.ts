@@ -103,11 +103,10 @@ describe("採用の集計", () => {
     };
     // expectedRecruit の stages は stageOptions 順ではなく sort 済み
     const scrFull = { ...scr, stages: expectedRecruit(src).stages };
-    // 席数の照合まで含める
-    const master = STORE_MASTER.map((s) => ({ name: s.name, seats: s.seats, idealStaff: s.idealStaff, idealPart: s.idealPart }));
-    const horie = STORE_MASTER.find((s) => s.name === "堀江院")!;
-    scrFull.stores.堀江院 = { ...scrFull.stores.堀江院, seats: String(horie.seats), ideal: "3/2", idealSource: "auto/auto", remaining: "3/2" };
-    scrFull.stores.全店合計 = { ...scrFull.stores.全店合計, seats: String(horie.seats), ideal: "3/2", idealSource: "auto/auto", remaining: "3/2" };
+    // 席数の照合まで含める。席3は固定の店で、写しの席数には依存しない
+    const master = [{ name: "堀江院", seats: 3, idealStaff: null, idealPart: null }];
+    scrFull.stores.堀江院 = { ...scrFull.stores.堀江院, seats: "3", ideal: "3/2", idealSource: "auto/auto", remaining: "3/2" };
+    scrFull.stores.全店合計 = { ...scrFull.stores.全店合計, seats: "3", ideal: "3/2", idealSource: "auto/auto", remaining: "3/2" };
     expect(evaluateRecruit(src, scrFull, master, HEADCOUNT_RATES).every((i) => i.status === "match")).toBe(true);
   });
 
