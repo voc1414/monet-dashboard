@@ -13,6 +13,7 @@ import {
 } from "../client/src/lib/recruitSummary";
 import { evaluateRecruit, expectedRecruit, type RecruitRow, type RecruitScreen } from "../scripts/verify/recruit";
 import { HEADCOUNT_RATES, attachSlots, sumSlots, verifySlotKeys } from "../client/src/lib/recruitHeadcount";
+import { buildOpenTimeline } from "../client/src/lib/openTimeline";
 import {
   addCalendarMonthsYmd,
   isHearingReviewPending,
@@ -134,7 +135,14 @@ describe("採用画面の照合（別に数え直す）", () => {
   }
 
   function screenOf(snap: RecruitSnapshot): RecruitScreen {
-    const s = summarizeRecruit(snap, ORDER);
+    // 照合は人数のいる店だけを別に数える。0人の店は画面の行に足すが、照合ルールは変えない。
+    const present: string[] = [];
+    for (const c of snap.cells) {
+      if (!c.count) continue;
+      const store = storeOf(c);
+      if (!present.includes(store)) present.push(store);
+    }
+    const s = summarizeRecruit(snap, present);
     const stores: RecruitScreen["stores"] = {};
     const slots = attachSlots(s.stores, STORE_MASTER);
     const totalSlots = sumSlots(s.stores.map((r) => slots.get(r.store)!));
@@ -243,5 +251,67 @@ describe("TimeRex登録後2か月・確認待ち（R11）", () => {
     const bad = Object.fromEntries(evaluateRecruit(src, { ...scr, reviewPending: "0" }, undefined, undefined, today).map((x) => [x.id, x.status]));
     expect(bad.R11).toBe("mismatch");
     expect(bad.R3).toBe("match");
+  });
+});
+
+describe("マスタにあって人が0の店", () => {
+  const cell = (store: string, count = 1) => ({
+    store, hope: "", employment: "正社員", stage: "入社済", oldStatus: "", dashboardTarget: true, count,
+  });
+  const snap = (cells: ReturnType<typeof cell>[]): RecruitSnapshot => ({
+    syncedAt: "2026-11-29T00:00:00+09:00",
+    rowCount: cells.reduce((a, c) => a + c.count, 0),
+    options: { stage: ["入社済"], employment: ["正社員"], store: [] },
+    cells,
+  });
+  const master = [
+    { name: "堀江院", area: "大阪エリア", openedOn: "2023-05-17", seats: 3, idealStaff: null, idealPart: null },
+    { name: "芦屋院", area: "兵庫エリア", openedOn: null, seats: 4, idealStaff: null, idealPart: null },
+    { name: "高崎院", area: "群馬エリア", openedOn: null, seats: 4, idealStaff: null, idealPart: null },
+    { name: "本通院", area: "広島エリア", openedOn: "2026-12-21", seats: 4, idealStaff: null, idealPart: null },
+  ];
+
+  it("人が0で席4の店は、在籍0・採用予定0の行になり、残りは社員4・パート2", () => {
+    const s = summarizeRecruit(snap([]), ["芦屋院"]);
+    expect(s.stores.map((r) => r.store)).toEqual(["芦屋院"]);
+    expect(s.stores[0].active).toMatchObject({ 社員: 0, パート: 0, total: 0 });
+    expect(s.stores[0].planned).toMatchObject({ 社員: 0, パート: 0, total: 0 });
+    expect(s.counted).toBe(0);
+    const slots = attachSlots(s.stores, master).get("芦屋院")!;
+    expect(slots.seats).toBe(4);
+    expect(slots.ideal).toEqual({ 社員: 4, パート: 2 });
+    expect(slots.remaining).toEqual({ 社員: 4, パート: 2 });
+    expect(verifySlotKeys(slots).remaining).toBe("4/2");
+  });
+
+  it("すでに行がある店は空行を足さない", () => {
+    const s = summarizeRecruit(snap([cell("堀江院", 2)]), ["堀江院", "芦屋院"]);
+    expect(s.stores.filter((r) => r.store === "堀江院")).toHaveLength(1);
+    expect(s.stores.find((r) => r.store === "堀江院")!.active.社員).toBe(2);
+    expect(s.stores.filter((r) => r.store === "芦屋院")).toHaveLength(1);
+    expect(s.stores.find((r) => r.store === "芦屋院")!.rowTotal).toBe(0);
+  });
+
+  it("群馬と高崎院、本通り院と本通院は1行にまとまる", () => {
+    const gunma = summarizeRecruit(snap([cell("群馬")]), ["群馬", "高崎院"]);
+    expect(gunma.stores.map((r) => r.store)).toEqual(["高崎院"]);
+    expect(gunma.stores[0].active.社員).toBe(1);
+    const hon = summarizeRecruit(snap([cell("本通り院")]), ["本通り院", "本通院"]);
+    expect(hon.stores.map((r) => r.store)).toEqual(["本通院"]);
+    expect(hon.stores[0].active.社員).toBe(1);
+  });
+
+  it("採用画面と開店タイムラインの合計は、0人の店を含めて同じ", () => {
+    const s = summarizeRecruit(snap([cell("堀江院", 3)]), master.map((m) => m.name));
+    const slots = attachSlots(s.stores, master);
+    const recruitTotal = sumSlots(s.stores.map((r) => slots.get(r.store)!));
+    const tl = buildOpenTimeline(master, s.stores, "2026-11-29");
+    const entries = [...tl.upcoming, ...tl.undated, ...tl.past];
+    expect(entries.map((e) => e.store).sort()).toEqual(s.stores.map((r) => r.store).sort());
+    expect(entries.some((e) => e.store === "芦屋院")).toBe(true);
+    const timelineTotal = sumSlots(entries.map((e) => e.slots));
+    expect(timelineTotal.remaining).toEqual(recruitTotal.remaining);
+    expect(recruitTotal.remaining.社員).toBeGreaterThan(0);
+    expect(verifySlotKeys(slots.get("芦屋院")!).remaining).toBe("4/2");
   });
 });
