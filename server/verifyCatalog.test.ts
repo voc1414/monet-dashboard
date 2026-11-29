@@ -1,12 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { catalogItems } from "../scripts/verify/catalog";
 import { blankProbe } from "../scripts/verify/catalog/probe";
-import { SHEET_IDS } from "../scripts/verify/catalog/sheet";
+import { latestMonetDate, SHEET_IDS } from "../scripts/verify/catalog/sheet";
+import { one } from "../scripts/verify/catalog/item";
 import { publicText, toPublicResult } from "../scripts/verify/compare";
 import { VERIFY_ROW_IDS } from "../scripts/verify/items";
 import { parseVerifyFile } from "../client/src/lib/verifyFreshness";
 
 describe("スプレッドシート由来の項目", () => {
+  it("画面の値は完全一致だけを一致にし、幅は広げない", () => {
+    expect(one("AF1", true, ["2026-11-28"], ["2026-11-28"]).status).toBe("match");
+    expect(one("AF1", true, ["2026-11-28"], ["2026-11-28T00:00:00"]).status).toBe("mismatch");
+    expect(one("A4", true, ["1", "2"], ["2", "1"]).status).toBe("match");
+    expect(one("A4", true, ["1", "2"], ["1"]).status).toBe("mismatch");
+    expect(one("A4", true, null, ["1"]).status).toBe("nodata");
+    expect(one("A4", false, ["1"], ["1"]).status).toBe("unconnected");
+    expect(latestMonetDate("日付,店舗\n2026-11-01,S\n2026-11-28,S\n")).toBe("2026-11-28");
+  });
+
   it("シートが読めなければ未接続、読めても画面が無ければデータなし。推測で一致にしない", () => {
     const closed = catalogItems(blankProbe());
     expect(closed.map((item) => item.id)).toEqual([...SHEET_IDS]);

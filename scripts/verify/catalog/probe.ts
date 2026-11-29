@@ -13,7 +13,8 @@ export type Probe = {
   boost: boolean;
   metaToken: boolean;
   manual: boolean;
-  screen: Record<string, string | null>;
+  screen: Record<string, string[] | null>;
+  csv: Partial<Record<"monet" | "lmessage" | "counseling" | "salon" | "nps" | "fankuru" | "report" | "boost", string>>;
 };
 
 export function blankProbe(over: Partial<Probe> = {}): Probe {
@@ -29,6 +30,7 @@ export function blankProbe(over: Partial<Probe> = {}): Probe {
     metaToken: false,
     manual: false,
     screen: {},
+    csv: {},
     ...over,
   };
 }
@@ -44,13 +46,16 @@ const SHEET = {
   boost: "https://docs.google.com/spreadsheets/d/1CZPTmFDfKiEvwYw-FvIeNS9BiCjnFUP883zKeY24NXU/export?format=csv&gid=355423816",
 } as const;
 
-async function reachable(url: string): Promise<boolean> {
+async function readCsv(url: string): Promise<string | null> {
   try {
     const res = await fetch(url);
-    await res.arrayBuffer().catch(() => undefined);
-    return res.ok;
+    if (!res.ok) {
+      await res.arrayBuffer().catch(() => undefined);
+      return null;
+    }
+    return await res.text();
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -59,9 +64,10 @@ export async function loadProbe(): Promise<Probe> {
   const keys = Object.keys(SHEET) as (keyof typeof SHEET)[];
   await Promise.all(
     keys.map(async (key) => {
-      const ok = await reachable(SHEET[key]);
-      probe[key] = ok;
-      if (!ok) console.log(`sheet-read-failed ${key}`);
+      const text = await readCsv(SHEET[key]);
+      probe[key] = text != null;
+      if (text != null) probe.csv[key] = text;
+      if (text == null) console.log(`sheet-read-failed ${key}`);
     }),
   );
   return probe;

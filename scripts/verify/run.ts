@@ -24,6 +24,7 @@ async function main(): Promise<void> {
   const screen = await readScreen();
   const copyAt = copyAtFromText(readFileSync(new URL("../../client/src/data/taskLog.ts", import.meta.url), "utf8"));
   const probe = await loadProbe();
+  probe.screen = screen.metrics;
   const items = [...evaluate(source, screen, new Date(), copyAt), ...catalogItems(probe)];
   const text = publicText(toPublicResult(checkedAt, items), [...VERIFY_ROW_IDS, ...CATALOG_IDS]);
   if (!text) {
