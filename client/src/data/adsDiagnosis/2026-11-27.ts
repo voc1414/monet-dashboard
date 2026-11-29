@@ -95,6 +95,11 @@ export const ADS_DIAGNOSIS_20261127: AdsDiagnosisSnapshot = {
     "福島の差し替えルール（最初の7日を基準に15%下がったら差し替え）は提案で、未承認",
   ],
   missing: [
+<<<<<<< Updated upstream
+=======
+    "春日・本通の新規来店",
+    "本通の空き枠（ホットペッパー未掲載）",
+>>>>>>> Stashed changes
     "動画ごとの数字",
   ],
   stores: [
@@ -135,10 +140,15 @@ export const ADS_DIAGNOSIS_20261127: AdsDiagnosisSnapshot = {
       slotsColor: 0,
       slotsNote: null,
       newVisits: 6,
+<<<<<<< Updated upstream
       // Clarity「モネ集客総合」(pgw6k4q5ch)。2026-11-28 21:34〜21:50 JST、スマホ・過去30日。
       // 閲覧URLは https://monet-gokan.com/lp/horie2nd/ （クエリ付きを含む）。95%地点まで 112人 / 468PV。
       lpReachPct: 23.93,
       lpNote: "Clarity『モネ集客総合』スマホ過去30日・2026-11-28 21:40頃取得（他院は11/27取得）",
+=======
+      lpReachPct: 26.1,
+      lpNote: "参考（数え方が他院と違う）",
+>>>>>>> Stashed changes
     },
     {
       name: "楽々園",
