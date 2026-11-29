@@ -176,6 +176,7 @@ export default function AutoTasks() {
         </section>
         )}
 
+        <span hidden data-testid="verify-metric" data-verify-id="AF2" data-verify-slot="01" data-verify-value={String(lineDrops.length)} />
         {lineDrops.length > 0 && (
           <section className="space-y-2" data-testid="line-drop-warnings" aria-label="LINE登録の急落">
             {lineDrops.map((w) => (
