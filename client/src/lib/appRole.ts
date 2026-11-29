@@ -51,6 +51,7 @@ export function isAdminOnlyLocation(location: string): boolean {
     "/google-map",
     "/auto-tasks",
     "/recruit",
+    "/open-timeline",
     "/admin",
   ];
   return prefixes.some((p) => path === p || path.startsWith(`${p}/`));

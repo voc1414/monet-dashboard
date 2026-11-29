@@ -7,15 +7,13 @@
 import { useMemo, useReducer } from "react";
 import { ChevronRight, UserPlus } from "lucide-react";
 import DashboardLayout from "@/components/DashboardLayout";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { RecruitStoreDialog } from "@/components/RecruitStoreDialog";
 import { STORE_MASTER } from "@/data/storeMaster";
 import snapshotJson from "@/data/recruitSummary.json";
 import { formatJstShort } from "@/lib/taskSummary";
 import {
   attachSlots,
   formatRemaining,
-  formatSeat,
-  formatSlot,
   sumSlots,
   verifySlotKeys,
   type StoreSlots,
@@ -34,7 +32,6 @@ import {
   summarizeRecruit,
   UNDECIDED,
   verifyKeys,
-  type RecruitPerson,
   type RecruitSnapshot,
   type StoreRow,
 } from "@/lib/recruitSummary";
@@ -47,20 +44,6 @@ function Num({ n }: { n: number }) {
 
 function Chevron() {
   return <ChevronRight className="h-3.5 w-3.5 flex-none text-muted-foreground transition-transform group-open:rotate-90" aria-hidden />;
-}
-
-function StageList({ map }: { map: Record<string, number> }) {
-  const entries = Object.entries(map).filter(([, n]) => n > 0);
-  if (entries.length === 0) return <span className="text-muted-foreground">なし</span>;
-  return (
-    <>
-      {entries.map(([k, n]) => (
-        <span key={k} className="mr-3 whitespace-nowrap">
-          {k || "空"} <Num n={n} />
-        </span>
-      ))}
-    </>
-  );
 }
 
 function verifyAttrs(row: StoreRow, slots: StoreSlots, total = false) {
@@ -111,61 +94,6 @@ function MeterButton({
       </span>
       <span className="mt-1 block text-xs text-muted-foreground">{afterLine(slots)}</span>
     </button>
-  );
-}
-
-function ColumnHead() {
-  return <div className="grid grid-cols-2 gap-3 text-xs font-medium text-muted-foreground"><span>社員</span><span>パート</span></div>;
-}
-
-function PairRow({ label, staff, part, remain }: { label: string; staff: number | null; part: number | null; remain?: boolean }) {
-  const fmt = remain ? formatRemaining : formatSlot;
-  return (
-    <div className="grid grid-cols-[4.5rem_1fr_1fr] items-baseline gap-3 text-sm">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="tabular-nums">{fmt(staff)}</span>
-      <span className="tabular-nums">{fmt(part)}</span>
-    </div>
-  );
-}
-
-function StoreModalBody({ row, people, slots }: { row: StoreRow; people?: RecruitPerson[]; slots: StoreSlots }) {
-  const src = (s: StoreSlots["idealSource"]["社員"]) => (s === "manual" ? "手入力" : s === "auto" ? "自動" : "未設定");
-  return (
-    <div className="space-y-4 text-sm">
-      <div className="space-y-2">
-        <ColumnHead />
-        <PairRow label="理想" staff={slots.ideal.社員} part={slots.ideal.パート} />
-        <PairRow label="在籍" staff={row.active.社員} part={row.active.パート} />
-        <PairRow label="採用予定" staff={row.planned.社員} part={row.planned.パート} />
-        <PairRow label="あと" staff={slots.remaining.社員} part={slots.remaining.パート} remain />
-      </div>
-      <p className="text-sm">選考中 <span className="tabular-nums font-medium">{row.selecting}</span>人</p>
-      <details className="group rounded-xl border border-border/60 px-3">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 py-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
-          <Chevron />
-          在籍の人・内訳・数え方
-        </summary>
-        <div className="space-y-2 pb-3 text-xs leading-relaxed">
-          <p>席数 {formatSeat(slots.seats)}。理想は社員 {src(slots.idealSource.社員)}・パート {src(slots.idealSource.パート)}。</p>
-          <p>
-            在籍の内訳: 正社員 <Num n={row.active.正社員} />・時短 <Num n={row.active.時短} />・日短 <Num n={row.active.日短} />
-            {row.active.未設定 > 0 ? `・雇用形態 未設定 ${row.active.未設定}` : ""}
-          </p>
-          {row.planned.未設定 > 0 && <p>採用予定の雇用形態 未設定 {row.planned.未設定}人（あとには入れていない）</p>}
-          {people && people.length > 0 && (
-            <p data-testid="recruit-people">
-              在籍の人: {people.map((p) => `${p.name}（${p.employment || "雇用形態 未設定"}）`).join("、")}
-            </p>
-          )}
-          <p>採用予定の内訳: <StageList map={row.plannedByStage} /></p>
-          <p>選考中の内訳: <StageList map={row.selectingByStage} /></p>
-          <p>内定未契約 <Num n={row.naitei} /></p>
-          <p>終了など: <StageList map={row.other} /></p>
-          <p>あと＝理想−在籍−採用予定。マイナスは 0。理想が空の店には%を付けない。</p>
-        </div>
-      </details>
-    </div>
   );
 }
 
@@ -316,26 +244,15 @@ export default function Recruit() {
           </div>
         </details>
 
-        <Dialog
+        <RecruitStoreDialog
           open={modal.open}
-          onOpenChange={(open) => {
-            if (!open) dispatch({ type: "close" });
-          }}
-        >
-          <DialogContent
-            className="max-h-[85vh] overflow-y-auto"
-            onEscapeKeyDown={() => dispatch({ type: "escape" })}
-            onPointerDownOutside={() => dispatch({ type: "backdrop" })}
-          >
-            {selected && selectedSlots && (
-              <>
-                <DialogTitle className="pr-8 whitespace-normal break-words">{selected.store}</DialogTitle>
-                <DialogDescription className="sr-only">{afterLine(selectedSlots)}</DialogDescription>
-                <StoreModalBody row={selected} people={people.get(selected.store)} slots={selectedSlots} />
-              </>
-            )}
-          </DialogContent>
-        </Dialog>
+          row={selected}
+          slots={selectedSlots}
+          people={selected ? people.get(selected.store) : undefined}
+          onClose={() => dispatch({ type: "close" })}
+          onEscape={() => dispatch({ type: "escape" })}
+          onBackdrop={() => dispatch({ type: "backdrop" })}
+        />
       </div>
     </DashboardLayout>
   );

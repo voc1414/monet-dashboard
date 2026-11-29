@@ -11,6 +11,7 @@ import {
   AlertTriangle,
   BarChart3,
   CalendarCheck,
+  CalendarDays,
   ClipboardList,
   ClipboardCheck,
   Home,
@@ -125,6 +126,15 @@ export const MAIN_TABS: NavItem[] = [
     // 店舗ごとの在籍・採用予定・選考中の人数。人事情報なので管理者だけ（2026-11-29 林さん「採用状況を可視化したい」）
     adminOnly: true,
     isActive: (l) => l.startsWith("/recruit"),
+  },
+  {
+    href: "/open-timeline",
+    label: "開店タイムライン",
+    shortLabel: "開店",
+    icon: CalendarDays,
+    // 開店日と採用の残り。人事と出店の予定なので管理者だけ（2026-11-29）
+    adminOnly: true,
+    isActive: (l) => l.startsWith("/open-timeline"),
   },
 ];
 
