@@ -1,0 +1,777 @@
+{
+ "syncedAt": "2026-11-29T09:56:32.000Z",
+ "rowCount": 113,
+ "options": {
+  "stage": [
+   "事前ヒアリング待ち",
+   "事前ヒアリング済み",
+   "見学待ち",
+   "面接予定",
+   "内定済み未契約",
+   "内定済み契約完了",
+   "入社前",
+   "仮入社",
+   "入社済",
+   "空き待ち",
+   "お断り",
+   "辞退",
+   "退職"
+  ],
+  "employment": [
+   "日短正社員B",
+   "日短正社員A",
+   "正社員",
+   "パート",
+   "日短正社員",
+   "時短正社員",
+   "時短正社員A",
+   "時短正社員B"
+  ],
+  "store": [
+   "堀江院",
+   "堀江院2nd",
+   "楽々園院",
+   "姪浜院",
+   "高槻院",
+   "福島院",
+   "下伊福院",
+   "土橋院",
+   "春日院",
+   "岡本院",
+   "群馬",
+   "岡山新店",
+   "本通り院"
+  ]
+ },
+ "cells": [
+  {
+   "store": "土橋院",
+   "hope": "",
+   "employment": "",
+   "stage": "",
+   "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "お断り",
+   "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "堀江院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "お断り",
+   "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "堀江院2nd",
+   "hope": "",
+   "employment": "パート",
+   "stage": "お断り",
+   "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "堀江院2nd",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "お断り",
+   "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "",
+   "hope": "",
+   "employment": "",
+   "stage": "事前ヒアリング待ち",
+   "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "",
+   "hope": "その他",
+   "employment": "",
+   "stage": "事前ヒアリング待ち",
+   "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 11
+  },
+  {
+   "store": "",
+   "hope": "土橋院",
+   "employment": "",
+   "stage": "事前ヒアリング待ち",
+   "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 2
+  },
+  {
+   "store": "",
+   "hope": "堀江院",
+   "employment": "",
+   "stage": "事前ヒアリング待ち",
+   "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 5
+  },
+  {
+   "store": "",
+   "hope": "岡本院",
+   "employment": "",
+   "stage": "事前ヒアリング待ち",
+   "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "",
+   "hope": "春日院",
+   "employment": "",
+   "stage": "事前ヒアリング待ち",
+   "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "",
+   "hope": "楽々園院",
+   "employment": "",
+   "stage": "事前ヒアリング待ち",
+   "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "",
+   "hope": "福島院",
+   "employment": "",
+   "stage": "事前ヒアリング待ち",
+   "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 4
+  },
+  {
+   "store": "",
+   "hope": "",
+   "employment": "",
+   "stage": "事前ヒアリング待ち",
+   "oldStatus": "事前ヒアリング待ち",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "楽々園院",
+   "hope": "",
+   "employment": "",
+   "stage": "事前ヒアリング待ち",
+   "oldStatus": "事前ヒアリング待ち",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "堀江院2nd",
+   "hope": "",
+   "employment": "パート",
+   "stage": "仮入社",
+   "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "堀江院2nd",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "仮入社",
+   "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "岡本院",
+   "hope": "",
+   "employment": "パート",
+   "stage": "仮入社",
+   "oldStatus": "内定済み未契約",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "春日院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "仮入社",
+   "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "本通り院",
+   "hope": "",
+   "employment": "日短正社員",
+   "stage": "仮入社",
+   "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "群馬",
+   "hope": "",
+   "employment": "時短正社員",
+   "stage": "仮入社",
+   "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "下伊福院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社前",
+   "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 2
+  },
+  {
+   "store": "堀江院",
+   "hope": "",
+   "employment": "パート",
+   "stage": "入社前",
+   "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "堀江院2nd",
+   "hope": "",
+   "employment": "日短正社員",
+   "stage": "入社前",
+   "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 2
+  },
+  {
+   "store": "堀江院2nd",
+   "hope": "",
+   "employment": "時短正社員B",
+   "stage": "入社前",
+   "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "姪浜院",
+   "hope": "",
+   "employment": "パート",
+   "stage": "入社前",
+   "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "岡山新店",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社前",
+   "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "岡本院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社前",
+   "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 2
+  },
+  {
+   "store": "春日院",
+   "hope": "",
+   "employment": "時短正社員",
+   "stage": "入社前",
+   "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "楽々園院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社前",
+   "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "下伊福院",
+   "hope": "",
+   "employment": "",
+   "stage": "入社済",
+   "oldStatus": "内定済み契約完了",
+   "dashboardTarget": true,
+   "count": 1
+  },
+  {
+   "store": "下伊福院",
+   "hope": "",
+   "employment": "時短正社員A",
+   "stage": "入社済",
+   "oldStatus": "内定済み未契約",
+   "dashboardTarget": true,
+   "count": 1
+  },
+  {
+   "store": "下伊福院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済",
+   "oldStatus": "内定済み未契約",
+   "dashboardTarget": true,
+   "count": 1
+  },
+  {
+   "store": "土橋院",
+   "hope": "",
+   "employment": "日短正社員",
+   "stage": "入社済",
+   "oldStatus": "内定済み未契約",
+   "dashboardTarget": true,
+   "count": 1
+  },
+  {
+   "store": "土橋院",
+   "hope": "",
+   "employment": "時短正社員",
+   "stage": "入社済",
+   "oldStatus": "内定済み未契約",
+   "dashboardTarget": true,
+   "count": 2
+  },
+  {
+   "store": "土橋院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済",
+   "oldStatus": "内定済み未契約",
+   "dashboardTarget": true,
+   "count": 1
+  },
+  {
+   "store": "堀江院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済",
+   "oldStatus": "",
+   "dashboardTarget": true,
+   "count": 1
+  },
+  {
+   "store": "堀江院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済",
+   "oldStatus": "内定済み契約完了",
+   "dashboardTarget": true,
+   "count": 2
+  },
+  {
+   "store": "堀江院2nd",
+   "hope": "",
+   "employment": "パート",
+   "stage": "入社済",
+   "oldStatus": "",
+   "dashboardTarget": true,
+   "count": 1
+  },
+  {
+   "store": "堀江院2nd",
+   "hope": "",
+   "employment": "パート",
+   "stage": "入社済",
+   "oldStatus": "内定済み契約完了",
+   "dashboardTarget": true,
+   "count": 1
+  },
+  {
+   "store": "堀江院2nd",
+   "hope": "",
+   "employment": "日短正社員",
+   "stage": "入社済",
+   "oldStatus": "",
+   "dashboardTarget": true,
+   "count": 1
+  },
+  {
+   "store": "姪浜院",
+   "hope": "",
+   "employment": "パート",
+   "stage": "入社済",
+   "oldStatus": "",
+   "dashboardTarget": true,
+   "count": 1
+  },
+  {
+   "store": "姪浜院",
+   "hope": "",
+   "employment": "パート",
+   "stage": "入社済",
+   "oldStatus": "内定済み未契約",
+   "dashboardTarget": true,
+   "count": 1
+  },
+  {
+   "store": "姪浜院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済",
+   "oldStatus": "",
+   "dashboardTarget": true,
+   "count": 3
+  },
+  {
+   "store": "岡本院",
+   "hope": "",
+   "employment": "パート",
+   "stage": "入社済",
+   "oldStatus": "内定済み契約完了",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "岡本院",
+   "hope": "",
+   "employment": "日短正社員A",
+   "stage": "入社済",
+   "oldStatus": "内定済み未契約",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "岡本院",
+   "hope": "",
+   "employment": "時短正社員B",
+   "stage": "入社済",
+   "oldStatus": "内定済み未契約",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "岡本院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済",
+   "oldStatus": "内定済み未契約",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "春日院",
+   "hope": "",
+   "employment": "パート",
+   "stage": "入社済",
+   "oldStatus": "内定済み未契約",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "春日院",
+   "hope": "",
+   "employment": "時短正社員",
+   "stage": "入社済",
+   "oldStatus": "内定済み未契約",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "春日院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済",
+   "oldStatus": "内定済み未契約",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "本通り院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済",
+   "oldStatus": "内定済み契約完了",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "楽々園院",
+   "hope": "",
+   "employment": "パート",
+   "stage": "入社済",
+   "oldStatus": "",
+   "dashboardTarget": true,
+   "count": 3
+  },
+  {
+   "store": "楽々園院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済",
+   "oldStatus": "",
+   "dashboardTarget": true,
+   "count": 2
+  },
+  {
+   "store": "福島院",
+   "hope": "",
+   "employment": "パート",
+   "stage": "入社済",
+   "oldStatus": "内定済み契約完了",
+   "dashboardTarget": true,
+   "count": 2
+  },
+  {
+   "store": "福島院",
+   "hope": "",
+   "employment": "日短正社員",
+   "stage": "入社済",
+   "oldStatus": "内定済み契約完了",
+   "dashboardTarget": true,
+   "count": 1
+  },
+  {
+   "store": "福島院",
+   "hope": "",
+   "employment": "日短正社員B",
+   "stage": "入社済",
+   "oldStatus": "内定済み契約完了",
+   "dashboardTarget": true,
+   "count": 1
+  },
+  {
+   "store": "福島院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済",
+   "oldStatus": "内定済み契約完了",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "福島院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済",
+   "oldStatus": "内定済み契約完了",
+   "dashboardTarget": true,
+   "count": 1
+  },
+  {
+   "store": "高槻院",
+   "hope": "",
+   "employment": "パート",
+   "stage": "入社済",
+   "oldStatus": "",
+   "dashboardTarget": true,
+   "count": 1
+  },
+  {
+   "store": "高槻院",
+   "hope": "",
+   "employment": "時短正社員",
+   "stage": "入社済",
+   "oldStatus": "内定済み契約完了",
+   "dashboardTarget": true,
+   "count": 1
+  },
+  {
+   "store": "高槻院",
+   "hope": "",
+   "employment": "時短正社員A",
+   "stage": "入社済",
+   "oldStatus": "内定済み契約完了",
+   "dashboardTarget": true,
+   "count": 1
+  },
+  {
+   "store": "高槻院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "入社済",
+   "oldStatus": "内定済み契約完了",
+   "dashboardTarget": true,
+   "count": 2
+  },
+  {
+   "store": "土橋院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "空き待ち",
+   "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "辞退",
+   "oldStatus": "辞退",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "下伊福院",
+   "hope": "",
+   "employment": "パート",
+   "stage": "辞退",
+   "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "下伊福院",
+   "hope": "",
+   "employment": "時短正社員",
+   "stage": "辞退",
+   "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 2
+  },
+  {
+   "store": "下伊福院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "辞退",
+   "oldStatus": "辞退",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "土橋院",
+   "hope": "",
+   "employment": "パート",
+   "stage": "辞退",
+   "oldStatus": "辞退",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "土橋院",
+   "hope": "",
+   "employment": "時短正社員",
+   "stage": "辞退",
+   "oldStatus": "内定済み未契約",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "堀江院2nd",
+   "hope": "",
+   "employment": "時短正社員",
+   "stage": "辞退",
+   "oldStatus": "内定済み未契約",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "岡本院",
+   "hope": "",
+   "employment": "日短正社員A",
+   "stage": "辞退",
+   "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "岡本院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "辞退",
+   "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "春日院",
+   "hope": "",
+   "employment": "時短正社員A",
+   "stage": "辞退",
+   "oldStatus": "辞退",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "福島院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "辞退",
+   "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "堀江院",
+   "hope": "",
+   "employment": "パート",
+   "stage": "退職",
+   "oldStatus": "",
+   "dashboardTarget": true,
+   "count": 1
+  },
+  {
+   "store": "堀江院2nd",
+   "hope": "",
+   "employment": "パート",
+   "stage": "退職",
+   "oldStatus": "内定済み契約完了",
+   "dashboardTarget": true,
+   "count": 1
+  },
+  {
+   "store": "堀江院2nd",
+   "hope": "",
+   "employment": "パート",
+   "stage": "退職",
+   "oldStatus": "内定済み未契約",
+   "dashboardTarget": true,
+   "count": 1
+  },
+  {
+   "store": "堀江院2nd",
+   "hope": "",
+   "employment": "パート",
+   "stage": "退職",
+   "oldStatus": "辞退",
+   "dashboardTarget": true,
+   "count": 1
+  },
+  {
+   "store": "堀江院2nd",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "退職",
+   "oldStatus": "",
+   "dashboardTarget": true,
+   "count": 2
+  },
+  {
+   "store": "福島院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "退職",
+   "oldStatus": "辞退",
+   "dashboardTarget": true,
+   "count": 1
+  }
+ ]
+}

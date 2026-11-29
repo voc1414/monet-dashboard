@@ -7,6 +7,7 @@
 
 import { summarize, type GbpEntry } from "@/lib/gbpSummary";
 import { summarizeTasks, type TaskLogEntry, type TaskStatus } from "@/lib/taskSummary";
+import { evaluateRecruit, type RecruitScreen, type RecruitSource } from "./recruit";
 import { GBP_SLOTS, LOG_TASKS, SNAPSHOT_LAG_MS, SYNC_GBP_SNAPSHOT, SYNC_TASK_SNAPSHOT, TASK_SLOTS, VERIFY_ROW_IDS, groupOf } from "./items";
 
 export type StoreRow = { name: string; area: string; openedOn: string | null };
@@ -23,6 +24,7 @@ export type SourceData = {
   stores: StoreRow[] | null;
   tasks: TaskRow[] | null;
   gbp: GbpRow[] | null;
+  recruit?: RecruitSource | null;
 };
 
 export type ScreenData = {
@@ -30,6 +32,7 @@ export type ScreenData = {
   syncedAt: string | null;
   gbp: Record<string, GbpFields> | null;
   tasks: Record<string, TaskFields> | null;
+  recruit?: RecruitScreen | null;
 };
 
 /** 日本時間の暦で、いまの先月 "YYYY-MM"。 */
@@ -212,6 +215,7 @@ export function evaluate(source: SourceData, screen: ScreenData, now: Date): Ite
 
   items.push(snapshotItem(SYNC_TASK_SNAPSHOT, source.tasks, synced));
   items.push(snapshotItem(SYNC_GBP_SNAPSHOT, source.gbp, synced));
+  items.push(...evaluateRecruit(source.recruit ?? null, screen.recruit ?? null));
 
   if (items.length !== VERIFY_ROW_IDS.length) {
     const have = new Set(items.map((item) => item.id));

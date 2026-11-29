@@ -11,6 +11,7 @@ import { publicText, toPublicResult } from "../scripts/verify/compare";
 import { evaluate, expectedGbpFields, expectedTaskFields, groupCoverage, lastMonthYm, minuteKey, openedStores, type ScreenData, type SourceData } from "../scripts/verify/evaluate";
 import { failureKey, issueBody, keyFromBody } from "../scripts/verify/issue";
 import { VERIFY_GROUPS, VERIFY_ROW_IDS } from "../scripts/verify/items";
+import { expectedRecruit } from "../scripts/verify/recruit";
 
 const NOW = new Date("2026-11-29T00:00:00.000Z");
 
@@ -71,6 +72,13 @@ describe("照合ジョブ", () => {
       ],
       tasks: [{ at: "2026-11-28T07:39:00+09:00", task: "サロンボード取得", result: "要確認", count: 14, reason: "REASON_TOKEN" }],
       gbp: [],
+      recruit: {
+        rows: [
+          { store: "STORE_A", hope: "", employment: "正社員", stage: "入社済", oldStatus: "", dashboardTarget: true },
+          { store: "", hope: "STORE_A", employment: "", stage: "事前ヒアリング待ち", oldStatus: "", dashboardTarget: false },
+        ],
+        stageOptions: ["入社済", "事前ヒアリング待ち"],
+      },
     };
   }
 
@@ -92,6 +100,10 @@ describe("照合ジョブ", () => {
       syncedAt,
       gbp: expectedGbpFields(src.gbp!, synced),
       tasks: expectedTaskFields(src.tasks!, synced),
+      recruit: (() => {
+        const e = expectedRecruit(src.recruit!);
+        return { ...e, counted: e.rows };
+      })(),
     };
     screen.tasks!["02"] = { ...screen.tasks!["02"], count: "987654", reason: "REASON_TOKEN" };
     const items = evaluate(src, screen, NOW);

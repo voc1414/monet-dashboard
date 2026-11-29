@@ -19,6 +19,10 @@
 # 店舗マスタ（Notion「DB_monet店舗一覧」→ storeMaster.ts）も同じ回で写す。トークンが店舗一覧に
 # 接続されていないと 404 になるので、その場合は店舗マスタだけ飛ばして他は続ける。
 # 2026-11-26 林さん「この案で作って」。鍵は repo シークレット NOTION_TOKEN（hayashin-guard）。
+# 2026-11-29 追加: 採用画面の件数（Notion「全スタッフ一覧」→ client/src/data/recruitSummary.json）も同じ回で写す。
+#   林さん「採用状況を可視化したい」。件数だけで名前は書かない。GAS「monet-dashboard 定時起動」が
+#   30分ごとにこのワークフローを workflow_dispatch で起こすので、別の定時（cron）は足さない。
+#   失敗しても他の写しは止めない（continue-on-error）。止まったら照合（R1〜R7）が不一致になって Issue が立つ。
 name: Sync task log
 
 on:
@@ -30,6 +34,7 @@ on:
       - ".github/workflows/sync-tasks.yml"
       - "scripts/sync-task-log.mjs"
       - ".github/sync-trigger"
+      - "scripts/sync-recruit-summary.mjs"
   workflow_dispatch:
 
 permissions:
@@ -65,13 +70,19 @@ jobs:
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
         run: node scripts/sync-store-master.mjs
+      # 採用画面の件数。名前の列は読まない。失敗しても他の写しは続ける
+      - name: 採用の件数も写し直す
+        continue-on-error: true
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+        run: node scripts/sync-recruit-summary.mjs
       - name: 変わったか
         id: diff
         run: |
-          files="client/src/data/taskLog.ts client/src/data/gbpHistory.ts client/src/data/storeMaster.ts"
+          files="client/src/data/taskLog.ts client/src/data/gbpHistory.ts client/src/data/storeMaster.ts client/src/data/recruitSummary.json"
           changed=false
           # 取り込み時刻の行だけの差は「変わった」に数えない
-          if ! git diff --quiet -I 'TASK_LOG_SYNCED_AT' -- $files; then
+          if ! git diff --quiet -I 'TASK_LOG_SYNCED_AT' -I '"syncedAt"' -- $files; then
             changed=true
             git diff --stat -- $files
           fi
@@ -96,10 +107,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # 写し3ファイルだけ。push 契機の paths
+          # 写し4ファイルだけ。push 契機の paths
           # （.github/workflows/sync-tasks.yml / scripts/sync-task-log.mjs / .github/sync-trigger）
           # は add しない。触ると main への push でこのワークフローが再帰する。
-          git add client/src/data/taskLog.ts client/src/data/gbpHistory.ts client/src/data/storeMaster.ts
+          git add client/src/data/taskLog.ts client/src/data/gbpHistory.ts client/src/data/storeMaster.ts client/src/data/recruitSummary.json
           git commit -m "自動タスク実行記録の写しをNotionに合わせて更新（$(TZ=Asia/Tokyo date '+%F %H:%M')）"
           git pull --rebase origin main
           git push origin HEAD:main

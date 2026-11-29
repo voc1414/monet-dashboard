@@ -1,0 +1,133 @@
+import { describe, expect, it } from "vitest";
+import current from "../client/src/data/recruitSummary.json";
+import fixture from "./fixtures/recruitSummary-20261129.json";
+import { STORE_MASTER } from "../client/src/data/storeMaster";
+import {
+  empKind,
+  groupOfStage,
+  isKnownEmployment,
+  storeOf,
+  summarizeRecruit,
+  verifyKeys,
+  type RecruitSnapshot,
+} from "../client/src/lib/recruitSummary";
+import { evaluateRecruit, expectedRecruit, type RecruitRow, type RecruitScreen } from "../scripts/verify/recruit";
+
+const ORDER = STORE_MASTER.map((s) => s.name);
+
+function check(snap: RecruitSnapshot) {
+  const s = summarizeRecruit(snap, ORDER);
+  // どの行も1回だけ数える: 区分の合計＝店舗の行の合計＝Notionの行数
+  expect(s.counted).toBe(snap.rowCount);
+  expect(s.stores.reduce((a, r) => a + r.rowTotal, 0)).toBe(snap.rowCount);
+  expect(s.byStage.reduce((a, x) => a + x.count, 0)).toBe(snap.rowCount);
+  expect(s.byEmployment.reduce((a, x) => a + x.count, 0)).toBe(snap.rowCount);
+  for (const r of [...s.stores, s.total]) {
+    for (const e of [r.active, r.planned]) {
+      expect(e.社員 + e.パート + e.未設定).toBe(e.total);
+      expect(e.正社員 + e.時短 + e.日短).toBe(e.社員);
+    }
+    const other = Object.values(r.other).reduce((a, b) => a + b, 0);
+    expect(r.active.total + r.planned.total + r.selecting + other).toBe(r.rowTotal);
+  }
+  return s;
+}
+
+describe("採用の集計", () => {
+  it("2026-11-29 の写し: 113行がどこか1つに1回ずつ入り、区分の数が Notion と同じ", () => {
+    const s = check(fixture as RecruitSnapshot);
+    expect(s.rowCount).toBe(113);
+    expect(s.byGroup).toEqual({ active: 42, planned: 18, selecting: 29, ended: 23, blank: 1, unknown: 0 });
+    const stage = Object.fromEntries(s.byStage.map((x) => [x.stage, x.count]));
+    expect(stage).toMatchObject({ 入社済: 42, 入社前: 12, 仮入社: 6, 事前ヒアリング待ち: 28, 空き待ち: 1, 辞退: 12, お断り: 4, 退職: 7, "": 1 });
+    // 0件の選択肢も並ぶ
+    expect(stage).toMatchObject({ 見学待ち: 0, 面接予定: 0, 内定済み未契約: 0, 内定済み契約完了: 0, 事前ヒアリング済み: 0 });
+    expect(s.total.activeNotOnDashboard).toBe(9);
+    expect(s.dashboardTarget).toEqual({ total: 40, active: 33, retired: 7, other: 0 });
+    expect(s.total.naitei).toBe(14);
+    expect(s.naiteiByGroup).toMatchObject({ active: 13, planned: 1, selecting: 0, ended: 3 });
+  });
+
+  it("群馬と岡山新店は別の行、本通り院は本通院にそろえ、店舗が空の人は希望店舗か店舗未定", () => {
+    const s = check(fixture as RecruitSnapshot);
+    const names = s.stores.map((r) => r.store);
+    expect(names).toContain("群馬");
+    expect(names).toContain("岡山新店");
+    expect(names).toContain("本通院");
+    expect(names).not.toContain("本通り院");
+    expect(names[names.length - 1]).toBe("店舗未定");
+    expect(storeOf({ store: "", hope: "福島院" })).toBe("福島院");
+    expect(storeOf({ store: "", hope: "その他" })).toBe("店舗未定");
+    expect(storeOf({ store: "", hope: "" })).toBe("店舗未定");
+    expect(storeOf({ store: "本通り院", hope: "堀江院" })).toBe("本通院");
+  });
+
+  it("いまの写しも合計が合い、スキーマの選択肢はすべて区分に入る", () => {
+    const snap = current as RecruitSnapshot;
+    check(snap);
+    for (const o of snap.options.stage) expect(groupOfStage(o), o).not.toBe("unknown");
+    for (const o of snap.options.employment) expect(isKnownEmployment(o), o).toBe(true);
+  });
+
+  it("雇用形態の区分: A/B は同じ、空は未設定", () => {
+    expect(empKind("時短正社員A")).toBe("時短");
+    expect(empKind("日短正社員B")).toBe("日短");
+    expect(empKind("正社員")).toBe("正社員");
+    expect(empKind("パート")).toBe("パート");
+    expect(empKind("")).toBe("未設定");
+  });
+});
+
+describe("採用画面の照合（別に数え直す）", () => {
+  function rowsOf(snap: RecruitSnapshot): RecruitRow[] {
+    return snap.cells.flatMap((c) =>
+      Array.from({ length: c.count }, () => ({
+        store: c.store,
+        hope: c.hope,
+        employment: c.employment,
+        stage: c.stage,
+        oldStatus: c.oldStatus,
+        dashboardTarget: c.dashboardTarget,
+      })),
+    );
+  }
+
+  function screenOf(snap: RecruitSnapshot): RecruitScreen {
+    const s = summarizeRecruit(snap, ORDER);
+    const stores: RecruitScreen["stores"] = {};
+    for (const r of [...s.stores, s.total]) stores[r.store] = verifyKeys(r);
+    return {
+      rows: String(s.rowCount),
+      counted: String(s.counted),
+      ended: [s.byGroup.ended, s.byGroup.blank, s.byGroup.unknown].join("/"),
+      stages: s.byStage.map((x) => `${x.stage || "空"}:${x.count}`).join(","),
+      gap: String(s.total.activeNotOnDashboard),
+      stores,
+    };
+  }
+
+  it("画面の数字と、Notion の行から別に数えた数字が全部一致する", () => {
+    const snap = fixture as RecruitSnapshot;
+    const src = { rows: rowsOf(snap), stageOptions: snap.options.stage };
+    expect(expectedRecruit(src).rows).toBe("113");
+    expect(evaluateRecruit(src, screenOf(snap)).every((i) => i.status === "match")).toBe(true);
+  });
+
+  it("Notion が1行変わると該当の項目だけ不一致になる", () => {
+    const snap = fixture as RecruitSnapshot;
+    const rows = rowsOf(snap);
+    const i = rows.findIndex((r) => r.stage === "入社前");
+    rows[i] = { ...rows[i], stage: "入社済", dashboardTarget: true };
+    const res = Object.fromEntries(evaluateRecruit({ rows, stageOptions: snap.options.stage }, screenOf(snap)).map((x) => [x.id, x.status]));
+    expect(res.R1).toBe("mismatch");
+    expect(res.R2).toBe("mismatch");
+    expect(res.R3).toBe("match");
+    expect(res.R5).toBe("mismatch");
+    expect(res.R6).toBe("match");
+    expect(res.R7).toBe("match");
+  });
+
+  it("読めなければ7項目ともデータなし", () => {
+    expect(evaluateRecruit(null, null).map((x) => x.status)).toEqual(Array(7).fill("nodata"));
+  });
+});

@@ -22,6 +22,7 @@ import Ads from "./pages/Ads";
 import AdsDiagnosis from "./pages/AdsDiagnosis";
 import GoogleMap from "./pages/GoogleMap";
 import AutoTasks from "./pages/AutoTasks";
+import Recruit from "./pages/Recruit";
 import NextReservationBoost from "./pages/NextReservationBoost";
 import NextReservationBoostPerson from "./pages/NextReservationBoostPerson";
 import EmploymentRanking from "./pages/EmploymentRanking";
@@ -60,6 +61,7 @@ const AdsGate = IS_ADMIN_BUILD ? gate(Ads) : () => null;
 const DiagnosisGate = IS_ADMIN_BUILD ? gate(AdsDiagnosis) : () => null;
 const GoogleMapGate = IS_ADMIN_BUILD ? gate(GoogleMap) : () => null;
 const AutoTasksGate = IS_ADMIN_BUILD ? gate(AutoTasks) : () => null;
+const RecruitGate = IS_ADMIN_BUILD ? gate(Recruit) : () => null;
 const AdminLoginGate = IS_ADMIN_BUILD ? gate(AdminLogin) : () => null;
 const AdminAlertsGate = IS_ADMIN_BUILD ? gate(AdminAlerts) : () => null;
 const AdminStoresGate = IS_ADMIN_BUILD ? gate(AdminStores) : () => null;
@@ -112,6 +114,7 @@ function Router() {
         {IS_ADMIN_BUILD && <Route path="/diagnosis" component={DiagnosisGate} />}
         {IS_ADMIN_BUILD && <Route path="/google-map" component={GoogleMapGate} />}
         {IS_ADMIN_BUILD && <Route path="/auto-tasks" component={AutoTasksGate} />}
+        {IS_ADMIN_BUILD && <Route path="/recruit" component={RecruitGate} />}
         {IS_ADMIN_BUILD && <Route path="/admin/login" component={AdminLoginGate} />}
         {IS_ADMIN_BUILD && <Route path="/admin" component={AdminAlertsGate} />}
         {IS_ADMIN_BUILD && <Route path="/admin/stores" component={AdminStoresGate} />}

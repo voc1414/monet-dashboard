@@ -8,6 +8,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { VerifySafeError } from "./compare";
 import type { GbpFields, ScreenData, TaskFields } from "./evaluate";
+import type { RecruitScreen } from "./recruit";
 import { TASK_NAME_TO_SLOT } from "./items";
 
 const require = createRequire(resolve(dirname(fileURLToPath(import.meta.url)), "package.json"));
@@ -58,7 +59,7 @@ export async function readScreen(base = process.env.VERIFY_BASE_URL || DEFAULT_B
   const page = await context.newPage();
   page.on("console", () => undefined);
   page.on("pageerror", () => undefined);
-  const screen: ScreenData = { storeCount: null, syncedAt: null, gbp: null, tasks: null };
+  const screen: ScreenData = { storeCount: null, syncedAt: null, gbp: null, tasks: null, recruit: null };
   try {
     try {
       await page.goto(joinUrl(base, "/"), { waitUntil: "domcontentloaded", timeout: 60000 });
@@ -122,9 +123,49 @@ export async function readScreen(base = process.env.VERIFY_BASE_URL || DEFAULT_B
       console.log("screen-read-failed gbp");
       screen.gbp = null;
     }
+    try {
+      screen.recruit = await readRecruitScreen(page, base);
+    } catch {
+      console.log("screen-read-failed recruit");
+      screen.recruit = null;
+    }
   } finally {
     await context.close().catch(() => undefined);
     await browser.close().catch(() => undefined);
   }
   return screen;
+}
+
+/** 採用画面。属性の数字だけを読む（店舗名は照合のキーとしてだけ使い、結果には出さない） */
+async function readRecruitScreen(page: Page, base: string): Promise<RecruitScreen | null> {
+  await page.goto(joinUrl(base, "/recruit"), { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.locator('[data-testid="verify-recruit-root"]').waitFor({ timeout: 30000 });
+  const root = await page.locator('[data-testid="verify-recruit-root"]').evaluateAll((els) => {
+    const el = els[0];
+    if (!el) return null;
+    // 関数を中で定義しない（tsx の変換で付く補助関数がブラウザ側に無く失敗する）
+    return {
+      rows: el.getAttribute("data-verify-rows") || "",
+      counted: el.getAttribute("data-verify-counted") || "",
+      ended: el.getAttribute("data-verify-ended") || "",
+      stages: el.getAttribute("data-verify-stages") || "",
+      gap: el.getAttribute("data-verify-gap") || "",
+    };
+  });
+  if (!root || !root.rows) return null;
+  const stores = await page.locator('[data-testid="verify-recruit-row"], [data-testid="verify-recruit-total"]').evaluateAll((els) => {
+    const out: Record<string, { active: string; planned: string; selecting: string; naitei: string }> = {};
+    for (const el of els) {
+      const store = el.getAttribute("data-verify-store") || "";
+      if (!store) continue;
+      out[store] = {
+        active: el.getAttribute("data-verify-active") || "",
+        planned: el.getAttribute("data-verify-planned") || "",
+        selecting: el.getAttribute("data-verify-selecting") || "",
+        naitei: el.getAttribute("data-verify-naitei") || "",
+      };
+    }
+    return out;
+  });
+  return { ...root, stores };
 }
