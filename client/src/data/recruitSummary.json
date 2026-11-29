@@ -1,5 +1,5 @@
 {
- "syncedAt": "2026-11-29T11:30:43.874Z",
+ "syncedAt": "2026-11-29T11:34:10.903Z",
  "rowCount": 113,
  "options": {
   "stage": [
@@ -95,15 +95,6 @@
    "hope": "",
    "employment": "",
    "stage": "事前ヒアリング待ち",
-   "oldStatus": "",
-   "dashboardTarget": false,
-   "count": 1
-  },
-  {
-   "store": "",
-   "hope": "",
-   "employment": "",
-   "stage": "事前ヒアリング待ち",
    "oldStatus": "事前ヒアリング待ち",
    "dashboardTarget": false,
    "count": 1
@@ -115,7 +106,7 @@
    "stage": "事前ヒアリング待ち",
    "oldStatus": "",
    "dashboardTarget": false,
-   "count": 11
+   "count": 3
   },
   {
    "store": "",
@@ -125,15 +116,6 @@
    "oldStatus": "",
    "dashboardTarget": false,
    "count": 2
-  },
-  {
-   "store": "",
-   "hope": "堀江院",
-   "employment": "",
-   "stage": "事前ヒアリング待ち",
-   "oldStatus": "",
-   "dashboardTarget": false,
-   "count": 5
   },
   {
    "store": "",
@@ -155,21 +137,12 @@
   },
   {
    "store": "",
-   "hope": "楽々園院",
-   "employment": "",
-   "stage": "事前ヒアリング待ち",
-   "oldStatus": "",
-   "dashboardTarget": false,
-   "count": 1
-  },
-  {
-   "store": "",
    "hope": "福島院",
    "employment": "",
    "stage": "事前ヒアリング待ち",
    "oldStatus": "",
    "dashboardTarget": false,
-   "count": 4
+   "count": 2
   },
   {
    "store": "楽々園院",
@@ -602,6 +575,51 @@
    "oldStatus": "事前ヒアリング済み",
    "dashboardTarget": false,
    "count": 1
+  },
+  {
+   "store": "",
+   "hope": "",
+   "employment": "",
+   "stage": "自然辞退",
+   "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "",
+   "hope": "その他",
+   "employment": "",
+   "stage": "自然辞退",
+   "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 8
+  },
+  {
+   "store": "",
+   "hope": "堀江院",
+   "employment": "",
+   "stage": "自然辞退",
+   "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 5
+  },
+  {
+   "store": "",
+   "hope": "楽々園院",
+   "employment": "",
+   "stage": "自然辞退",
+   "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "",
+   "hope": "福島院",
+   "employment": "",
+   "stage": "自然辞退",
+   "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 2
   },
   {
    "store": "",
