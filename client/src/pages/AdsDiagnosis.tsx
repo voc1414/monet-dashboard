@@ -94,11 +94,13 @@ function StoreRow({
   visitRows,
   visitLoading,
   early,
+  slot,
 }: {
   store: DiagnosisStore;
   visitRows: VisitRow[];
   visitLoading: boolean;
   early: boolean;
+  slot: string;
 }) {
   const [open, setOpen] = useState(false);
   const d = CURRENT_ADS_DIAGNOSIS;
@@ -123,7 +125,22 @@ function StoreRow({
   const line = formatCount(store.lineReg);
   const unit = diagnosisLineUnit(store.spendYen, store.lineReg, store.costPerRegYen);
   return (
-    <li className={`rounded-2xl border bg-white shadow-sm ${early ? "border-border/40" : GRADE_ROW[store.grade]} ${early || store.grade === "C" ? "opacity-60" : ""}`}>
+    <li
+      className={`rounded-2xl border bg-white shadow-sm ${early ? "border-border/40" : GRADE_ROW[store.grade]} ${early || store.grade === "C" ? "opacity-60" : ""}`}
+      data-testid="verify-metric-row"
+      data-verify-slot={slot}
+      data-verify-d1={spend.text}
+      data-verify-d2={line.text}
+      data-verify-d3={unit.text}
+      data-verify-d4={store.regRateNote ? `${store.regRateNote}（30日 ${pctOrNone(store.regRatePct)}）` : pctOrNone(store.regRatePct)}
+      data-verify-d5={numOrNone(store.leads)}
+      data-verify-d6={slotsShown.text}
+      data-verify-d7={visitsShown.text}
+      data-verify-d8={lpMetricLines(store, src("lp")).value}
+      data-verify-d9={formatPendingPercent(store.ctrPct)}
+      data-verify-d10={formatPendingYen(store.cpmYen)}
+      data-verify-d11={early ? BEFORE_OPENING_LABEL : GRADE_LABEL[store.grade]}
+    >
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -207,23 +224,23 @@ export default function AdsDiagnosis() {
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
             <div>
               <dt className="text-[11px] text-muted-foreground">広告費</dt>
-              <dd className="text-base font-bold tabular-nums">{yen(d.totals.spendYen)}</dd>
+              <dd className="text-base font-bold tabular-nums" data-testid="verify-metric" data-verify-id="D12" data-verify-slot="01" data-verify-value={yen(d.totals.spendYen)}>{yen(d.totals.spendYen)}</dd>
             </div>
             <div>
               <dt className="text-[11px] text-muted-foreground">リード</dt>
-              <dd className="text-base font-bold tabular-nums">{d.totals.leads.toLocaleString("ja-JP")}</dd>
+              <dd className="text-base font-bold tabular-nums" data-testid="verify-metric" data-verify-id="D12" data-verify-slot="02" data-verify-value={d.totals.leads.toLocaleString("ja-JP")}>{d.totals.leads.toLocaleString("ja-JP")}</dd>
             </div>
             <div>
               <dt className="text-[11px] text-muted-foreground">LINE登録</dt>
-              <dd className="text-base font-bold tabular-nums">{d.totals.lineReg.toLocaleString("ja-JP")}</dd>
+              <dd className="text-base font-bold tabular-nums" data-testid="verify-metric" data-verify-id="D12" data-verify-slot="03" data-verify-value={d.totals.lineReg.toLocaleString("ja-JP")}>{d.totals.lineReg.toLocaleString("ja-JP")}</dd>
             </div>
             <div>
               <dt className="text-[11px] text-muted-foreground">登録単価</dt>
-              <dd className="text-base font-bold tabular-nums">{yen(d.totals.costPerRegYen)}</dd>
+              <dd className="text-base font-bold tabular-nums" data-testid="verify-metric" data-verify-id="D12" data-verify-slot="04" data-verify-value={yen(d.totals.costPerRegYen)}>{yen(d.totals.costPerRegYen)}</dd>
             </div>
             <div>
               <dt className="text-[11px] text-muted-foreground">登録率</dt>
-              <dd className="text-base font-bold tabular-nums">{d.totals.regRatePct}%</dd>
+              <dd className="text-base font-bold tabular-nums" data-testid="verify-metric" data-verify-id="D12" data-verify-slot="05" data-verify-value={`${d.totals.regRatePct}%`}>{d.totals.regRatePct}%</dd>
             </div>
           </dl>
           <p className="mt-2 text-[11px] text-muted-foreground">
@@ -233,11 +250,11 @@ export default function AdsDiagnosis() {
         </section>
 
         <ul className="space-y-2" data-testid="diagnosis-stores">
-          {operating.map((store) => (
-            <StoreRow key={store.name} store={store} visitRows={visitRows} visitLoading={visitLoading} early={false} />
+          {operating.map((store, index) => (
+            <StoreRow key={store.name} store={store} visitRows={visitRows} visitLoading={visitLoading} early={false} slot={String(index + 1).padStart(2, "0")} />
           ))}
-          {early.map((store) => (
-            <StoreRow key={store.name} store={store} visitRows={visitRows} visitLoading={visitLoading} early />
+          {early.map((store, index) => (
+            <StoreRow key={store.name} store={store} visitRows={visitRows} visitLoading={visitLoading} early slot={String(operating.length + index + 1).padStart(2, "0")} />
           ))}
         </ul>
 
