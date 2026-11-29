@@ -1,5 +1,5 @@
 {
- "syncedAt": "2026-11-29T10:13:49.435Z",
+ "syncedAt": "2026-11-29T10:34:14.027Z",
  "rowCount": 113,
  "options": {
   "stage": [
@@ -328,7 +328,7 @@
    "hope": "",
    "employment": "時短正社員A",
    "stage": "入社済",
-   "oldStatus": "内定済み未契約",
+   "oldStatus": "内定済み契約完了",
    "dashboardTarget": true,
    "count": 1
   },
@@ -337,7 +337,7 @@
    "hope": "",
    "employment": "正社員",
    "stage": "入社済",
-   "oldStatus": "内定済み未契約",
+   "oldStatus": "内定済み契約完了",
    "dashboardTarget": true,
    "count": 1
   },
@@ -346,7 +346,7 @@
    "hope": "",
    "employment": "日短正社員",
    "stage": "入社済",
-   "oldStatus": "内定済み未契約",
+   "oldStatus": "内定済み契約完了",
    "dashboardTarget": true,
    "count": 1
   },
@@ -355,7 +355,7 @@
    "hope": "",
    "employment": "時短正社員",
    "stage": "入社済",
-   "oldStatus": "内定済み未契約",
+   "oldStatus": "内定済み契約完了",
    "dashboardTarget": true,
    "count": 2
   },
@@ -364,7 +364,7 @@
    "hope": "",
    "employment": "正社員",
    "stage": "入社済",
-   "oldStatus": "内定済み未契約",
+   "oldStatus": "内定済み契約完了",
    "dashboardTarget": true,
    "count": 1
   },
@@ -427,7 +427,7 @@
    "hope": "",
    "employment": "パート",
    "stage": "入社済",
-   "oldStatus": "内定済み未契約",
+   "oldStatus": "内定済み契約完了",
    "dashboardTarget": true,
    "count": 1
   },
@@ -446,7 +446,7 @@
    "employment": "パート",
    "stage": "入社済",
    "oldStatus": "内定済み契約完了",
-   "dashboardTarget": false,
+   "dashboardTarget": true,
    "count": 1
   },
   {
@@ -454,8 +454,8 @@
    "hope": "",
    "employment": "日短正社員A",
    "stage": "入社済",
-   "oldStatus": "内定済み未契約",
-   "dashboardTarget": false,
+   "oldStatus": "内定済み契約完了",
+   "dashboardTarget": true,
    "count": 1
   },
   {
@@ -463,8 +463,8 @@
    "hope": "",
    "employment": "時短正社員B",
    "stage": "入社済",
-   "oldStatus": "内定済み未契約",
-   "dashboardTarget": false,
+   "oldStatus": "内定済み契約完了",
+   "dashboardTarget": true,
    "count": 1
   },
   {
@@ -472,8 +472,8 @@
    "hope": "",
    "employment": "正社員",
    "stage": "入社済",
-   "oldStatus": "内定済み未契約",
-   "dashboardTarget": false,
+   "oldStatus": "内定済み契約完了",
+   "dashboardTarget": true,
    "count": 1
   },
   {
@@ -481,8 +481,8 @@
    "hope": "",
    "employment": "パート",
    "stage": "入社済",
-   "oldStatus": "内定済み未契約",
-   "dashboardTarget": false,
+   "oldStatus": "内定済み契約完了",
+   "dashboardTarget": true,
    "count": 1
   },
   {
@@ -490,8 +490,8 @@
    "hope": "",
    "employment": "時短正社員",
    "stage": "入社済",
-   "oldStatus": "内定済み未契約",
-   "dashboardTarget": false,
+   "oldStatus": "内定済み契約完了",
+   "dashboardTarget": true,
    "count": 1
   },
   {
@@ -499,8 +499,8 @@
    "hope": "",
    "employment": "正社員",
    "stage": "入社済",
-   "oldStatus": "内定済み未契約",
-   "dashboardTarget": false,
+   "oldStatus": "内定済み契約完了",
+   "dashboardTarget": true,
    "count": 1
   },
   {
@@ -563,17 +563,8 @@
    "employment": "正社員",
    "stage": "入社済",
    "oldStatus": "内定済み契約完了",
-   "dashboardTarget": false,
-   "count": 1
-  },
-  {
-   "store": "福島院",
-   "hope": "",
-   "employment": "正社員",
-   "stage": "入社済",
-   "oldStatus": "内定済み契約完了",
    "dashboardTarget": true,
-   "count": 1
+   "count": 2
   },
   {
    "store": "高槻院",
