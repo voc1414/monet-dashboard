@@ -1,7 +1,6 @@
 {
- "syncedAt": "2026-11-29T11:34:10.903Z",
+ "syncedAt": "2026-11-29T12:37:25.039Z",
  "rowCount": 113,
- "reviewPending": 0,
  "options": {
   "stage": [
    "事前ヒアリング待ち",
@@ -1071,5 +1070,6 @@
    "employment": "正社員",
    "stage": "入社済"
   }
- ]
+ ],
+ "reviewPending": 0
 }
