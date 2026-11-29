@@ -1,5 +1,5 @@
 {
- "syncedAt": "2026-11-29T10:34:14.027Z",
+ "syncedAt": "2026-11-29T10:56:58.119Z",
  "rowCount": 113,
  "options": {
   "stage": [
@@ -317,15 +317,6 @@
   {
    "store": "下伊福院",
    "hope": "",
-   "employment": "",
-   "stage": "入社済",
-   "oldStatus": "内定済み契約完了",
-   "dashboardTarget": true,
-   "count": 1
-  },
-  {
-   "store": "下伊福院",
-   "hope": "",
    "employment": "時短正社員A",
    "stage": "入社済",
    "oldStatus": "内定済み契約完了",
@@ -339,7 +330,7 @@
    "stage": "入社済",
    "oldStatus": "内定済み契約完了",
    "dashboardTarget": true,
-   "count": 1
+   "count": 2
   },
   {
    "store": "土橋院",
@@ -509,7 +500,7 @@
    "employment": "正社員",
    "stage": "入社済",
    "oldStatus": "内定済み契約完了",
-   "dashboardTarget": false,
+   "dashboardTarget": true,
    "count": 1
   },
   {
