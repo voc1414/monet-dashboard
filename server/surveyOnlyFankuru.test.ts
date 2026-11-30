@@ -58,3 +58,37 @@ describe("スタッフ表示「月末報告書 未提出」欄のファンくる
     expect(found.size).toBe(0);
   });
 });
+
+// 2026-11-30 林さん「退職した人は全期間でも隠して」：未提出欄でも名簿で退職の人は（退職月が空欄でも）出さない
+import { hideRetiredSurveyOnlyRows } from "../client/src/lib/surveyOnlyFankuru";
+import { STAFF_MASTER as MASTER } from "../client/src/data/staffMaster";
+
+describe("「月末報告書 未提出」欄の退職者", () => {
+  it("退職月が空欄の退職者（堀江院2nd Minaho・堀江院 Mika）を外す", () => {
+    const rows = [
+      { name: "Minaho", store: "堀江院2nd", fankuruCount: 1 },
+      { name: "Mika", store: "堀江院", fankuruCount: 0 },
+    ];
+    expect(hideRetiredSurveyOnlyRows(rows)).toEqual([]);
+  });
+  it("退職月がある退職者も外す（期間を問わない）", () => {
+    expect(hideRetiredSurveyOnlyRows([{ name: "Sayuri", store: "堀江院2nd" }, { name: "Hitomi", store: "福島院" }])).toEqual([]);
+  });
+  it("名簿外の退職者（姪浜院 藤田）も外す", () => {
+    expect(hideRetiredSurveyOnlyRows([{ name: "藤田", store: "姪浜院" }])).toEqual([]);
+  });
+  it("在籍者は残す（同じ呼び名の別店舗の在籍者も：福島院 Mika・高槻院 Hiromi）", () => {
+    const rows = [
+      { name: "Mika", store: "福島院" },
+      { name: "Hiromi", store: "高槻院" },
+      { name: "坂手", store: "堀江院2nd" },
+      { name: "Mimi", store: "堀江院2nd" },
+      { name: "ミミ", store: "堀江院2nd" },
+    ];
+    expect(hideRetiredSurveyOnlyRows(rows)).toEqual(rows);
+  });
+  it("名簿の在籍者は全員残る", () => {
+    const active = MASTER.filter((s) => s.status === "active").map((s) => ({ name: s.displayName || s.name, store: s.store }));
+    expect(hideRetiredSurveyOnlyRows(active)).toEqual(active);
+  });
+});
