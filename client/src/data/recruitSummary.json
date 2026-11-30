@@ -1,5 +1,5 @@
 {
- "syncedAt": "2026-11-30T06:04:11.874Z",
+ "syncedAt": "2026-11-30T08:29:46.767Z",
  "rowCount": 113,
  "options": {
   "stage": [
@@ -399,15 +399,6 @@
   {
    "store": "姪浜院",
    "hope": "",
-   "employment": "パート",
-   "stage": "入社済",
-   "oldStatus": "内定済み契約完了",
-   "dashboardTarget": true,
-   "count": 1
-  },
-  {
-   "store": "姪浜院",
-   "hope": "",
    "employment": "正社員",
    "stage": "入社済",
    "oldStatus": "",
@@ -457,7 +448,7 @@
    "stage": "入社済",
    "oldStatus": "内定済み契約完了",
    "dashboardTarget": true,
-   "count": 1
+   "count": 2
   },
   {
    "store": "春日院",
@@ -884,13 +875,6 @@
    "stage": "入社済"
   },
   {
-   "name": "山田さやか",
-   "store": "姪浜院",
-   "hope": "",
-   "employment": "パート",
-   "stage": "入社済"
-  },
-  {
    "name": "山口純奈",
    "store": "姪浜院",
    "hope": "",
@@ -937,6 +921,13 @@
    "store": "岡本院",
    "hope": "",
    "employment": "正社員",
+   "stage": "入社済"
+  },
+  {
+   "name": "山田さやか",
+   "store": "春日院",
+   "hope": "",
+   "employment": "パート",
    "stage": "入社済"
   },
   {
