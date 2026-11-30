@@ -37,6 +37,10 @@ export type StaffMasterEntry = {
 };
 
 export const STAFF_MASTER: StaffMasterEntry[] = [
+  { name: "小笠原理歩", store: "岡本院", displayName: "Riho", kana: "おがさわら りほ", status: "active", retiredMonth: null },
+  { name: "松田さつき", store: "岡本院", displayName: "Satsuki", kana: "まつだ さつき", status: "active", retiredMonth: null },
+  { name: "中村夏菜子", store: "岡本院", displayName: "Kanako", kana: "なかむら かなこ", status: "active", retiredMonth: null },
+  { name: "福長久美子", store: "岡本院", displayName: "みい子", kana: "ふくなが くみこ", status: "active", retiredMonth: null },
   { name: "岡野彩純", store: "下伊福院", displayName: "岡野 彩純", kana: "おかの あすみ", status: "active", retiredMonth: null },
   { name: "坂本あさみ", store: "下伊福院", displayName: "坂本 亜佐美", kana: "さかもと あさみ", status: "active", retiredMonth: null },
   { name: "田窪莉央", store: "下伊福院", displayName: "田窪 莉央", kana: "たくぼ りお", status: "active", retiredMonth: null },
@@ -50,10 +54,14 @@ export const STAFF_MASTER: StaffMasterEntry[] = [
   { name: "田中 莉子", store: "高槻院", displayName: "Mariko", kana: "たなか まりこ", status: "active", retiredMonth: null },
   { name: "藤谷 裕子", store: "高槻院", displayName: "Yuko", kana: "ふじたに ゆうこ", status: "active", retiredMonth: null },
   { name: "北相模ひろみ", store: "高槻院", displayName: "hiromi", kana: "きたさがみ ひろみ", status: "active", retiredMonth: null },
+  { name: "岡沙紀", store: "春日院", displayName: "岡 沙紀", kana: "おか さき", status: "active", retiredMonth: null },
+  { name: "甲斐久仁子", store: "春日院", displayName: "甲斐 久仁子", kana: "かい くにこ", status: "active", retiredMonth: null },
+  { name: "水城ひろ子", store: "春日院", displayName: "水城 ヒロ子", kana: "みずき ひろこ", status: "active", retiredMonth: null },
   { name: "小田りえ", store: "土橋院", displayName: "小田 利恵", kana: "おだ りえ", status: "active", retiredMonth: null },
   { name: "中島真優", store: "土橋院", displayName: "中島 真優", kana: "なかしま まゆ", status: "active", retiredMonth: null },
   { name: "湯木麻由子", store: "土橋院", displayName: "湯木 麻由子", kana: "ゆき まゆこ", status: "active", retiredMonth: null },
   { name: "藤原牧子", store: "土橋院", displayName: "藤原 牧子", kana: "ふじわら まきこ", status: "active", retiredMonth: null },
+  { name: "阿部楓", store: "福島院", displayName: "Kaede", kana: "あべ かえで", status: "active", retiredMonth: null },
   { name: "松野 美香", store: "福島院", displayName: "Mika", kana: "まつの みか", status: "active", retiredMonth: null },
   { name: "杉本寛子", store: "福島院", displayName: "Hiroko", kana: "すぎもと ひろこ", status: "active", retiredMonth: null },
   { name: "渡利 由恵", store: "福島院", displayName: "Yoshie", kana: "わたり よしえ", status: "active", retiredMonth: null },
@@ -72,6 +80,7 @@ export const STAFF_MASTER: StaffMasterEntry[] = [
   { name: "徳永 さゆり", store: "堀江院2nd", displayName: "Sayuri", kana: "とくなが さゆり", status: "retired", retiredMonth: "2026-08" },
   { name: "本吉真優", store: "堀江院2nd", displayName: "Mayu", kana: "もとよし まゆ", status: "active", retiredMonth: null },
   { name: "満川宏美", store: "堀江院2nd", displayName: "Hiromi", kana: "みつかわ ひろみ", status: "retired", retiredMonth: "2026-07" },
+  { name: "伊達ちあき", store: "本通り院", displayName: "伊達 ちあき", kana: "だて ちあき", status: "active", retiredMonth: null },
   { name: "金田あゆみ", store: "姪浜院", displayName: "金田 あゆみ", kana: "かねだ あゆみ", status: "active", retiredMonth: null },
   { name: "山口純奈", store: "姪浜院", displayName: "山口 純奈", kana: "やまぐち じゅんな", status: "active", retiredMonth: null },
   { name: "山田さやか", store: "姪浜院", displayName: "山田 沙也香", kana: "やまだ さやか", status: "active", retiredMonth: null },
