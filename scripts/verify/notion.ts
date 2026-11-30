@@ -5,6 +5,7 @@
 
 import type { GbpRow, StoreRow, TaskRow } from "./evaluate";
 import type { RecruitRow, RecruitSource } from "./recruit";
+import type { RosterPerson } from "./nps";
 
 /** 「全スタッフ一覧」。採用画面の照合に使う。名前・かなは読まない。確認待ち件数のために事前ヒアリング日時だけ読む（結果には出さない） */
 const STAFF_DB = "2dfab44d3cb98031a890e8de4ed0d1ff";
@@ -197,4 +198,40 @@ export async function readSources(): Promise<{ stores: StoreRow[] | null; tasks:
     gbp: gbpPages ? gbpPages.map(toGbp).filter((s): s is GbpRow => s !== null) : null,
     recruit,
   };
+}
+
+/**
+ * NPS 照合用の名簿（ダッシュボード対象の行だけ。スタッフ一覧の写しと同じ範囲）。
+ * 名前・表示名・かなは照合のキーにだけ使い、結果やログには出さない。
+ * 退職の判定は写しと同じ「採用・在籍＝退職」（空のときだけ「進捗」）。
+ */
+export async function readRoster(token = process.env.NOTION_TOKEN): Promise<RosterPerson[] | null> {
+  if (!token) {
+    console.log("notion-read-failed token");
+    return null;
+  }
+  const pages = await queryAll(
+    `https://api.notion.com/v1/databases/${STAFF_DB}/query`,
+    "2022-06-28",
+    token,
+    { filter: { property: "ダッシュボード対象", checkbox: { equals: true } } },
+    "roster",
+  );
+  if (!pages) return null;
+  const out = pages
+    .map((page) => {
+      const p = page.properties ?? {};
+      const name = typed(p["名前"]);
+      const employment = typed(p["採用・在籍"]) || typed(p["進捗"]);
+      return {
+        name,
+        displayName: typed(p["サロンボード表示名"]) || name,
+        kana: typed(p["かな"]).replace(/[\s　]+/g, " "),
+        store: typed(p["店舗"]),
+        retired: employment === "退職",
+        retiredMonth: typed(p["退職月"]) || null,
+      };
+    })
+    .filter((r) => r.name);
+  return out.length > 0 ? out : null;
 }

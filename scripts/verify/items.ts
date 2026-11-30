@@ -17,11 +17,14 @@
  *
  * R1〜R11 採用画面（/recruit）: 一致のルールは recruit.ts 冒頭。R1〜R7・R11 は全スタッフ一覧、R8〜R10 は店舗マスタの席数・理想と係数ファイルから別に計算して比べる。
  *
+ * NPS-L1 / NPS-L2 / NPS-S1: NPS回答シート・名簿・月末報告書と、管理者・スタッフのスタッフ一覧、アンケート一覧。一致のルールは nps.ts 冒頭。
+ *
  * 画面の院一覧は11院、実行記録のタスクは6本。G は11行、T は6行。
  * 公開してよいのは、このIDと match / mismatch / nodata と時刻だけ。
  */
 
 import { GBP_STORES, TASKS } from "@/lib/taskSummary";
+import { NPS_IDS } from "./nps";
 
 export const LOG_TASKS = TASKS.filter((task) => task.source === "log");
 
@@ -64,9 +67,10 @@ export const VERIFY_ROW_IDS = [
   SYNC_TASK_SNAPSHOT,
   SYNC_GBP_SNAPSHOT,
   ...RECRUIT_IDS,
+  ...NPS_IDS,
 ];
 
-export const VERIFY_GROUPS = ["H1", "G1", "G2", "G3", "G4", "G5", "T1", "T2", "T3", "T4", SYNC_TASK_SNAPSHOT, SYNC_GBP_SNAPSHOT, ...RECRUIT_IDS] as const;
+export const VERIFY_GROUPS = ["H1", "G1", "G2", "G3", "G4", "G5", "T1", "T2", "T3", "T4", SYNC_TASK_SNAPSHOT, SYNC_GBP_SNAPSHOT, ...RECRUIT_IDS, ...NPS_IDS] as const;
 
 export function groupOf(id: string): string {
   if (id.startsWith("sync.")) return id;

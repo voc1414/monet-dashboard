@@ -556,6 +556,13 @@ export default function SurveyList() {
                     transition={{ delay: Math.min(i * 0.03, 0.5) }}
                     whileHover={{ scale: 1.01 }}
                     whileTap={{ scale: 0.99 }}
+                    // 照合ジョブ（NPS-S1）が行と NPS元シート・名簿を突き合わせるための印。画面の見た目は変わらない
+                    data-verify-survey-row=""
+                    data-verify-name={staff.name}
+                    data-verify-store={staff.store}
+                    data-verify-nps-count={npsInfo?.total ?? 0}
+                    data-verify-nps-score={npsInfo && npsInfo.total > 0 ? npsInfo.npsScore : ""}
+                    data-verify-fankuru={fankuruCount}
                     className="bg-card border border-border/50 rounded-xl p-4 hover:border-primary/30 hover:shadow-md transition-all cursor-pointer"
                   >
                     <div className="flex items-center justify-between">

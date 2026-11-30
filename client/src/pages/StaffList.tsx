@@ -767,7 +767,10 @@ export default function StaffList() {
                   <Card
                     className={`border-border/50 shadow-sm hover:shadow-md hover:border-primary/30 transition-all cursor-pointer group ${isAdmin ? "" : "py-0 gap-0"}`}
                     onClick={() => handleStaffClick(staff.name, staff.storeNormalized)}
-                    // 照合ジョブ（NPS-L1/L2）が画面の行とNPS元シートを突き合わせるための印。画面の見た目は変わらない
+                    // 照合ジョブ（NPS-L1/L2）が画面の行とNPS元シート・名簿・月末報告書を突き合わせるための印。画面の見た目は変わらない
+                    data-verify-nps-row="main"
+                    data-verify-name={staff.name}
+                    data-verify-store={staff.storeNormalized}
                     data-verify-nps-key={npsKeyFor(staff)}
                     data-verify-nps-count={npsInfo?.totalResponses ?? 0}
                     data-verify-nps-score={npsInfo && npsInfo.totalResponses > 0 ? npsInfo.npsScore : ""}
@@ -1076,6 +1079,9 @@ export default function StaffList() {
                 >
                   <Card
                     data-noreport-row=""
+                    data-verify-nps-row="noreport"
+                    data-verify-name={e.name}
+                    data-verify-store={e.store}
                     data-verify-nps-key={npsStaffKey(e.name, e.store)}
                     data-verify-nps-count={npsInfo?.totalResponses ?? 0}
                     data-verify-nps-score={npsInfo && npsInfo.totalResponses > 0 ? npsInfo.npsScore : ""}
@@ -1148,6 +1154,13 @@ export default function StaffList() {
               return (
                 <Card
                   key={`${e.store}__${e.name}`}
+                  // 照合ジョブ（NPS-L2）の印。画面の見た目は変わらない
+                  data-verify-nps-row="surveyonly"
+                  data-verify-name={e.name}
+                  data-verify-store={e.store}
+                  data-verify-nps-count={npsInfo?.totalResponses ?? 0}
+                  data-verify-nps-score={hasNps ? npsInfo!.npsScore : ""}
+                  data-verify-fankuru={e.fankuruCount}
                   className="border-border/50 shadow-sm hover:shadow-md hover:border-primary/30 transition-all cursor-pointer py-0 gap-0"
                   onClick={() =>
                     // 報告書の無い月（例: 10月）を見ている時は、個人ページもその月で開く（既定の先月だと空になるため）
