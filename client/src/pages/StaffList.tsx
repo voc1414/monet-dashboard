@@ -24,7 +24,7 @@ import { useMonthlyReport } from "@/hooks/useMonthlyReport";
 import { useNpsData, filterByMonth } from "@/hooks/useNpsData";
 import { groupStaffReportsByStaff } from "@/lib/staffReportMetrics";
 import type { StaffReport } from "@/hooks/useMonthlyReport";
-import { isNewStaff, isRetiredStaff } from "@/lib/newBadge";
+import { isNewStaff, isRetiredStaff, isExcludedStaff } from "@/lib/newBadge";
 import { useStores } from "@/hooks/useStores";
 import { calculateUtilizationRate, getUtilizationColor, getUtilizationLabel } from "@/lib/utilizationRate";
 import { getNpsClass } from "@/lib/npsClass";
@@ -36,6 +36,7 @@ import { resolveStaffDisplayName } from "@/lib/staffDisplayName";
 import { fetchPdfData, matchesStylist, normalizeStylistName } from "@/hooks/useFankuruData";
 import type { FankuruPdf } from "@/hooks/useFankuruData";
 import { useIsEffectiveAdmin } from "@/contexts/ViewRole";
+import { buildNoReportRows, npsKeysOf, isCurrentYearMonth } from "@/lib/adminNpsRows";
 
 
 const formatCurrency = (n: number) => {
@@ -169,7 +170,7 @@ export default function StaffList() {
   const sortFieldsShown = sortFieldsFor(allowSalesRanking);
   const { rawData, loading, error, availableMonths: reportMonths } = useMonthlyReport();
   const { npsAliasMap } = useStores();
-  const { records: npsRecords, loading: npsLoading } = useNpsData(npsAliasMap);
+  const { records: npsRecords, loading: npsLoading, lastUpdated: npsLastUpdated } = useNpsData(npsAliasMap);
   const [, navigate] = useLocation();
 
   /**
@@ -218,12 +219,13 @@ export default function StaffList() {
   };
 
   /*
-   * 選べる月。管理者向けは月末報告書がある月だけ。スタッフ向けは NPS 回答がある月も加える
-   * （2026-10-05 林さん指示。報告書が出る前の月でも、NPSだけある人＝例: 高槻院 北相模ひろみ を
+   * 選べる月。月末報告書がある月に、NPS 回答がある月も加える
+   * （スタッフ向け: 2026-10-05 林さん指示。報告書が出る前の月でも、NPSだけある人＝例: 高槻院 北相模ひろみ を
    * 「月末報告書 未提出」欄で見られるように。報告書が出るまでその月は全員が未提出欄に並ぶ）。
+   * 管理者向けも 2026-11-30 林さん指示「当月のリアルタイム分も出して」で同じにする。
+   * 当月（途中）も選べ、NPS は表示のたびにシートから読むのでその時点までの回答が出る。
    */
   const availableMonths = useMemo(() => {
-    if (isAdmin) return reportMonths;
     const months = new Set(reportMonths);
     for (const r of npsRecords) {
       const m = /^(\d{4})[-/](\d{1,2})/.exec(r.date ?? "");
@@ -268,17 +270,54 @@ export default function StaffList() {
     }));
   }, [rawData, filterMonthsResult]);
 
-  // 退社スタッフを除外
+  // 選択期間に入るNPS回答
+  const filteredNps = useMemo(() => {
+    if (filterMonthsResult === "all") return npsRecords;
+    if (filterMonthsResult.length === 1) return filterByMonth(npsRecords, filterMonthsResult[0]);
+    const monthSet = new Set(filterMonthsResult);
+    return npsRecords.filter((r) => {
+      const d = new Date(r.date);
+      const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      return monthSet.has(ym);
+    });
+  }, [npsRecords, filterMonthsResult]);
+
+  // 期間内にNPS回答がある「店舗＋名前」（管理者向け: 退職者でも回答があれば一覧に残す判定に使う）
+  const npsKeysInPeriod = useMemo(() => npsKeysOf(filteredNps), [filteredNps]);
+
+  // 退社スタッフを除外。
+  // 管理者向けは、退職者でもその期間にNPS回答があれば残す（2026-11-30 林さん指示「退職でもその月に回答があれば出す」）。
+  // 例: 堀江院2nd Hiromi は退職月 2026-07 の後に 8月分の報告書を出しており、全期間では最新行（8月）で
+  // 退職と判定されて 6・7月のNPSごと消えていた。照合キーは NPS 欄と同じ npsStaffKey（本名のみ・緩めない）。
+  // スタッフ向けはこれまでどおり（退職者は出さない）。
   const staffListActive = useMemo(() => {
-    return staffListUnsorted.filter((s) => !isRetiredStaff(s.name, s.storeNormalized, s.reportMonth));
-  }, [staffListUnsorted]);
+    return staffListUnsorted.filter((s) => {
+      if (!isRetiredStaff(s.name, s.storeNormalized, s.reportMonth)) return true;
+      return isAdmin && !isExcludedStaff(s.name) && npsKeysInPeriod.has(npsStaffKey(s.name, s.storeNormalized));
+    });
+  }, [staffListUnsorted, isAdmin, npsKeysInPeriod]);
 
   // 店舗一覧（フィルタ用）
   const [surveyOnlyStores, setSurveyOnlyStores] = useState<string[]>([]);
+
+  /*
+   * 管理者向け：月末報告書が無くても、その期間にNPS回答がある人を本表の一番下に出す
+   * （2026-11-30 林さん指示「表に入れる（売上・総合点は「—」で一番下）」）。決まりは lib/adminNpsRows.ts。
+   * 照合は管理者の NPS 欄と同じ「店舗＋名前」だけ。報告書の行（退職で外した人も含む）に当たらない名前だけを拾う。
+   * スタッフ向けは従来の「月末報告書 未提出」欄のまま（ここは空）。
+   */
+  const adminNoReportAll = useMemo(() => {
+    if (!isAdmin) return [] as Array<{ name: string; store: string }>;
+    return buildNoReportRows(filteredNps, staffListUnsorted);
+  }, [isAdmin, filteredNps, staffListUnsorted]);
+  const adminNoReportStores = useMemo(
+    () => Array.from(new Set(adminNoReportAll.map((e) => e.store))),
+    [adminNoReportAll]
+  );
   const storeList = useMemo(() => {
-    const stores = new Set([...staffListActive.map((s) => s.storeNormalized), ...surveyOnlyStores]);
+    const stores = new Set([...staffListActive.map((s) => s.storeNormalized), ...surveyOnlyStores, ...adminNoReportStores]);
     return Array.from(stores).sort((a, b) => a.localeCompare(b, "ja"));
-  }, [staffListActive, surveyOnlyStores]);
+  }, [staffListActive, surveyOnlyStores, adminNoReportStores]);
 
   // 検索・店舗フィルタ適用
   const staffFiltered = useMemo(() => {
@@ -303,18 +342,6 @@ export default function StaffList() {
   // NPSの引き当ては「店舗＋名前」で行う（表示名は店舗をまたいで重複するため）
   const npsKeyFor = (s: { name: string; storeNormalized: string }) =>
     npsStaffKey(s.name, s.storeNormalized);
-
-  // 選択期間に入るNPS回答
-  const filteredNps = useMemo(() => {
-    if (filterMonthsResult === "all") return npsRecords;
-    if (filterMonthsResult.length === 1) return filterByMonth(npsRecords, filterMonthsResult[0]);
-    const monthSet = new Set(filterMonthsResult);
-    return npsRecords.filter((r) => {
-      const d = new Date(r.date);
-      const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-      return monthSet.has(ym);
-    });
-  }, [npsRecords, filterMonthsResult]);
 
   // スタッフごとのNPS回答点数（店舗＋名前キーごと）
   const npsScoresByKey = useMemo(() => {
@@ -450,6 +477,18 @@ export default function StaffList() {
     setSurveyOnlyStores((prev) => (prev.join("|") === next.join("|") ? prev : next));
   }, [surveyOnlyStaffAll]);
 
+  const adminNoReportRows = useMemo(() => {
+    return adminNoReportAll.filter((e) => {
+      if (filterStore !== "all" && e.store !== filterStore) return false;
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        const shown = resolveStaffDisplayName(e.name, e.store).toLowerCase();
+        return shown.includes(q) || e.name.toLowerCase().includes(q) || e.store.toLowerCase().includes(q);
+      }
+      return true;
+    });
+  }, [adminNoReportAll, filterStore, searchQuery]);
+
   // スタッフごとの総合点スコアを計算
   const compositeScoreMap = useMemo(() => {
     const map = new Map<string, CompositeScoreResult>();
@@ -512,6 +551,17 @@ export default function StaffList() {
   }, [staffFiltered, sortField, sortDirection, staffNpsMap, compositeScoreMap]);
 
   const monthLabel = getPeriodLabel(periodSelection);
+  // 一覧に出ている人数（管理者向けは報告書なしの行を含む。スタッフ向けは adminNoReportRows が空なので従来どおり）
+  const shownCount = staffList.length + adminNoReportRows.length;
+  // 管理者向け：当月（途中の月）を見ているときは、何日の何時点のNPSかを出す（月末報告書はまだ無い月）
+  const partialMonthNote = (() => {
+    if (!isAdmin || filterMonthsResult === "all" || filterMonthsResult.length !== 1) return "";
+    if (!isCurrentYearMonth(filterMonthsResult[0])) return "";
+    const at = npsLastUpdated ?? new Date();
+    const hh = String(at.getHours()).padStart(2, "0");
+    const mm = String(at.getMinutes()).padStart(2, "0");
+    return `（${at.getDate()}日 ${hh}:${mm}時点・途中）`;
+  })();
 
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   useEffect(() => {
@@ -542,8 +592,9 @@ export default function StaffList() {
           </h1>
           <p className="text-xs text-muted-foreground mt-1">
             {monthLabel}
-            {staffList.length > 0 && ` — ${staffList.length}名`}
-            {staffList.length < staffListUnsorted.length && staffList.length > 0 && ` / 全${staffListUnsorted.length}名`}
+            {partialMonthNote}
+            {shownCount > 0 && ` — ${shownCount}名`}
+            {shownCount < staffListUnsorted.length + adminNoReportAll.length && shownCount > 0 && ` / 全${staffListUnsorted.length + adminNoReportAll.length}名`}
           </p>
         </div>
 
@@ -636,7 +687,7 @@ export default function StaffList() {
       )}
 
       {/* Empty */}
-      {!loading && !error && staffList.length === 0 && surveyOnlyStaff.length === 0 && (
+      {!loading && !error && staffList.length === 0 && surveyOnlyStaff.length === 0 && adminNoReportRows.length === 0 && (
         <Card className="border-border/50 border-dashed">
           <CardContent className="p-8 text-center text-muted-foreground">
             <Users className="w-8 h-8 mx-auto mb-2 opacity-40" />
@@ -650,7 +701,7 @@ export default function StaffList() {
       )}
 
       {/* Staff List */}
-      {!loading && staffList.length > 0 && (
+      {!loading && (staffList.length > 0 || adminNoReportRows.length > 0) && (
         <>
           {/* Table Header (desktop) - sticky */}
           <div className={`hidden md:grid ${DESKTOP_GRID_COLS} gap-3 items-center px-5 py-2 text-[10px] text-muted-foreground font-medium uppercase tracking-wider border-b border-border/40 mb-2 sticky top-[4rem] bg-[#FAF8F5] z-20 backdrop-blur-sm shadow-sm`}>
@@ -737,6 +788,10 @@ export default function StaffList() {
                   <Card
                     className={`border-border/50 shadow-sm hover:shadow-md hover:border-primary/30 transition-all cursor-pointer group ${isAdmin ? "" : "py-0 gap-0"}`}
                     onClick={() => handleStaffClick(staff.name, staff.storeNormalized)}
+                    // 照合ジョブ（NPS-L1/L2）が画面の行とNPS元シートを突き合わせるための印。画面の見た目は変わらない
+                    data-verify-nps-key={npsKeyFor(staff)}
+                    data-verify-nps-count={npsInfo?.totalResponses ?? 0}
+                    data-verify-nps-score={npsInfo && npsInfo.totalResponses > 0 ? npsInfo.npsScore : ""}
                   >
                     <CardContent className="p-0">
                       {/* Desktop Layout */}
@@ -1015,6 +1070,75 @@ export default function StaffList() {
                               </div>
                             )}
 
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              );
+            })}
+            {/* 管理者向け：月末報告書が無い人（その期間にNPS回答がある人）。並び替えに関係なく一番下。報告書由来の欄は「—」 */}
+            {adminNoReportRows.map((e, i) => {
+              const npsInfo = staffNpsMap.get(npsStaffKey(e.name, e.store));
+              const shownName = resolveStaffDisplayName(e.name, e.store);
+              const dash = <span className="text-xs text-muted-foreground">—</span>;
+              const openDetail = () =>
+                navigate(
+                  `/staff/${encodeURIComponent(e.store)}/${encodeURIComponent(e.name)}` +
+                    (filterMonthsResult !== "all" && filterMonthsResult.length === 1 ? `?month=${filterMonthsResult[0]}` : "")
+                );
+              return (
+                <motion.div
+                  key={`noreport__${e.store}__${e.name}`}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.02 * (staffList.length + i) }}
+                >
+                  <Card
+                    data-noreport-row=""
+                    data-verify-nps-key={npsStaffKey(e.name, e.store)}
+                    data-verify-nps-count={npsInfo?.totalResponses ?? 0}
+                    data-verify-nps-score={npsInfo && npsInfo.totalResponses > 0 ? npsInfo.npsScore : ""}
+                    className="border-border/50 border-dashed shadow-sm hover:shadow-md hover:border-primary/30 transition-all cursor-pointer group"
+                    onClick={openDetail}
+                  >
+                    <CardContent className="p-0">
+                      <div className={`hidden md:grid ${DESKTOP_GRID_COLS} gap-3 items-center px-5 py-3`}>
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 rounded-full bg-muted flex items-center justify-center shrink-0">
+                            <span className="text-muted-foreground font-bold text-sm">{shownName.charAt(0)}</span>
+                          </div>
+                          <div className="min-w-0">
+                            <span className="font-bold text-sm text-foreground group-hover:text-primary transition-colors truncate block">{shownName}</span>
+                            <span className="text-[10px] text-muted-foreground">月末報告書なし</span>
+                          </div>
+                        </div>
+                        <div className="text-center">{dash}</div>
+                        <div>{dash}</div>
+                        <div><span className="text-xs text-muted-foreground truncate">{e.store}</span></div>
+                        <div>{dash}</div>
+                        <div className="text-right">{dash}</div>
+                        <div className="text-right"><StaffNpsBadge npsInfo={npsInfo} /></div>
+                        <div className="text-right">{dash}</div>
+                        <div className="flex justify-end">
+                          <ChevronRight className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                        </div>
+                      </div>
+                      <div className="md:hidden px-3 py-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="font-bold text-sm text-foreground truncate">{shownName}</div>
+                            <div className="text-[11px] text-muted-foreground truncate">{e.store}・月末報告書なし（売上・総合点 —）</div>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            {npsInfo && npsInfo.totalResponses > 0 ? (
+                              <>
+                                <StaffNpsBadgeMobile npsInfo={npsInfo} />
+                                <span className="text-[9px] text-muted-foreground">({npsInfo.totalResponses}件)</span>
+                              </>
+                            ) : dash}
+                            <ChevronRight className="w-4 h-4 text-muted-foreground" />
                           </div>
                         </div>
                       </div>
