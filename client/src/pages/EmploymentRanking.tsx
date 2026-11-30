@@ -35,7 +35,7 @@ import { buildEmploymentRanking } from "@/lib/employmentRanking";
 import type { EmploymentGroup } from "@/lib/employmentRanking";
 import {
   buildStaffFirstAppearanceMap,
-  isRetiredStaff,
+  isHiddenRetiredReportRow,
   isWithinFirstMonthsOfJoining,
 } from "@/lib/newBadge";
 import { reportRowSales } from "@/lib/staffReportMetrics";
@@ -103,7 +103,8 @@ export default function EmploymentRanking() {
       // 引き当てに失敗したときだけ null（¥0 に潰さず分母から外す）。
       getSales: (store, name, month) =>
         salesByStaffMonth.get(`${store}__${name}__${month}`)?.sales ?? null,
-      isRetired: (name, store, month) => isRetiredStaff(name, store, month),
+      // 全期間だけは名簿で退職の人を退職月が空欄でも外す（lib/newBadge.ts isHiddenRetiredReportRow）
+      isRetired: (name, store, month) => isHiddenRetiredReportRow(name, store, month, filterMonths),
       // ON のときは渡さない＝1行も落とさない（トグルを付ける前と完全に同じ数字）
       isWithinFirstMonths: includeNewStaff
         ? undefined

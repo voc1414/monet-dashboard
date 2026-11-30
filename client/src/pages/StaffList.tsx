@@ -24,7 +24,7 @@ import { useMonthlyReport } from "@/hooks/useMonthlyReport";
 import { useNpsData, filterByMonth } from "@/hooks/useNpsData";
 import { groupStaffReportsByStaff } from "@/lib/staffReportMetrics";
 import type { StaffReport } from "@/hooks/useMonthlyReport";
-import { isNewStaff, isRetiredStaff } from "@/lib/newBadge";
+import { isNewStaff, isHiddenRetiredReportRow } from "@/lib/newBadge";
 import { useStores } from "@/hooks/useStores";
 import { calculateUtilizationRate, getUtilizationColor, getUtilizationLabel } from "@/lib/utilizationRate";
 import { getNpsClass } from "@/lib/npsClass";
@@ -286,8 +286,9 @@ export default function StaffList() {
   // 退社スタッフを除外（管理者・スタッフとも同じ。報告書の行は退職月で判定＝PR#66より前と同じ）。
   // PR#66 で入れた「退職者でもNPS回答があれば残す」は、2026-11-30 林さん指示「退職した人は全期間でも隠して」で取りやめ。
   const staffListActive = useMemo(() => {
-    return staffListUnsorted.filter((s) => !isRetiredStaff(s.name, s.storeNormalized, s.reportMonth));
-  }, [staffListUnsorted]);
+    // 全期間だけは名簿で退職の人を退職月が空欄でも外す（lib/newBadge.ts isHiddenRetiredReportRow）
+    return staffListUnsorted.filter((s) => !isHiddenRetiredReportRow(s.name, s.storeNormalized, s.reportMonth, filterMonthsResult));
+  }, [staffListUnsorted, filterMonthsResult]);
 
   // 店舗一覧（フィルタ用）
   const [surveyOnlyStores, setSurveyOnlyStores] = useState<string[]>([]);

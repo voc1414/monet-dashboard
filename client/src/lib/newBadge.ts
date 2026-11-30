@@ -164,6 +164,22 @@ export function isRetiredInRoster(staffName: string, storeName: string): boolean
 }
 
 /**
+ * 月末報告書の行（スタッフ一覧の本表・店舗詳細のスタッフ・雇用形態別ランキング）を退職で外すか。
+ * 各月・複数月は今までどおり退職月で判定する（退職前の月は残す）。
+ * 全期間だけは、名簿で「退職」の人を退職月が空欄でも外す（2026-11-30 林さん指示「退職した人は全期間でも隠して」）。
+ * @param months 選択期間の月リスト（"all" = 全期間）
+ */
+export function isHiddenRetiredReportRow(
+  staffName: string,
+  storeName: string,
+  reportMonth: string,
+  months: string[] | "all"
+): boolean {
+  if (isRetiredStaff(staffName, storeName, reportMonth)) return true;
+  return months === "all" && isRetiredInRoster(staffName, storeName);
+}
+
+/**
  * 現在の年月を "YYYY-MM" 形式で取得
  */
 function getCurrentYearMonth(): string {
