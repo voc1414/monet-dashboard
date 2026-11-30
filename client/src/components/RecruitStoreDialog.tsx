@@ -5,6 +5,7 @@
  * 2026-11-30 林さん「【在籍の内訳】正社員 0 時短 0 日短 1 などにして各項目をわかりやすくする。
  * 【】の部分は黒背景白文字にして」「採用前の人はフェーズまでだす」「各フェーズの名前まで出す」。
  * 見出し（黒背景・白文字）の下に1行1項目で並べる。畳みは使わず最初から全部見せる。
+ * 人数0の行は出さず、見出しの下が全部0なら見出しごと出さない（2026-11-30 林さん「あと0名のところは非表示で」。席数・理想は残す）。
  * 数え方は recruitSummary.ts の区分のまま（表示だけ）。「終了など」にまとまっていた値を、
  * 数えていない人（入社前など）と終了（お断り・辞退・自然辞退・退職）に表示の上で分けるだけ。
  */
@@ -17,9 +18,9 @@ import { STAGE_GROUP, type RecruitPerson, type StoreRow } from "@/lib/recruitSum
 const SELECTING_STAGES = Object.keys(STAGE_GROUP).filter((k) => STAGE_GROUP[k] === "selecting");
 /** 採用予定のフェーズ（今は仮入社だけ） */
 const PLANNED_STAGES = Object.keys(STAGE_GROUP).filter((k) => STAGE_GROUP[k] === "planned");
-/** 終了として見せる値（0人も並べる） */
+/** 終了として見せる値（1人以上の値だけ出す） */
 const ENDED_STAGES = ["お断り", "辞退", "自然辞退", "退職"];
-/** 数えていない人として見せる値（0人も並べる）。空・未分類の値は 1人以上のときだけ足す */
+/** 数えていない人として見せる値（1人以上の値だけ出す）。空・未分類の値も1人以上なら足す */
 const NOT_COUNTED_STAGES = ["入社前", "内定済み契約完了"];
 
 function Heading({ children }: { children: ReactNode }) {
@@ -82,7 +83,31 @@ export function RecruitStoreDetail({
   // 終了・数えていない人は row.other（終了・空・未分類）を表示の上で分けるだけ。どちらにも無い値は数えていない人へ
   const otherKeys = Object.keys(row.other).filter((k) => (row.other[k] ?? 0) > 0);
   const extraNotCounted = otherKeys.filter((k) => !ENDED_STAGES.includes(k) && !NOT_COUNTED_STAGES.includes(k));
+  // 2026-11-30 林さん「あと0名のところは非表示で」: 人数0の行は出さない。見出しの下が全部0なら見出しごと出さない
+  const pos = (n: number | undefined) => (n ?? 0) > 0;
+  const activeLines = (
+    [
+      ["正社員", row.active.正社員],
+      ["時短", row.active.時短],
+      ["日短", row.active.日短],
+      ["パート", row.active.パート],
+      ["雇用形態 未設定", row.active.未設定],
+    ] as const
+  ).filter(([, n]) => n > 0);
+  const plannedLines = PLANNED_STAGES.filter((k) => pos(row.plannedByStage[k]));
+  const selectingLines = SELECTING_STAGES.filter((k) => pos(row.selectingByStage[k]));
+  const notCountedLines = [...NOT_COUNTED_STAGES.filter((k) => pos(row.other[k])), ...extraNotCounted];
+  const endedLines = ENDED_STAGES.filter((k) => pos(row.other[k]));
+  // あと: 未設定（理想が無い）はそのまま出す。0（マイナスを0にした値も）は出さない
+  const remainingLines = (
+    [
+      ["社員", slots.remaining.社員],
+      ["パート", slots.remaining.パート],
+    ] as const
+  ).filter(([, n]) => n === null || (formatRemaining(n) !== "0"));
   const remainingLine = (n: number | null) => (n === null ? "未設定" : `${formatRemaining(n)}名`);
+  const hasPeople = Boolean(people && people.length > 0);
+  const plannedTotal = row.planned.社員 + row.planned.パート + row.planned.未設定;
 
   return (
     <div className="space-y-4" data-testid="recruit-detail">
@@ -95,71 +120,79 @@ export function RecruitStoreDetail({
         <Line label="パート" value={idealText(slots.ideal.パート, slots.idealSource.パート, slots.seats, HEADCOUNT_RATES.パート)} />
       </Section>
 
-      <Section title="在籍の内訳">
-        <Line label="正社員" value={<Count n={row.active.正社員} />} />
-        <Line label="時短" value={<Count n={row.active.時短} />} />
-        <Line label="日短" value={<Count n={row.active.日短} />} />
-        <Line label="パート" value={<Count n={row.active.パート} />} />
-        {row.active.未設定 > 0 && <Line label="雇用形態 未設定" value={<Count n={row.active.未設定} />} />}
-        <Line sub label="社員の計（正社員＋時短＋日短）" value={`${row.active.社員}名`} />
-      </Section>
+      {activeLines.length > 0 && (
+        <Section title="在籍の内訳">
+          {activeLines.map(([label, n]) => (
+            <Line key={label} label={label} value={<Count n={n} />} />
+          ))}
+          {row.active.社員 > 0 && <Line sub label="社員の計（正社員＋時短＋日短）" value={`${row.active.社員}名`} />}
+        </Section>
+      )}
 
-      <Section title="在籍の人">
-        {people && people.length > 0 ? (
+      {hasPeople && (
+        <Section title="在籍の人">
           <li data-testid="recruit-people">
             <ul className="space-y-1">
-              {people.map((p, i) => (
+              {people!.map((p, i) => (
                 <Line key={`${p.name}-${i}`} label={p.name} value={p.employment || "雇用形態 未設定"} />
               ))}
             </ul>
           </li>
-        ) : (
-          <Note>なし</Note>
-        )}
-      </Section>
+        </Section>
+      )}
 
-      <Section title="採用予定">
-        {PLANNED_STAGES.map((k) => (
-          <Line key={k} label={k} value={<Count n={row.plannedByStage[k] ?? 0} />} />
-        ))}
-        <Line sub label="うち社員" value={`${row.planned.社員}名`} />
-        <Line sub label="うちパート" value={`${row.planned.パート}名`} />
-        {row.planned.未設定 > 0 && <Line sub label="うち雇用形態 未設定（あとには入れていない）" value={`${row.planned.未設定}名`} />}
-      </Section>
+      {(plannedLines.length > 0 || plannedTotal > 0) && (
+        <Section title="採用予定">
+          {plannedLines.map((k) => (
+            <Line key={k} label={k} value={<Count n={row.plannedByStage[k] ?? 0} />} />
+          ))}
+          {row.planned.社員 > 0 && <Line sub label="うち社員" value={`${row.planned.社員}名`} />}
+          {row.planned.パート > 0 && <Line sub label="うちパート" value={`${row.planned.パート}名`} />}
+          {row.planned.未設定 > 0 && <Line sub label="うち雇用形態 未設定（あとには入れていない）" value={`${row.planned.未設定}名`} />}
+        </Section>
+      )}
 
-      <Section title="選考中（フェーズ別）">
-        {SELECTING_STAGES.map((k) => (
-          <Line key={k} label={k} value={<Count n={row.selectingByStage[k] ?? 0} />} />
-        ))}
-        <Line sub label="選考中の計" value={`${selectingTotal}名`} />
-      </Section>
+      {selectingLines.length > 0 && (
+        <Section title="選考中（フェーズ別）">
+          {selectingLines.map((k) => (
+            <Line key={k} label={k} value={<Count n={row.selectingByStage[k] ?? 0} />} />
+          ))}
+          <Line sub label="選考中の計" value={`${selectingTotal}名`} />
+        </Section>
+      )}
 
-      <Section title="内定未契約">
-        <Line label="内定済み未契約" value={<Count n={row.naitei} />} />
-        <Note>採用・在籍か旧列「採用ステータス」が内定済み未契約の人。採用予定・選考中と重なって数えます</Note>
-      </Section>
+      {row.naitei > 0 && (
+        <Section title="内定未契約">
+          <Line label="内定済み未契約" value={<Count n={row.naitei} />} />
+          <Note>採用・在籍か旧列「採用ステータス」が内定済み未契約の人。採用予定・選考中と重なって数えます</Note>
+        </Section>
+      )}
 
-      <Section title="あと">
-        <Line label="社員" value={remainingLine(slots.remaining.社員)} />
-        <Line label="パート" value={remainingLine(slots.remaining.パート)} />
-        <Note>理想−在籍−採用予定。マイナスは0</Note>
-      </Section>
+      {remainingLines.length > 0 && (
+        <Section title="あと">
+          {remainingLines.map(([label, n]) => (
+            <Line key={label} label={label} value={remainingLine(n)} />
+          ))}
+          <Note>理想−在籍−採用予定。マイナスは0</Note>
+        </Section>
+      )}
 
-      <Section title="数えていない人">
-        {NOT_COUNTED_STAGES.map((k) => (
-          <Line key={k} label={k} value={<Count n={row.other[k] ?? 0} />} />
-        ))}
-        {extraNotCounted.map((k) => (
-          <Line key={k || "空"} label={k || "採用・在籍が空"} value={<Count n={row.other[k] ?? 0} />} />
-        ))}
-        <Note>在籍・採用予定・選考中のどれにも数えていない人</Note>
-      </Section>
+      {notCountedLines.length > 0 && (
+        <Section title="数えていない人">
+          {notCountedLines.map((k) => (
+            <Line key={k || "空"} label={k || "採用・在籍が空"} value={<Count n={row.other[k] ?? 0} />} />
+          ))}
+          <Note>在籍・採用予定・選考中のどれにも数えていない人</Note>
+        </Section>
+      )}
 
-      <Section title="終了">
-        {ENDED_STAGES.map((k) => (
-          <Line key={k} label={k} value={<Count n={row.other[k] ?? 0} />} />
-        ))}
-      </Section>
+      {endedLines.length > 0 && (
+        <Section title="終了">
+          {endedLines.map((k) => (
+            <Line key={k} label={k} value={<Count n={row.other[k] ?? 0} />} />
+          ))}
+        </Section>
+      )}
     </div>
   );
 }
