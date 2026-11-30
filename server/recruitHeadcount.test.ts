@@ -153,9 +153,9 @@ describe("理想の自動算出と残り枠", () => {
     const snap: RecruitSnapshot = {
       syncedAt: "2026-11-29T00:00:00+09:00",
       rowCount: 11,
-      options: { stage: ["入社済", "入社前"], employment: ["正社員", "パート"], store: [] },
+      options: { stage: ["入社済", "仮入社"], employment: ["正社員", "パート"], store: [] },
       cells: [
-        cell("新店", "正社員", "入社前", 1),
+        cell("新店", "正社員", "仮入社", 1),
         cell("超過院", "正社員", "入社済", 6),
         cell("超過院", "パート", "入社済", 4),
       ],
@@ -185,11 +185,11 @@ describe("理想の自動算出と残り枠", () => {
     const snap: RecruitSnapshot = {
       syncedAt: "2026-11-29T00:00:00+09:00",
       rowCount: 3,
-      options: { stage: ["入社前"], employment: ["正社員"], store: ["群馬", "岡山新店"] },
+      options: { stage: ["仮入社"], employment: ["正社員"], store: ["群馬", "岡山新店"] },
       cells: [
-        { store: "群馬", hope: "", employment: "正社員", stage: "入社前", oldStatus: "", dashboardTarget: false, count: 1 },
-        { store: "岡山新店", hope: "", employment: "正社員", stage: "入社前", oldStatus: "", dashboardTarget: false, count: 1 },
-        { store: "", hope: "", employment: "正社員", stage: "入社前", oldStatus: "", dashboardTarget: false, count: 1 },
+        { store: "群馬", hope: "", employment: "正社員", stage: "仮入社", oldStatus: "", dashboardTarget: false, count: 1 },
+        { store: "岡山新店", hope: "", employment: "正社員", stage: "仮入社", oldStatus: "", dashboardTarget: false, count: 1 },
+        { store: "", hope: "", employment: "正社員", stage: "仮入社", oldStatus: "", dashboardTarget: false, count: 1 },
       ],
     };
     const master = [
