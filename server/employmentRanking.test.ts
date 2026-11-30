@@ -430,7 +430,8 @@ describe("画面側の配線", () => {
   it("画面は集計ロジックを自前で書かず lib を使う", () => {
     const page = readClientSource("pages/EmploymentRanking.tsx");
     expect(page).toContain("buildEmploymentRanking");
-    expect(page).toContain("isRetiredStaff");
+    // 退職判定は isHiddenRetiredReportRow（中で isRetiredStaff を使う。全期間だけ名簿の退職者も外す 2026-11-30）
+    expect(page).toContain("isHiddenRetiredReportRow");
   });
 
   it("売上は月末報告書（技術+店販）を正本にし、サロンボードを見ていない", () => {

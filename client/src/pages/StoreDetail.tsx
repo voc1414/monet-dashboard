@@ -29,7 +29,7 @@ import {
   PieChart, Pie, Cell, Legend
 } from "recharts";
 import { useFankuruData } from "@/hooks/useFankuruData";
-import { isNewStaff, isRetiredStaff } from "@/lib/newBadge";
+import { isNewStaff, isHiddenRetiredReportRow } from "@/lib/newBadge";
 import { useStores } from "@/hooks/useStores";
 import { calculateUtilizationRate } from "@/lib/utilizationRate";
 import { calculateCompositeScore, getCompositeRank } from "@/lib/compositeScore";
@@ -351,7 +351,8 @@ export default function StoreDetail() {
    */
   const storeStaffMetrics = useMemo(() => {
     const storeRows = rawData.filter(
-      r => r.storeNormalized === storeId && !isRetiredStaff(r.name, r.storeNormalized, r.reportMonth)
+      // 全期間だけは名簿で退職の人を退職月が空欄でも外す（lib/newBadge.ts isHiddenRetiredReportRow）
+      r => r.storeNormalized === storeId && !isHiddenRetiredReportRow(r.name, r.storeNormalized, r.reportMonth, activeFilterMonths)
     );
     return groupStaffReportsByStaff(storeRows, activeFilterMonths).sort(
       (a, b) => b.metrics.totalSales - a.metrics.totalSales
