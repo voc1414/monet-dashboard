@@ -406,6 +406,33 @@ export function ambiguousOwnersFor(store: string, input: string): string[] | und
 }
 
 /** 氏名／表示名 → その人の別名集合 */
+/**
+ * 姓名結合・名姓結合の読み（"おがみみゆき"・"オガミミユキ"・"ogamimiyuki" 等）。
+ * 部分一致で「入力がこの別名に含まれる」向きを許すと、姓と名のつなぎ目をまたいだ字が当たる
+ * （姪浜院 尾上みゆき の「オガ**ミミ**ユキ」に、堀江院2nd の「ミミ」が当たる）。
+ * そこでこの別名は「入力がこの別名を含む」向きだけで使う。姓だけ・名だけは別の別名（"おがみ"・"みゆき"）が受け持つ。
+ * 誰かの姓だけ・名だけ・氏名・表示名と同じ文字列は外す（そちらの使い方を優先）。
+ */
+const JOINED_READING_ALIASES: Set<string> = (() => {
+  const joined = new Set<string>();
+  const single = new Set<string>();
+  for (const s of STAFF_MASTER) {
+    const [sei = "", mei = ""] = (s.kana || "").trim().split(/[\s　]+/);
+    const variants = (r: string) => [r, hiraToKata(r), ...toRomajiVariants(r)].map(aliasKey);
+    if (sei && mei) for (const r of [sei + mei, mei + sei]) for (const v of variants(r)) joined.add(v);
+    for (const r of [sei, mei].filter(Boolean)) for (const v of variants(r)) single.add(v);
+    single.add(aliasKey(s.name));
+    single.add(aliasKey(s.displayName));
+  }
+  for (const v of single) joined.delete(v);
+  return joined;
+})();
+
+/** 姓名結合・名姓結合の読みか（部分一致は「入力がこれを含む」向きだけで使う） */
+export function isJoinedReadingAlias(alias: string): boolean {
+  return JOINED_READING_ALIASES.has(aliasKey(alias));
+}
+
 const ALIASES_BY_STAFF = new Map<string, Set<string>>();
 /** 氏名／表示名 → その人の別名集合のうち、部分一致で使ってよいもの */
 const PARTIAL_BY_STAFF = new Map<string, Set<string>>();
