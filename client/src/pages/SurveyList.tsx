@@ -19,12 +19,13 @@ import { normalizeStaffKey } from "@/lib/staffNameAlias";
 import { fetchPdfData, matchesStylist, normalizeStylistName } from "@/hooks/useFankuruData";
 import type { FankuruPdf } from "@/hooks/useFankuruData";
 import { getNpsClass } from "@/lib/npsClass";
-import { isNewStaff, isRetiredStaff } from "@/lib/newBadge";
+import { isNewStaff, isRetiredStaff, isRetiredInRoster } from "@/lib/newBadge";
 import { resolveStaffDisplayName } from "@/lib/staffDisplayName";
 import { useStores } from "@/hooks/useStores";
 import { useIsEffectiveAdmin } from "@/contexts/ViewRole";
 import { PeriodSelector, PeriodMonthLabel, getDefaultPeriodSelection, getFilterMonths, getPeriodLabel } from "@/components/PeriodSelector";
 import type { PeriodSelection } from "@/components/PeriodSelector";
+import { staffWithDataInPeriod, staffDetailHref } from "@/lib/surveyPeriod";
 
 // スタッフ情報（NPS + ファンくるから構築）
 interface StaffEntry {
@@ -118,7 +119,7 @@ export default function SurveyList() {
   }, [fankuruAllData]);
 
   // 統合スタッフリスト（NPS + ファンくるから重複排除）
-  const staffList = useMemo(() => {
+  const staffListMerged = useMemo(() => {
     const merged = new Map<string, StaffEntry>();
 
     for (const [key, entry] of Array.from(npsStaffEntries.entries())) {
@@ -148,6 +149,14 @@ export default function SurveyList() {
       (s) => !isRetiredStaff(s.name, s.store, "")
     );
   }, [npsStaffEntries, fankuruStaffEntries]);
+
+  // 一覧に並べる人：名簿（Notion全スタッフ一覧の写し）で退職の人は、どの期間にも出さない。退職月が空欄でも退職扱い
+  // （2026-11-30 林さん指示「退職した人は全期間でも隠して」）。詳細ページは直接開けば今までどおり見られる。
+  // 上の staffListMerged は「ファンくる未マッチ」の判定にそのまま使う（退職者を隠したことで未マッチの警告が増えないように）。
+  const staffList = useMemo(
+    () => staffListMerged.filter((s) => !isRetiredInRoster(s.name, s.store)),
+    [staffListMerged]
+  );
 
   // 店舗リスト（フィルタ用）
   const storeList = useMemo(() => {
@@ -293,7 +302,7 @@ export default function SurveyList() {
 
         // staffList内の誰かにマッチするかチェック
         let matched = false;
-        for (const staff of staffList) {
+        for (const staff of staffListMerged) {
           if (staff.store !== storeName) continue;
           if (matchesStylist(pdf.stylist, staff.name, staff.store)) {
             matched = true;
@@ -311,7 +320,7 @@ export default function SurveyList() {
       }
     }
     return unmatched;
-  }, [fankuruAllData, staffList, filterMonths, isAllPeriod]);
+  }, [fankuruAllData, staffListMerged, filterMonths, isAllPeriod]);
 
   const [showUnmatchedAlert, setShowUnmatchedAlert] = useState(true);
 
@@ -335,9 +344,17 @@ export default function SurveyList() {
   }, [npsRecords, reportRawData]);
   const [showNpsUnmatchedAlert, setShowNpsUnmatchedAlert] = useState(true);
 
+  // 期間にデータ（NPS回答かファンくる報告）がある人だけ。全期間は全員（2026-11-30 林さん指示）。
+  // 決まりは lib/surveyPeriod.ts。件数は下のカードと同じ staffNpsMap / staffFankuruMap を使うので、
+  // 「並んでいるのに0件」「件数があるのに並ばない」は起きない。
+  const periodStaff = useMemo(
+    () => staffWithDataInPeriod(staffList, filterMonths, staffNpsMap, staffFankuruMap),
+    [staffList, filterMonths, staffNpsMap, staffFankuruMap]
+  );
+
   // フィルタ・検索適用
   const filteredStaff = useMemo(() => {
-    return staffList.filter((s) => {
+    return periodStaff.filter((s) => {
       if (filterStore !== "all" && s.store !== filterStore) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.trim().toLowerCase();
@@ -352,7 +369,7 @@ export default function SurveyList() {
       }
       return true;
     });
-  }, [staffList, filterStore, searchQuery]);
+  }, [periodStaff, filterStore, searchQuery]);
 
   const breadcrumbs = [
     { label: "ホーム", href: "/" },
@@ -495,7 +512,7 @@ export default function SurveyList() {
         {!loading && (
           <p className="text-xs text-muted-foreground">
             {filteredStaff.length}名表示
-            {filteredStaff.length < staffList.length && ` / 全${staffList.length}名`}
+            {filteredStaff.length < periodStaff.length && ` / 全${periodStaff.length}名`}
           </p>
         )}
 
@@ -515,7 +532,7 @@ export default function SurveyList() {
             <div className="flex flex-col items-center gap-3 text-muted-foreground">
               <Users className="w-8 h-8 opacity-40" />
               <p className="text-sm">
-                {staffList.length === 0 ? "この期間のアンケートデータはありません" : "検索条件に一致するスタッフがいません"}
+                {periodStaff.length === 0 ? "この期間のアンケートデータはありません" : "検索条件に一致するスタッフがいません"}
               </p>
             </div>
           </div>
@@ -531,7 +548,7 @@ export default function SurveyList() {
               const npsClass = npsInfo ? getNpsClass(npsInfo.npsScore) : null;
 
               return (
-                <Link key={normalizedKey} href={`/staff/${encodeURIComponent(staff.store)}/${encodeURIComponent(staff.name)}`}>
+                <Link key={normalizedKey} href={staffDetailHref(staff.store, staff.name, filterMonths)}>
                   <motion.div
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}

@@ -6,7 +6,7 @@
  */
 import { useParams } from "wouter";
 import { isFankuruCommentShown } from "@/lib/fankuruComment";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Calendar, BarChart3, DollarSign, Scissors,
@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PeriodSelector, PeriodMonthLabel, getDefaultPeriodSelection, getFilterMonths, getPeriodLabel } from "@/components/PeriodSelector";
+import { fallbackDetailMonth } from "@/lib/surveyPeriod";
 import type { PeriodSelection } from "@/components/PeriodSelector";
 import { Badge } from "@/components/ui/badge";
 import ScoreDetailModal from "@/components/ScoreDetailModal";
@@ -336,6 +337,24 @@ export default function StaffDetail() {
   const [selectedScore, setSelectedScore] = useState<number | null>(null);
   const [selectedPdf, setSelectedPdf] = useState<FankuruPdf | null>(null);
   const [showAllReviews, setShowAllReviews] = useState(false);
+
+  /*
+   * ?month なしで開き、既定の月（先月）にこの人のデータが無いときは、データがある最新の月で開き直す
+   * （2026-11-30 林さん指示。例: 春日院の人はNPSが11月だけなので、先月=10月で開くと空欄・0件になっていた）。
+   * 読み込みが全部終わってから1回だけ判定する。?month ありのとき・自分で期間を変えた後は何もしない。
+   * 選ぶ月は allMonths（月の欄の選択肢）の中だけ＝手で選べる月と同じ範囲。決まりは lib/surveyPeriod.ts。
+   */
+  const initialSelectionRef = useRef(periodSelection);
+  const hasMonthParamRef = useRef(/^\d{4}-\d{2}$/.test(new URLSearchParams(window.location.search).get("month") ?? ""));
+  const autoMonthDoneRef = useRef(false);
+  useEffect(() => {
+    if (autoMonthDoneRef.current) return;
+    if (loading || fankuruLoading) return;
+    autoMonthDoneRef.current = true;
+    if (periodSelection !== initialSelectionRef.current) return;
+    const month = fallbackDetailMonth(hasMonthParamRef.current, getFilterMonths(periodSelection, allMonths), allMonths);
+    if (month) setPeriodSelection({ mode: "specific_month", month });
+  }, [loading, fankuruLoading, periodSelection, allMonths]);
 
   const filterM = useMemo(() => getFilterMonths(periodSelection, allMonths), [periodSelection, allMonths]);
   const isAllPeriod = filterM === "all";
