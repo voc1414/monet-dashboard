@@ -5,6 +5,7 @@
  */
 import { matchesStylist, normalizeStylistName, fankuruRowName } from "@/hooks/useFankuruData";
 import { npsStaffKey } from "@/lib/npsStaffMatch";
+import { isRetiredInRoster } from "@/lib/newBadge";
 
 export type SurveyOnlyRow = { name: string; store: string; fankuruCount: number };
 
@@ -39,4 +40,13 @@ export function addFankuruSurveyOnlyRows(
       }
     }
   }
+}
+
+/**
+ * 「月末報告書 未提出」欄から退職者を外す。名簿で「退職」なら退職月が空欄でも、どの期間（全期間・各月）でも出さない
+ * （2026-11-30 林さん指示「退職した人は全期間でも隠して」。管理者の「月末報告書なし」行・アンケート一覧と同じ isRetiredInRoster）。
+ * 詳細ページは変えない（直接開けば今までどおり見られる）。
+ */
+export function hideRetiredSurveyOnlyRows<T extends { name: string; store: string }>(rows: T[]): T[] {
+  return rows.filter((e) => !isRetiredInRoster(e.name, e.store));
 }

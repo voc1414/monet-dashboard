@@ -34,7 +34,7 @@ import { npsStaffKey } from "@/lib/npsStaffMatch";
 import { buildNpsFuzzyLinks, invertNpsFuzzyLinks } from "@/lib/npsFuzzyLink";
 import { resolveStaffDisplayName } from "@/lib/staffDisplayName";
 import { fetchPdfData, matchesStylist, normalizeStylistName } from "@/hooks/useFankuruData";
-import { addFankuruSurveyOnlyRows } from "@/lib/surveyOnlyFankuru";
+import { addFankuruSurveyOnlyRows, hideRetiredSurveyOnlyRows } from "@/lib/surveyOnlyFankuru";
 import type { FankuruPdf } from "@/hooks/useFankuruData";
 import { useIsEffectiveAdmin } from "@/contexts/ViewRole";
 import { buildNoReportRows, isCurrentYearMonth } from "@/lib/adminNpsRows";
@@ -433,8 +433,8 @@ export default function StaffList() {
     }
     // ファンくるの担当者名の分（決まりは lib/surveyOnlyFankuru.ts。福島院 miki は名簿の表示名 Mika の行にする）
     addFankuruSurveyOnlyRows(found, fankuruAllData, filterMonthsResult, isReported);
-    return Array.from(found.values())
-      .filter((e) => !isRetiredStaff(e.name, e.store, ""))
+    // 退職者は名簿で退職なら（退職月が空欄でも）どの期間でも出さない（lib/surveyOnlyFankuru.ts）
+    return hideRetiredSurveyOnlyRows(Array.from(found.values()))
       .sort((a, b) => a.store.localeCompare(b.store, "ja") || a.name.localeCompare(b.name, "ja"));
   }, [isAdmin, staffListUnsorted, filteredNps, fankuruAllData, filterMonthsResult, npsFuzzyLinks]);
 
