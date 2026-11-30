@@ -13,7 +13,7 @@
  */
 
 import { normalizeStaffKey as aliasStaffKey } from "@/lib/staffNameAlias";
-import { RETIRED_FROM_MASTER } from "@/data/staffMaster";
+import { RETIRED_FROM_MASTER, STAFF_MASTER } from "@/data/staffMaster";
 
 // 退社スタッフ管理（DB連携が無いときのフォールバック）
 //
@@ -142,6 +142,25 @@ export function isRetiredStaff(staffName: string, storeName?: string, month?: st
   );
   if (!info) return false;
   return targetMonth >= info.retiredMonth;
+}
+
+/**
+ * 退職者かどうか（月を見ない）。名簿（Notion「全スタッフ一覧」の写し）で「退職」なら、
+ * 退職月が空欄でも退職とみなす。管理者向けスタッフ一覧の「月末報告書なし」の行に使う
+ * （2026-11-30 林さん指示「退職した人は全期間でも隠して」）。
+ * 照合は isRetiredStaff と同じ：呼び名は店舗とセット、本名・かなは店舗を問わない。名簿外の退職者・DB連携も見る。
+ */
+export function isRetiredInRoster(staffName: string, storeName: string): boolean {
+  if (isRetiredStaff(staffName, storeName, "9999-12")) return true;
+  const key = aliasStaffKey(staffName);
+  const store = storeName.trim();
+  return STAFF_MASTER.some(
+    (s) =>
+      s.status === "retired" &&
+      ((aliasStaffKey(s.displayName) === key && s.store === store) ||
+        aliasStaffKey(s.name) === key ||
+        aliasStaffKey(s.kana) === key)
+  );
 }
 
 /**

@@ -6,11 +6,11 @@
  * 足さない＝照合を緩めない。報告書の行のキーに当たらないNPS名だけを拾うので、
  *   - 1件の回答が「報告書の行」と「報告書なしの行」の両方に数えられることはない
  *   - 回答（担当者あり）がどちらにも出ない、ということもない
- * 退職者も、その期間に回答があれば出す（退職の判定でNPSを消さない）。
- * 集計対象外（isExcludedStaff）の人だけは、これまでどおり出さない。
+ * 退職者（名簿で退職。退職月が空欄でも退職）は、全期間を含むどの期間でも出さない
+ * （2026-11-30 林さん指示「退職した人は全期間でも隠して」）。集計対象外（isExcludedStaff）の人も出さない。
  */
 import { npsStaffKey } from "@/lib/npsStaffMatch";
-import { isExcludedStaff } from "@/lib/newBadge";
+import { isExcludedStaff, isRetiredInRoster } from "@/lib/newBadge";
 
 export interface NpsNameRecord {
   staff?: string;
@@ -56,6 +56,7 @@ export function buildNoReportRows(
     const key = npsStaffKey(name, store);
     if (reportedKeys.has(key) || found.has(key)) continue;
     if (isExcludedStaff(name)) continue;
+    if (isRetiredInRoster(name, store)) continue;
     found.set(key, { name, store });
   }
   return Array.from(found.values()).sort(

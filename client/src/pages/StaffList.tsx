@@ -24,7 +24,7 @@ import { useMonthlyReport } from "@/hooks/useMonthlyReport";
 import { useNpsData, filterByMonth } from "@/hooks/useNpsData";
 import { groupStaffReportsByStaff } from "@/lib/staffReportMetrics";
 import type { StaffReport } from "@/hooks/useMonthlyReport";
-import { isNewStaff, isRetiredStaff, isExcludedStaff } from "@/lib/newBadge";
+import { isNewStaff, isRetiredStaff } from "@/lib/newBadge";
 import { useStores } from "@/hooks/useStores";
 import { calculateUtilizationRate, getUtilizationColor, getUtilizationLabel } from "@/lib/utilizationRate";
 import { getNpsClass } from "@/lib/npsClass";
@@ -36,7 +36,7 @@ import { resolveStaffDisplayName } from "@/lib/staffDisplayName";
 import { fetchPdfData, matchesStylist, normalizeStylistName } from "@/hooks/useFankuruData";
 import type { FankuruPdf } from "@/hooks/useFankuruData";
 import { useIsEffectiveAdmin } from "@/contexts/ViewRole";
-import { buildNoReportRows, npsKeysOf, isCurrentYearMonth } from "@/lib/adminNpsRows";
+import { buildNoReportRows, isCurrentYearMonth } from "@/lib/adminNpsRows";
 
 
 const formatCurrency = (n: number) => {
@@ -282,20 +282,11 @@ export default function StaffList() {
     });
   }, [npsRecords, filterMonthsResult]);
 
-  // 期間内にNPS回答がある「店舗＋名前」（管理者向け: 退職者でも回答があれば一覧に残す判定に使う）
-  const npsKeysInPeriod = useMemo(() => npsKeysOf(filteredNps), [filteredNps]);
-
-  // 退社スタッフを除外。
-  // 管理者向けは、退職者でもその期間にNPS回答があれば残す（2026-11-30 林さん指示「退職でもその月に回答があれば出す」）。
-  // 例: 堀江院2nd Hiromi は退職月 2026-07 の後に 8月分の報告書を出しており、全期間では最新行（8月）で
-  // 退職と判定されて 6・7月のNPSごと消えていた。照合キーは NPS 欄と同じ npsStaffKey（本名のみ・緩めない）。
-  // スタッフ向けはこれまでどおり（退職者は出さない）。
+  // 退社スタッフを除外（管理者・スタッフとも同じ。報告書の行は退職月で判定＝PR#66より前と同じ）。
+  // PR#66 で入れた「退職者でもNPS回答があれば残す」は、2026-11-30 林さん指示「退職した人は全期間でも隠して」で取りやめ。
   const staffListActive = useMemo(() => {
-    return staffListUnsorted.filter((s) => {
-      if (!isRetiredStaff(s.name, s.storeNormalized, s.reportMonth)) return true;
-      return isAdmin && !isExcludedStaff(s.name) && npsKeysInPeriod.has(npsStaffKey(s.name, s.storeNormalized));
-    });
-  }, [staffListUnsorted, isAdmin, npsKeysInPeriod]);
+    return staffListUnsorted.filter((s) => !isRetiredStaff(s.name, s.storeNormalized, s.reportMonth));
+  }, [staffListUnsorted]);
 
   // 店舗一覧（フィルタ用）
   const [surveyOnlyStores, setSurveyOnlyStores] = useState<string[]>([]);
