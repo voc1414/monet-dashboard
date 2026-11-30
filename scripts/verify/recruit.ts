@@ -76,7 +76,7 @@ const ENDED = ["辞退", "お断り", "退職", "自然辞退", "入社前", "�
 /** 画面の STORE_ALIAS と同じ（照合は画面コードを使わないので、ここにも持つ） */
 const RENAME: Record<string, string> = { 本通り院: "本通院", 群馬: "高崎院" };
 
-function storeKey(r: RecruitRow): string {
+export function storeKey(r: RecruitRow): string {
   const hope = r.hope === "その他" ? "" : r.hope;
   const raw = r.store || hope;
   return raw ? (RENAME[raw] ?? raw) : "店舗未定";
@@ -102,7 +102,7 @@ function addAbsentMasterStores(stores: RecruitScreen["stores"], master: RecruitM
   if (added && !stores["全店合計"]) stores["全店合計"] = { ...ZERO_COUNTS };
 }
 
-function kind(employment: string): 0 | 1 | 2 {
+export function kind(employment: string): 0 | 1 | 2 {
   if (employment === "パート") return 1;
   if (/^(正社員|時短正社員[AB]?|日短正社員[AB]?)$/.test(employment)) return 0;
   return 2;

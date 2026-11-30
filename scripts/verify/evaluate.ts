@@ -10,6 +10,7 @@ import { summarizeTasks, type TaskLogEntry, type TaskStatus } from "@/lib/taskSu
 import ratesJson from "../../client/src/data/recruitHeadcount.json";
 import { evaluateRecruit, type RecruitScreen, type RecruitSource } from "./recruit";
 import { evaluateNps, type NpsScreen, type NpsSource } from "./nps";
+import { evaluateRecruitDetail, type RecruitDetailScreen } from "./recruitDetail";
 import { GBP_SLOTS, LOG_TASKS, SNAPSHOT_LAG_MS, SYNC_GBP_SNAPSHOT, SYNC_TASK_SNAPSHOT, TASK_SLOTS, VERIFY_ROW_IDS, groupOf } from "./items";
 
 export type StoreRow = { name: string; area: string; openedOn: string | null; seats?: number | null; idealStaff?: number | null; idealPart?: number | null };
@@ -37,6 +38,7 @@ export type ScreenData = {
   tasks: Record<string, TaskFields> | null;
   recruit?: RecruitScreen | null;
   nps?: NpsScreen | null;
+  recruitDetail?: RecruitDetailScreen | null;
 };
 
 /** 日本時間の暦で、いまの先月 "YYYY-MM"。 */
@@ -226,6 +228,7 @@ export function evaluate(source: SourceData, screen: ScreenData, now: Date): Ite
     { 社員: ratesJson.perSeat.社員, パート: ratesJson.perSeat.パート },
   ));
 
+  items.push(...evaluateRecruitDetail(source.recruit ?? null, screen.recruitDetail ?? null).items);
   items.push(...evaluateNps(source.nps ?? null, screen.nps ?? null).items);
 
   if (items.length !== VERIFY_ROW_IDS.length) {

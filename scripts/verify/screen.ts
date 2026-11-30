@@ -10,6 +10,7 @@ import { VerifySafeError } from "./compare";
 import type { GbpFields, ScreenData, TaskFields } from "./evaluate";
 import type { RecruitScreen } from "./recruit";
 import { TASK_NAME_TO_SLOT } from "./items";
+import { readRecruitDetailScreen } from "./recruitDetailScreen";
 
 const require = createRequire(resolve(dirname(fileURLToPath(import.meta.url)), "package.json"));
 
@@ -128,6 +129,13 @@ export async function readScreen(base = process.env.VERIFY_BASE_URL || DEFAULT_B
     } catch {
       console.log("screen-read-failed recruit");
       screen.recruit = null;
+    }
+    try {
+      // 採用画面を開いたまま、店の窓を1店ずつ読む（R15〜R17）
+      screen.recruitDetail = screen.recruit ? await readRecruitDetailScreen(page) : null;
+    } catch {
+      console.log("screen-read-failed recruit-detail");
+      screen.recruitDetail = null;
     }
   } finally {
     await context.close().catch(() => undefined);
