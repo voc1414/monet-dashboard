@@ -1,5 +1,5 @@
 {
- "syncedAt": "2026-11-30T01:34:09.067Z",
+ "syncedAt": "2026-11-30T02:34:20.261Z",
  "rowCount": 113,
  "options": {
   "stage": [
@@ -109,7 +109,7 @@
    "count": 3
   },
   {
-   "store": "",
+   "store": "土橋院",
    "hope": "土橋院",
    "employment": "",
    "stage": "事前ヒアリング待ち",
@@ -118,7 +118,7 @@
    "count": 2
   },
   {
-   "store": "",
+   "store": "岡本院",
    "hope": "岡本院",
    "employment": "",
    "stage": "事前ヒアリング待ち",
@@ -127,22 +127,13 @@
    "count": 1
   },
   {
-   "store": "",
+   "store": "春日院",
    "hope": "春日院",
    "employment": "",
    "stage": "事前ヒアリング待ち",
    "oldStatus": "",
    "dashboardTarget": false,
    "count": 1
-  },
-  {
-   "store": "",
-   "hope": "福島院",
-   "employment": "",
-   "stage": "事前ヒアリング待ち",
-   "oldStatus": "",
-   "dashboardTarget": false,
-   "count": 2
   },
   {
    "store": "楽々園院",
@@ -152,6 +143,15 @@
    "oldStatus": "事前ヒアリング待ち",
    "dashboardTarget": false,
    "count": 1
+  },
+  {
+   "store": "福島院",
+   "hope": "福島院",
+   "employment": "",
+   "stage": "事前ヒアリング待ち",
+   "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 2
   },
   {
    "store": "堀江院2nd",
@@ -604,7 +604,7 @@
    "count": 8
   },
   {
-   "store": "",
+   "store": "堀江院",
    "hope": "堀江院",
    "employment": "",
    "stage": "自然辞退",
@@ -613,7 +613,7 @@
    "count": 5
   },
   {
-   "store": "",
+   "store": "楽々園院",
    "hope": "楽々園院",
    "employment": "",
    "stage": "自然辞退",
@@ -622,7 +622,7 @@
    "count": 1
   },
   {
-   "store": "",
+   "store": "福島院",
    "hope": "福島院",
    "employment": "",
    "stage": "自然辞退",
