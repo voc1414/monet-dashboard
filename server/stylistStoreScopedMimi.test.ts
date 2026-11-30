@@ -29,9 +29,8 @@ describe("店舗を限った別名（堀江院2nd ミミ → 安達 まり）", 
     }
   });
   it("他の店舗のミミは誰にも寄せない", () => {
-    // 姪浜院 尾上 みゆき は今回の変更より前から「ミミ」に当たる（既存の照合のまま・この変更では触らない）
-    const preExisting = new Set(["姪浜院 尾上みゆき"]);
-    for (const s of STAFF_MASTER.filter((x) => x.store !== "堀江院2nd" && !preExisting.has(`${x.store} ${x.name}`))) {
+    // 姪浜院 尾上みゆき（「オガ[ミミ]ユキ」）にも当てない（姓名結合の読みのつなぎ目は部分一致に使わない）
+    for (const s of STAFF_MASTER.filter((x) => x.store !== "堀江院2nd")) {
       expect(matchesStylist("ミミ", s.displayName || s.name, s.store)).toBe(false);
     }
     expect(GENERATED_ALIAS_TO_CANONICAL[aliasKey("ミミ")]).toBeUndefined();

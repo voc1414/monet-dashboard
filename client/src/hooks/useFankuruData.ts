@@ -16,6 +16,7 @@ import {
   GENERATED_ALIAS_TO_CANONICAL,
   STAFF_STORE_BY_NAME,
   storeScopedDisplayName,
+  isJoinedReadingAlias,
 } from "@/lib/stylistAlias";
 import { canonicalizeStaffName } from "@/lib/staffNameAlias";
 import { isRetiredStaff } from "@/lib/newBadge";
@@ -427,7 +428,8 @@ export function matchesStylist(stylistRaw: string, staffName: string, store?: st
   //   "いのうえけいこ" と "まえだけいこ" の両方に含まれる）は部分一致を諦める＝未マッチにする。
   if (partialSet && !isAmbiguousPartialInput(staffStore, key)) {
     for (const alias of partialSet) {
-      if (nameContain(key, alias)) return true;
+      // 姓名結合の読みは「入力がそれを含む」向きだけ。つなぎ目をまたいだ字（"オガ[ミミ]ユキ"）には当てない
+      if (isJoinedReadingAlias(alias) ? key === alias || (!(isAsciiName(key) && isAsciiName(alias)) && key.length >= 2 && key.includes(alias)) : nameContain(key, alias)) return true;
     }
   }
 
