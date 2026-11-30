@@ -29,15 +29,15 @@ const SNAP: RecruitSnapshot = {
   ],
 };
 
-function render(seats: number | null, idealStaff: number | null = null) {
-  const s = summarizeRecruit(SNAP, ["テスト院"]);
-  const row = s.stores.find((r) => r.store === "テスト院")!;
-  const slots = slotsForStore(row, { name: "テスト院", seats, idealStaff, idealPart: null });
+function render(seats: number | null, idealStaff: number | null = null, idealPart: number | null = null, store = "テスト院") {
+  const s = summarizeRecruit(SNAP, ["テスト院", "空の院"]);
+  const row = s.stores.find((r) => r.store === store)!;
+  const slots = slotsForStore(row, { name: store, seats, idealStaff, idealPart });
   const people = [
     { name: "山田 花子", store: "テスト院", hope: "", employment: "日短正社員A", stage: "入社済" },
     { name: "佐藤 一郎", store: "テスト院", hope: "", employment: "パート", stage: "入社済" },
   ];
-  return renderToStaticMarkup(createElement(RecruitStoreDetail, { row, slots, people }));
+  return renderToStaticMarkup(createElement(RecruitStoreDetail, { row, slots, people: store === "テスト院" ? people : [] }));
 }
 
 function sectionText(html: string, title: string): string {
@@ -57,7 +57,8 @@ describe("採用の店の詳細窓", () => {
   it("見出しが決めた順に並ぶ（黒背景・白文字）", () => {
     const html = render(6).replace(/<!-- -->/g, "");
     const titles = [...html.matchAll(/【([^】]+)】/g)].map((m) => m[1]);
-    expect(titles).toEqual(["席数", "理想", "在籍の内訳", "在籍の人", "採用予定", "選考中（フェーズ別）", "内定未契約", "あと", "数えていない人", "終了"]);
+    // 内定未契約は0人なので見出しごと出ない
+    expect(titles).toEqual(["席数", "理想", "在籍の内訳", "在籍の人", "採用予定", "選考中（フェーズ別）", "あと", "数えていない人", "終了"]);
     expect(html).toContain("bg-black");
     expect(html).toContain("text-white");
     expect(html).not.toContain("<details");
@@ -75,19 +76,46 @@ describe("採用の店の詳細窓", () => {
 
   it("在籍の内訳は1行1項目（パートも出す）", () => {
     const t = sectionText(render(6), "在籍の内訳");
-    expect(countOf(t, "正社員")).toBe(0);
-    expect(countOf(t, "時短")).toBe(0);
+    expect(countOf(t, "正社員")).toBeNull();
+    expect(countOf(t, "時短")).toBeNull();
     expect(countOf(t, "日短")).toBe(1);
     expect(countOf(t, "パート")).toBe(2);
   });
 
-  it("選考中は6フェーズを0人も含めて選考の進む順に出す", () => {
+  it("選考中は1人以上のフェーズだけ、選考の進む順に出す", () => {
     const t = sectionText(render(6), "選考中（フェーズ別）");
-    const order = ["事前ヒアリング待ち", "事前ヒアリング済み", "見学待ち", "面接予定", "空き待ち", "内定済み未契約"];
-    const idx = order.map((k) => t.indexOf(k));
-    expect(idx.every((i) => i >= 0)).toBe(true);
-    expect([...idx].sort((a, b) => a - b)).toEqual(idx);
+    expect(countOf(t, "事前ヒアリング待ち")).toBe(2);
+    for (const k of ["事前ヒアリング済み", "見学待ち", "面接予定", "空き待ち", "内定済み未契約"]) expect(t).not.toContain(k);
     expect(t).toContain("選考中の計");
+  });
+
+  it("人数0の行はどこにも出さない", () => {
+    const html = render(6).replace(/<!-- -->/g, "");
+    expect(html).not.toMatch(/>0名</);
+    expect(html).not.toContain("内定済み契約完了");
+    expect(html).not.toContain("自然辞退");
+  });
+
+  it("見出しの下が全部0なら見出しごと出さない（席数・理想は残す）", () => {
+    const html = render(4, null, null, "空の院").replace(/<!-- -->/g, "");
+    const titles = [...html.matchAll(/【([^】]+)】/g)].map((m) => m[1]);
+    expect(titles).toEqual(["席数", "理想", "あと"]);
+    expect(html).not.toContain("recruit-people");
+  });
+
+  it("あとが社員・パートとも0なら【あと】ごと出さない。片方だけ0ならその行だけ消す", () => {
+    // 理想 社員2 − 在籍1 − 採用予定1 = 0、パート 2 − 2 = 0
+    const both = render(6, 2, 2).replace(/<!-- -->/g, "");
+    expect(both).not.toContain("【あと】");
+    // 理想 社員2 → 0、パート 3 − 2 = 1
+    const one = sectionText(render(6, 2), "あと");
+    expect(countOf(one, "社員")).toBeNull();
+    expect(countOf(one, "パート")).toBe(1);
+  });
+
+  it("理想が無い（席数も無い）ときのあとは未設定のまま出す", () => {
+    const t = sectionText(render(null), "あと");
+    expect(t).toContain("未設定");
   });
 
   it("入社前は数えていない人、お断り・退職は終了に分かれる（数はそのまま）", () => {
@@ -99,7 +127,8 @@ describe("採用の店の詳細窓", () => {
     expect(notCounted).not.toContain("退職");
     expect(countOf(ended, "退職")).toBe(5);
     expect(countOf(ended, "お断り")).toBe(2);
-    expect(ended).toContain("自然辞退");
+    expect(ended).not.toContain("自然辞退");
+    expect(ended).not.toContain("辞退<");
     expect(ended).not.toContain("入社前");
   });
 
