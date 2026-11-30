@@ -166,6 +166,20 @@ const STORE_SCOPED_EXCEPTIONS: Array<{ store: string; name: string; alias: strin
 /** 店舗を限った別名のキー（全店舗の逆引き表から外すため） */
 const STORE_SCOPED_KEYS = new Set(STORE_SCOPED_EXCEPTIONS.map((e) => aliasKey(e.alias)));
 
+/**
+ * 店舗を限った打ち間違いなら、その人の名簿の表示名を返す（例: 福島院の「miki」→「Mika」）。
+ * 当たらなければ undefined（呼び出し側は今までどおり normalizeStylistName を使う）。
+ * ファンくるの担当者名から一覧の行を作るときに使う。その店舗の中だけを見るので、他の店舗の同じ綴りは変わらない。
+ */
+export function storeScopedDisplayName(store: string, stylist: string): string | undefined {
+  const key = aliasKey(stylist);
+  const st = (store || "").trim();
+  const e = STORE_SCOPED_EXCEPTIONS.find((x) => x.store === st && aliasKey(x.alias) === key);
+  if (!e) return undefined;
+  const m = STAFF_MASTER.find((s) => s.name === e.name && s.store === e.store);
+  return m ? m.displayName || m.name : undefined;
+}
+
 type StaffAlias = {
   name: string;
   store: string;

@@ -16,7 +16,7 @@ import DashboardLayout from "@/components/DashboardLayout";
 import { useNpsData, getAvailableMonths } from "@/hooks/useNpsData";
 import { useMonthlyReport } from "@/hooks/useMonthlyReport";
 import { normalizeStaffKey } from "@/lib/staffNameAlias";
-import { fetchPdfData, matchesStylist, normalizeStylistName } from "@/hooks/useFankuruData";
+import { fetchPdfData, matchesStylist, normalizeStylistName, fankuruRowName } from "@/hooks/useFankuruData";
 import type { FankuruPdf } from "@/hooks/useFankuruData";
 import { getNpsClass } from "@/lib/npsClass";
 import { isNewStaff, isRetiredStaff, isRetiredInRoster } from "@/lib/newBadge";
@@ -108,7 +108,8 @@ export default function SurveyList() {
     for (const [storeName, pdfs] of Object.entries(fankuruAllData)) {
       for (const pdf of pdfs) {
         if (!pdf.stylist || pdf.stylist.trim() === "") continue;
-        const canonicalName = normalizeStylistName(pdf.stylist);
+        // 店舗を限った打ち間違い（福島院 miki → Mika）は名簿の表示名で行を作る。他の店舗は今までどおり
+        const canonicalName = fankuruRowName(storeName, pdf.stylist);
         const key = `${normalizeName(canonicalName)}__${storeName}`;
         if (!map.has(key)) {
           map.set(key, { name: canonicalName, store: storeName });
