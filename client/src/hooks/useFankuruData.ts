@@ -15,6 +15,7 @@ import {
   isAmbiguousPartialInput,
   GENERATED_ALIAS_TO_CANONICAL,
   STAFF_STORE_BY_NAME,
+  storeScopedDisplayName,
 } from "@/lib/stylistAlias";
 import { canonicalizeStaffName } from "@/lib/staffNameAlias";
 import { isRetiredStaff } from "@/lib/newBadge";
@@ -318,6 +319,15 @@ export function normalizeStylistName(name: string): string {
   const merged = getMergedAliasMap();
   const hit = merged[trimmed.toLowerCase()] ?? merged[aliasKey(trimmed)];
   return canonicalizeStaffName(hit ?? trimmed);
+}
+
+/**
+ * ファンくるの担当者名から一覧の行を作るときの名前（店舗付き）。
+ * 店舗を限った打ち間違い（lib/stylistAlias.ts の STORE_SCOPED_EXCEPTIONS。例: 福島院「miki」）は
+ * 名簿の表示名（「Mika」）にそろえる。それ以外は normalizeStylistName と同じ＝他の店舗は今までどおり。
+ */
+export function fankuruRowName(store: string, stylist: string): string {
+  return storeScopedDisplayName(store, stylist) ?? normalizeStylistName(stylist);
 }
 
 /**

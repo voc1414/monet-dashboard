@@ -34,6 +34,7 @@ import { npsStaffKey } from "@/lib/npsStaffMatch";
 import { buildNpsFuzzyLinks, invertNpsFuzzyLinks } from "@/lib/npsFuzzyLink";
 import { resolveStaffDisplayName } from "@/lib/staffDisplayName";
 import { fetchPdfData, matchesStylist, normalizeStylistName } from "@/hooks/useFankuruData";
+import { addFankuruSurveyOnlyRows } from "@/lib/surveyOnlyFankuru";
 import type { FankuruPdf } from "@/hooks/useFankuruData";
 import { useIsEffectiveAdmin } from "@/contexts/ViewRole";
 import { buildNoReportRows, isCurrentYearMonth } from "@/lib/adminNpsRows";
@@ -430,22 +431,8 @@ export default function StaffList() {
       const key = npsStaffKey(name, r.storeShort);
       if (!found.has(key)) found.set(key, { name, store: r.storeShort, fankuruCount: 0 });
     }
-    for (const [store, pdfs] of Object.entries(fankuruAllData)) {
-      for (const pdf of pdfs) {
-        if (!pdf.stylist || pdf.stylist.trim() === "") continue;
-        if (filterMonthsResult !== "all" && !filterMonthsResult.includes(pdf.yearMonth)) continue;
-        if (isReported(pdf.stylist, store) || isReported(normalizeStylistName(pdf.stylist), store)) continue;
-        const existing = Array.from(found.values()).find(
-          (e) => e.store === store && (matchesStylist(pdf.stylist, e.name, store) || npsStaffKey(e.name, store) === npsStaffKey(normalizeStylistName(pdf.stylist), store))
-        );
-        if (existing) {
-          existing.fankuruCount++;
-        } else {
-          const name = normalizeStylistName(pdf.stylist);
-          found.set(npsStaffKey(name, store), { name, store, fankuruCount: 1 });
-        }
-      }
-    }
+    // ファンくるの担当者名の分（決まりは lib/surveyOnlyFankuru.ts。福島院 miki は名簿の表示名 Mika の行にする）
+    addFankuruSurveyOnlyRows(found, fankuruAllData, filterMonthsResult, isReported);
     return Array.from(found.values())
       .filter((e) => !isRetiredStaff(e.name, e.store, ""))
       .sort((a, b) => a.store.localeCompare(b.store, "ja") || a.name.localeCompare(b.name, "ja"));
