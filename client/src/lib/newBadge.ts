@@ -64,7 +64,7 @@ function retiredByFullName(staffName: string, targetMonth: string): boolean | nu
 }
 
 /** 集計対象外スタッフかどうか（店舗・月に関係なく判定） */
-function isExcludedStaff(staffName: string): boolean {
+export function isExcludedStaff(staffName: string): boolean {
   const key = aliasStaffKey(staffName);
   return EXCLUDED_STAFF.some((n) => aliasStaffKey(n) === key);
 }
