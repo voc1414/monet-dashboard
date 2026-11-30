@@ -14,6 +14,7 @@
 
 import { normalizeStaffKey as aliasStaffKey } from "@/lib/staffNameAlias";
 import { RETIRED_FROM_MASTER, STAFF_MASTER } from "@/data/staffMaster";
+import { storeScopedStaffName } from "@/lib/stylistAlias";
 
 // 退社スタッフ管理（DB連携が無いときのフォールバック）
 //
@@ -154,6 +155,9 @@ export function isRetiredInRoster(staffName: string, storeName: string): boolean
   if (isRetiredStaff(staffName, storeName, "9999-12")) return true;
   const key = aliasStaffKey(staffName);
   const store = storeName.trim();
+  // 店舗を限った呼び名（lib/stylistAlias.ts STORE_SCOPED_EXCEPTIONS。例: 堀江院2nd「Akiko」＝池内 亜希子）。その店舗の名簿の人が退職なら退職
+  const scoped = storeScopedStaffName(store, staffName);
+  if (scoped && STAFF_MASTER.some((s) => s.name === scoped && s.store === store && s.status === "retired")) return true;
   return STAFF_MASTER.some(
     (s) =>
       s.status === "retired" &&

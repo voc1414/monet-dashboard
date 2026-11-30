@@ -164,6 +164,9 @@ const STORE_SCOPED_EXCEPTIONS: Array<{ store: string; name: string; alias: strin
   { store: "福島院", name: "松野 美香", alias: "miki" },
   // 堀江院2ndのファンくる「ミミ」は安達 まり（Mimi）と同一人物（林さん確認 2026-11-30 18:20「おなじです」）
   { store: "堀江院2nd", name: "安達 まり", alias: "ミミ" },
+  // 堀江院2ndの「Akiko」（NPS・ファンくる）は退職した池内 亜希子（表示名 Aki）（林さん確認 2026-11-30 19:26「そう」）。
+  // 堀江院の Akiko（小池明子・在籍）とは別人なので、堀江院2ndだけに当てる
+  { store: "堀江院2nd", name: "池内 亜希子", alias: "Akiko" },
 ];
 /** 店舗を限った別名のキー（全店舗の逆引き表から外すため） */
 const STORE_SCOPED_KEYS = new Set(STORE_SCOPED_EXCEPTIONS.map((e) => aliasKey(e.alias)));
@@ -180,6 +183,16 @@ export function storeScopedDisplayName(store: string, stylist: string): string |
   if (!e) return undefined;
   const m = STAFF_MASTER.find((s) => s.name === e.name && s.store === e.store);
   return m ? m.displayName || m.name : undefined;
+}
+
+/**
+ * 店舗を限った打ち間違い・呼び名なら、その人の名簿の氏名を返す（例: 堀江院2ndの「Akiko」→「池内 亜希子」）。
+ * 当たらなければ undefined。退職の判定（newBadge.ts isRetiredInRoster）で、NPSの呼び名から名簿の人を引くのに使う。
+ */
+export function storeScopedStaffName(store: string, name: string): string | undefined {
+  const key = aliasKey(name);
+  const st = (store || "").trim();
+  return STORE_SCOPED_EXCEPTIONS.find((x) => x.store === st && aliasKey(x.alias) === key)?.name;
 }
 
 type StaffAlias = {
