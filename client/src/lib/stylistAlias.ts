@@ -155,6 +155,17 @@ const MANUAL_EXCEPTIONS: Record<string, string[]> = {
   "山口純奈": ["純菜"],
 };
 
+/**
+ * 店舗を限った打ち間違い。MANUAL_EXCEPTIONS と同じ①の種類だが、**その店舗の担当者欄にだけ**当てる。
+ * 全店舗の逆引き表（GENERATED_ALIAS_TO_CANONICAL）には載せない＝他の店舗の同じ綴りは誰にも寄せない。
+ */
+const STORE_SCOPED_EXCEPTIONS: Array<{ store: string; name: string; alias: string }> = [
+  // 福島院のファンくる「miki」は松野 美香（Mika）の打ち間違い（林さん確認 2026-11-30 17:21「mikiは mikaの間違いかな」「mikiの紐づけもやってOK」）
+  { store: "福島院", name: "松野 美香", alias: "miki" },
+];
+/** 店舗を限った別名のキー（全店舗の逆引き表から外すため） */
+const STORE_SCOPED_KEYS = new Set(STORE_SCOPED_EXCEPTIONS.map((e) => aliasKey(e.alias)));
+
 type StaffAlias = {
   name: string;
   store: string;
@@ -193,6 +204,9 @@ const STAFF_ALIASES: StaffAlias[] = (() => {
   const built = STAFF_MASTER.map((s) => {
     const aliases = generateAliases(s);
     for (const extra of MANUAL_EXCEPTIONS[s.name] ?? []) aliases.add(aliasKey(extra));
+    for (const e of STORE_SCOPED_EXCEPTIONS) {
+      if (e.name === s.name && e.store === s.store) aliases.add(aliasKey(e.alias));
+    }
     return {
       name: s.name,
       store: s.store,
@@ -456,6 +470,7 @@ export const GENERATED_ALIAS_TO_CANONICAL: Record<string, string> = (() => {
   const owners = new Map<string, Set<string>>();
   for (const s of STAFF_ALIASES) {
     for (const a of s.aliases) {
+      if (STORE_SCOPED_KEYS.has(a)) continue; // 店舗を限った別名は、店舗が分からない場面では使わない
       const names = owners.get(a) ?? new Set<string>();
       names.add(s.name);
       owners.set(a, names);
