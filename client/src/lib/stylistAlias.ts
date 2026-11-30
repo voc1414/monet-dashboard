@@ -162,6 +162,8 @@ const MANUAL_EXCEPTIONS: Record<string, string[]> = {
 const STORE_SCOPED_EXCEPTIONS: Array<{ store: string; name: string; alias: string }> = [
   // 福島院のファンくる「miki」は松野 美香（Mika）の打ち間違い（林さん確認 2026-11-30 17:21「mikiは mikaの間違いかな」「mikiの紐づけもやってOK」）
   { store: "福島院", name: "松野 美香", alias: "miki" },
+  // 堀江院2ndのファンくる「ミミ」は安達 まり（Mimi）と同一人物（林さん確認 2026-11-30 18:20「おなじです」）
+  { store: "堀江院2nd", name: "安達 まり", alias: "ミミ" },
 ];
 /** 店舗を限った別名のキー（全店舗の逆引き表から外すため） */
 const STORE_SCOPED_KEYS = new Set(STORE_SCOPED_EXCEPTIONS.map((e) => aliasKey(e.alias)));
