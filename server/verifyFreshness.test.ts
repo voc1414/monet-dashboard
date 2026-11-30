@@ -1,3 +1,4 @@
+import { expectedDetailLines } from "../scripts/verify/recruitDetail";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
@@ -104,6 +105,8 @@ describe("照合ジョブ", () => {
         const e = expectedRecruit(src.recruit!);
         return { ...e, counted: e.rows };
       })(),
+      // 採用の店の窓（R15〜R17）。画面も元データどおり
+      recruitDetail: { buttons: Object.keys(expectedDetailLines(src.recruit!)), stores: expectedDetailLines(src.recruit!) },
       // NPS（架空の1人・1件）。画面も元データどおり
       nps: (() => {
         const v = { all: [{ name: "NPS_NAME_TOKEN", store: "STORE_NPS", count: 1, score: "100", kind: "main" }], "2026-11": [{ name: "NPS_NAME_TOKEN", store: "STORE_NPS", count: 1, score: "100", kind: "main" }] };
