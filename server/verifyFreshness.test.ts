@@ -104,6 +104,16 @@ describe("照合ジョブ", () => {
         const e = expectedRecruit(src.recruit!);
         return { ...e, counted: e.rows };
       })(),
+      // NPS（架空の1人・1件）。画面も元データどおり
+      nps: (() => {
+        const v = { all: [{ name: "NPS_NAME_TOKEN", store: "STORE_NPS", count: 1, score: "100", kind: "main" }], "2026-11": [{ name: "NPS_NAME_TOKEN", store: "STORE_NPS", count: 1, score: "100", kind: "main" }] };
+        return { adminStaff: v, staffStaff: v, adminSurvey: v, staffSurvey: v };
+      })(),
+    };
+    src.nps = {
+      answers: [{ month: "2026-11", store: "STORE_NPS", staff: "NPS_NAME_TOKEN", score: 10 }],
+      reports: [],
+      roster: [{ name: "NPS_NAME_TOKEN", displayName: "NPS_NAME_TOKEN", kana: "", store: "STORE_NPS", retired: false, retiredMonth: null }],
     };
     screen.tasks!["02"] = { ...screen.tasks!["02"], count: "987654", reason: "REASON_TOKEN" };
     const items = evaluate(src, screen, NOW);
@@ -113,6 +123,8 @@ describe("照合ジョブ", () => {
     expect(text).not.toContain("REASON_TOKEN");
     expect(text).not.toContain("987654");
     expect(text).not.toContain("院");
+    expect(text).not.toContain("NPS_NAME_TOKEN");
+    expect(text).not.toContain("STORE_NPS");
     expect(text).toContain("\"H1\"");
     const body = issueBody("2026-11-29T00:00:00.000Z", items, "result");
     expect(body).not.toContain("STORE_");

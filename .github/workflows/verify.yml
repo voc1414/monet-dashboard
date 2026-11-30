@@ -23,7 +23,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -41,6 +41,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERIFY_ISSUE: "1"
           VERIFY_BASE_URL: https://voc1414.github.io/monet-dashboard/admin-view
+          VERIFY_STAFF_BASE_URL: https://voc1414.github.io/monet-dashboard
         run: npx tsx scripts/verify/run.ts
       - name: 結果を保存
         if: success()

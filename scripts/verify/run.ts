@@ -8,7 +8,9 @@ import { fileURLToPath } from "node:url";
 import { VerifySafeError, publicText, summarizeCounts, toPublicResult } from "./compare";
 import { evaluate } from "./evaluate";
 import { openIssueIfNeeded } from "./issue";
-import { readSources } from "./notion";
+import { readRoster, readSources } from "./notion";
+import { npsPeriods, readNpsSource } from "./nps";
+import { readNpsScreen } from "./npsScreen";
 import { readScreen } from "./screen";
 
 const OUT = resolve(dirname(fileURLToPath(import.meta.url)), "../../client/public/verify/latest.json");
@@ -16,8 +18,11 @@ const OUT = resolve(dirname(fileURLToPath(import.meta.url)), "../../client/publi
 async function main(): Promise<void> {
   const started = Date.now();
   const checkedAt = new Date().toISOString();
-  const source = await readSources();
+  const source: Parameters<typeof evaluate>[0] = await readSources();
   const screen = await readScreen();
+  const npsSource = await readNpsSource(await readRoster());
+  source.nps = npsSource;
+  screen.nps = npsSource ? await readNpsScreen(npsPeriods(npsSource.answers, npsSource.reports), npsPeriods(npsSource.answers)) : null;
   const items = evaluate(source, screen, new Date());
   const text = publicText(toPublicResult(checkedAt, items));
   if (!text) {
