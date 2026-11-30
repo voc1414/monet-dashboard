@@ -236,7 +236,11 @@ export function isNaitei(c: Pick<RecruitCell, "stage" | "oldStatus">): boolean {
   return c.stage.trim() === NAITEI_MIKEIYAKU || c.oldStatus.trim() === NAITEI_MIKEIYAKU;
 }
 
-/** 表示の並び: 店舗マスタの順 → それ以外（岡山新店など、名前順） → 店舗未定 */
+/**
+ * 表示の並び: 店舗マスタの順 → それ以外（岡山新店など、名前順） → 店舗未定。
+ * storeOrder は店舗マスタの名前。別名は STORE_ALIAS でそろえ、すでに行がある店は足さない。
+ * マスタにあって cells が無い店は、在籍0・採用予定0の行にする（席数から理想と残りを出すため）。
+ */
 export function summarizeRecruit(snap: RecruitSnapshot, storeOrder: string[]): RecruitSummary {
   const rows = new Map<string, StoreRow>();
   const total = emptyRow("全店合計");
@@ -268,6 +272,12 @@ export function summarizeRecruit(snap: RecruitSnapshot, storeOrder: string[]): R
       else if (c.stage.trim() === "退職") dashboardTarget.retired += c.count;
       else dashboardTarget.other += c.count;
     }
+  }
+
+  for (const name of storeOrder) {
+    const store = storeOf({ store: name, hope: "" });
+    if (store === UNDECIDED) continue;
+    if (!rows.has(store)) rows.set(store, emptyRow(store));
   }
 
   const rank = (s: string): number => {

@@ -146,6 +146,41 @@ describe("理想の自動算出と残り枠", () => {
     expect(verifySlotKeys(t).remaining).toBe("12/14");
   });
 
+  it("12/14の固定例に、0人・席4の店を足すと残りは社員16・パート16", () => {
+    const cell = (store: string, employment: string, stage: string, count: number) => ({
+      store, hope: "", employment, stage, oldStatus: "", dashboardTarget: false, count,
+    });
+    const snap: RecruitSnapshot = {
+      syncedAt: "2026-11-29T00:00:00+09:00",
+      rowCount: 11,
+      options: { stage: ["入社済", "入社前"], employment: ["正社員", "パート"], store: [] },
+      cells: [
+        cell("新店", "正社員", "入社前", 1),
+        cell("超過院", "正社員", "入社済", 6),
+        cell("超過院", "パート", "入社済", 4),
+      ],
+    };
+    const master = [
+      { name: "既存", seats: 9, idealStaff: 9, idealPart: 12 },
+      { name: "新店", seats: 4, idealStaff: null, idealPart: null },
+      { name: "超過院", seats: 4, idealStaff: null, idealPart: null },
+      { name: "空院", seats: 4, idealStaff: null, idealPart: null },
+    ];
+    const summary = summarizeRecruit(snap, master.map((s) => s.name));
+    const map = attachSlots(summary.stores, master);
+    const slotsOf = (names: string[]) => names.map((name) => map.get(name)!);
+    expect(sumSlots(slotsOf(["既存", "新店", "超過院"])).remaining).toEqual({ 社員: 12, パート: 14 });
+    const empty = map.get("空院")!;
+    expect(summary.stores.filter((r) => r.store === "空院")).toHaveLength(1);
+    expect(summary.stores.find((r) => r.store === "空院")!.active.total).toBe(0);
+    expect(summary.stores.find((r) => r.store === "空院")!.planned.total).toBe(0);
+    expect(empty.seats).toBe(4);
+    expect(empty.ideal).toEqual({ 社員: 4, パート: 2 });
+    expect(empty.remaining).toEqual({ 社員: 4, パート: 2 });
+    expect(verifySlotKeys(map.get("超過院")!).remaining).toBe("0/0");
+    expect(sumSlots(slotsOf(["既存", "新店", "超過院", "空院"])).remaining).toEqual({ 社員: 16, パート: 16 });
+  });
+
   it("席を付けても在籍と採用予定は変わらない。群馬は高崎院に入り、マスタに無い店の席は空", () => {
     const snap: RecruitSnapshot = {
       syncedAt: "2026-11-29T00:00:00+09:00",
