@@ -34,6 +34,8 @@ export type StaffMasterEntry = {
   status: "active" | "retired";
   /** "YYYY-MM"。この月以降のデータを除外する。在籍者は null */
   retiredMonth: string | null;
+  /** 店舗を移った人だけ。Notion「店舗の履歴」（例「土橋院 〜2026-11 / 本通り院 2026-12〜」） */
+  storeHistory?: string;
 };
 
 export const STAFF_MASTER: StaffMasterEntry[] = [

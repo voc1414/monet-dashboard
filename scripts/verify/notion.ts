@@ -230,6 +230,8 @@ export async function readRoster(token = process.env.NOTION_TOKEN): Promise<Rost
         store: typed(p["店舗"]),
         retired: employment === "退職",
         retiredMonth: typed(p["退職月"]) || null,
+        // 店舗を移った人だけ書く列（例「土橋院 〜2026-11 / 本通り院 2026-12〜」）。列が無い・空なら名簿の店舗だけで見る
+        storeHistory: typed(p["店舗の履歴"]),
       };
     })
     .filter((r) => r.name);
