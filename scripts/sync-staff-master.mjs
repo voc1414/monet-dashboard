@@ -125,6 +125,7 @@ async function readRows() {
       採用・在籍: props["採用・在籍"]?.select?.name ?? "",
       進捗: props["進捗"]?.select?.name ?? "",
       退職月: plain(props["退職月"]) || null,
+      店舗の履歴: plain(props["店舗の履歴"]),
     };
   });
 }
@@ -142,7 +143,9 @@ const staff = rows
     // 退職判定は「採用・在籍」。空のときだけ従来の「進捗」を予備に使う
     const employment = (r["採用・在籍"] ?? "").trim() || (r["進捗"] ?? "").trim();
     const status = employment === "退職" ? "retired" : "active";
-    return { name, store, displayName, kana, status, retiredMonth };
+    // 店舗を移った人だけ。例「土橋院 〜2026-11 / 本通り院 2026-12〜」（空なら書き出さない）
+    const storeHistory = (r["店舗の履歴"] ?? "").replace(/[\s　]+/g, " ").trim();
+    return { name, store, displayName, kana, status, retiredMonth, storeHistory };
   })
   .filter((s) => s.name)
   .sort((a, b) => a.store.localeCompare(b.store, "ja") || a.name.localeCompare(b.name, "ja"));
@@ -152,6 +155,15 @@ const missing = staff.filter((s) => s.status === "retired" && !s.retiredMonth);
 if (missing.length) {
   console.warn(`⚠ 退社月が空の退職者 ${missing.length}名: ${missing.map((s) => s.name).join(", ")}`);
   console.warn("  → Notion で退職月(YYYY-MM)を入れてください。空のままだと在籍扱いで表示され続けます。");
+}
+// 書き方の検知: 店舗の履歴は「店舗 開始月〜終了月」を「/」でつなぐ。読めない行は警告だけ（写しには書き出す。照合が不一致で知らせる）
+const HISTORY_PART = /^\S+ (\d{4}-\d{2})? ?[〜~] ?(\d{4}-\d{2})?$/;
+const badHistory = staff.filter(
+  (s) => s.storeHistory && !s.storeHistory.split(/ ?[/／] ?/).every((part) => HISTORY_PART.test(part.trim()) && /\d/.test(part))
+);
+if (badHistory.length) {
+  console.warn(`⚠ 店舗の履歴が読めない ${badHistory.length}名: ${badHistory.map((s) => s.name).join(", ")}`);
+  console.warn('  → 例「土橋院 〜2026-11 / 本通り院 2026-12〜」の形で書いてください。');
 }
 // 取りこぼしの検知: かなが無い人は、ローマ字・かな表記の担当者名で当たらなくなる
 const noKana = staff.filter((s) => !/^[ぁ-んー]+ [ぁ-んー]+$/.test(s.kana));
@@ -202,6 +214,8 @@ export type StaffMasterEntry = {
   status: "active" | "retired";
   /** "YYYY-MM"。この月以降のデータを除外する。在籍者は null */
   retiredMonth: string | null;
+  /** 店舗を移った人だけ。Notion「店舗の履歴」（例「土橋院 〜2026-11 / 本通り院 2026-12〜」） */
+  storeHistory?: string;
 };
 
 export const STAFF_MASTER: StaffMasterEntry[] = [
@@ -214,7 +228,7 @@ ${staff
         s.kana
       )}, status: ${j(s.status)}, retiredMonth: ${
         s.retiredMonth ? j(s.retiredMonth) : "null"
-      } },`
+      }${s.storeHistory ? `, storeHistory: ${j(s.storeHistory)}` : ""} },`
   )
   .join("\n")}
 ];

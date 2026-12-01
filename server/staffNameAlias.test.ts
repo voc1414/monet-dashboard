@@ -28,6 +28,13 @@ describe("normalizeStaffKey", () => {
     expect(normalizeStaffKey("")).toBe("");
   });
 
+  it("姪浜院の名字だけ（山口・石橋）は名簿の表示名と同一キーになる", () => {
+    expect(normalizeStaffKey("山口")).toBe(normalizeStaffKey("山口 純奈"));
+    expect(normalizeStaffKey("石橋")).toBe(normalizeStaffKey("石橋 茜"));
+    expect(canonicalizeStaffName("山口")).toBe("山口 純奈");
+    expect(canonicalizeStaffName("石橋")).toBe("石橋 茜");
+  });
+
   it("本人入力ゆれ: 坂手 と 坂手芳 は同一キーになる", () => {
     expect(normalizeStaffKey("坂手")).toBe(normalizeStaffKey("坂手芳"));
   });

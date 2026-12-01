@@ -10,8 +10,15 @@
  * NPS-S1 /survey アンケート一覧（管理者とスタッフの両方）
  *
  * 1項目の中で確かめること（どれか1つでも外れたら mismatch）:
- *  (a) 件数・スコア: 行の NPS 件数とスコアが、元シートでその人に当たる回答の件数・スコアと同じ。
- *      その人に当たる回答＝同じ店舗で、スタッフ選択の名前がその人の表示名・名前・かなのどれかと同じ名寄せキーになるもの。
+ *  店舗は元データの行ごとの店舗で見る（画面も行ごとの店舗で出す）。名簿で見るのは「その人がいるか」「退職したか」と、
+ *  「その月にどの店にいたか」。その月にいた店＝名簿の「店舗の履歴」でその月を含む区間の店舗。履歴が空、または
+ *  その月を含む区間が無ければ名簿の「店舗」。行（回答・報告書）の店舗がこれと同じときだけその人に当てる。
+ *  店舗の履歴の書き方: 「福島院 〜2026-09 / 堀江院 2026-10〜」（区間は「店舗 開始月〜終了月」、どちらかは省略可、
+ *  区切りは「/」）。読めない書き方・重なる区間があれば、3項目とも不一致にする（黙って名簿の店舗に戻さない）。
+ *  全期間は、月ごとに当てた結果を足す（全期間の行の店舗は、その人がどれかの月にいた店であること）。
+ *  名前がその人に当たる＝表示名・名前・かなのどれかと同じ名寄せキー。同じ呼び名の人が何人いても、その月にその店に
+ *  いた人だけが残る（Hiromi・Mika などを取り違えない）。
+ *  (a) 件数・スコア: 行の NPS 件数とスコアが、元シートでその人・その店舗に当たる回答の件数・スコアと同じ。
  *      名簿にいない名前は、同じ店舗・同じ名寄せキーの回答だけ。スコアは (9-10の数 − 0-6の数) ÷ 件数 × 100 の四捨五入。
  *  (b) 漏れなし: 期間内に回答がある在籍者（名簿で退職でない人）は、全員どこかの行に出ている。
  *  (c) 余計な行がない: 行は「名簿の在籍者」か「期間内に月末報告書がある人」のどちらか。さらに、その期間に
@@ -41,7 +48,7 @@ const REPORT_CSV_URL =
 
 export type NpsAnswer = { month: string; store: string; staff: string; score: number };
 export type ReportRow = { month: string; store: string; name: string };
-export type RosterPerson = { name: string; displayName: string; kana: string; store: string; retired: boolean; retiredMonth: string | null };
+export type RosterPerson = { name: string; displayName: string; kana: string; store: string; retired: boolean; retiredMonth: string | null; storeHistory?: string };
 export type NpsSource = { answers: NpsAnswer[]; reports: ReportRow[]; roster: RosterPerson[] };
 
 /** 画面の1行。name は画面が持つ照合用の名前（表示はしない値もある）。 */
@@ -50,7 +57,7 @@ export type NpsScreenRow = { name: string; store: string; count: number; score: 
 export type NpsScreenView = Record<string, NpsScreenRow[] | null>;
 export type NpsScreen = { adminStaff: NpsScreenView | null; staffStaff: NpsScreenView | null; adminSurvey: NpsScreenView | null; staffSurvey: NpsScreenView | null };
 
-export type NpsProblem = { id: NpsId; view: string; period: string; check: "a" | "b" | "c" | "d" | "e" | "period"; who: string; detail: string };
+export type NpsProblem = { id: NpsId; view: string; period: string; check: "a" | "b" | "c" | "d" | "e" | "period" | "history"; who: string; detail: string };
 
 // ---------- 元データの読み取り ----------
 
@@ -163,15 +170,65 @@ export function npsPeriods(answers: NpsAnswer[], reports: ReportRow[] = []): str
 type Ctx = {
   roster: RosterPerson[];
   keysOf: Map<RosterPerson, Set<string>>;
+  /** その人の店舗の履歴（読めたもの） */
+  historyOf: Map<RosterPerson, StoreSpan[]>;
+  /** 元データにある月（回答・報告書） */
+  months: string[];
   answers: NpsAnswer[];
   reports: ReportRow[];
 };
 
-function resolve(ctx: Ctx, name: string, store: string): RosterPerson[] {
+export type StoreSpan = { store: string; from: string | null; to: string | null };
+
+/**
+ * 「店舗の履歴」を読む。空なら []。読めなければ null。
+ * 例: 「福島院 〜2026-09 / 堀江院 2026-10〜」「土橋院 〜2026-11 / 本通り院 2026-12〜」
+ */
+export function parseStoreHistory(text: string | undefined | null): StoreSpan[] | null {
+  const t = (text ?? "").trim();
+  if (!t) return [];
+  const spans: StoreSpan[] = [];
+  for (const part of t.split(/\s*[/／]\s*/)) {
+    const m = part.trim().match(/^(\S+)\s+(\d{4}-\d{2})?\s*[〜~]\s*(\d{4}-\d{2})?$/);
+    if (!m || (!m[2] && !m[3])) return null; // 開始月も終了月も無い区間は書き方の誤り
+    const [, store, from, to] = m;
+    if (from && to && from > to) return null;
+    spans.push({ store: sk(store), from: from ?? null, to: to ?? null });
+  }
+  const sorted = [...spans].sort((a, b) => (a.from ?? "").localeCompare(b.from ?? ""));
+  for (let i = 1; i < sorted.length; i++) {
+    const prevEnd = sorted[i - 1].to ?? "9999-12";
+    const curStart = sorted[i].from ?? "0000-01";
+    if (curStart <= prevEnd) return null; // 区間が重なる（終わりのない区間のあとにさらに区間がある、も含む）
+  }
+  return sorted;
+}
+
+/** その月にその人がいた店（名寄せキー） */
+function storeAt(ctx: Ctx, p: RosterPerson, month: string): Set<string> {
+  for (const span of ctx.historyOf.get(p) ?? []) {
+    if ((span.from === null || span.from <= month) && (span.to === null || month <= span.to)) return new Set([span.store]);
+  }
+  return new Set([sk(p.store)]);
+}
+
+/** 全期間：どれかの月にその人がいた店 */
+function storesEver(ctx: Ctx, p: RosterPerson): Set<string> {
+  const out = new Set<string>();
+  for (const m of ctx.months) for (const st of storeAt(ctx, p, m)) out.add(st);
+  if (ctx.months.length === 0) out.add(sk(p.store));
+  return out;
+}
+
+/** 名前・店舗・期間（"all" か "YYYY-MM"）からその人を探す */
+function resolve(ctx: Ctx, name: string, store: string, period: string): RosterPerson[] {
   const k = nk(name);
   if (!k) return [];
-  return ctx.roster.filter((p) => sk(p.store) === sk(store) && ctx.keysOf.get(p)!.has(k));
+  const st = sk(store);
+  return ctx.roster.filter((p) => ctx.keysOf.get(p)!.has(k) && (period === "all" ? storesEver(ctx, p) : storeAt(ctx, p, period)).has(st));
 }
+
+const personAt = (ctx: Ctx, p: RosterPerson, store: string) => `${ctx.roster.indexOf(p)}__${sk(store)}`;
 
 function inPeriod(month: string, period: string): boolean {
   return period === "all" || month === period;
@@ -179,12 +236,18 @@ function inPeriod(month: string, period: string): boolean {
 
 /** 名簿の人ごと・名簿外の名前ごとの回答（店舗つき） */
 function answersFor(ctx: Ctx, period: string) {
-  const byPerson = new Map<RosterPerson, number[]>();
+  // その人・その店舗ごと（異動した人は店舗ごとに別の行になる。画面も同じ）
+  const byPerson = new Map<string, { person: RosterPerson; store: string; scores: number[] }>();
   const offRoster = new Map<string, number[]>();
   for (const a of ctx.answers) {
     if (!inPeriod(a.month, period)) continue;
-    const hit = resolve(ctx, a.staff, a.store);
-    if (hit.length === 1) byPerson.set(hit[0], [...(byPerson.get(hit[0]) ?? []), a.score]);
+    const hit = resolve(ctx, a.staff, a.store, a.month);
+    if (hit.length === 1) {
+      const key = personAt(ctx, hit[0], a.store);
+      const cur = byPerson.get(key) ?? { person: hit[0], store: a.store, scores: [] };
+      cur.scores.push(a.score);
+      byPerson.set(key, cur);
+    }
     else {
       // 名簿の2人に当たる回答は分けられないので名簿外として数える（(d) で行のほうが不一致になる）
       const key = `${nk(a.staff)}__${sk(a.store)}`;
@@ -198,14 +261,14 @@ function hasReport(ctx: Ctx, period: string, name: string, store: string, person
   return ctx.reports.some((r) => {
     if (!inPeriod(r.month, period) || sk(r.store) !== sk(store)) return false;
     if (person) {
-      const hit = resolve(ctx, r.name, r.store);
+      const hit = resolve(ctx, r.name, r.store, r.month);
       return hit.length === 1 && hit[0] === person;
     }
     return nk(r.name) === nk(name);
   });
 }
 
-const label = (p: RosterPerson | null, row?: NpsScreenRow) => (p ? `${p.store}/${p.displayName || p.name}` : `${row?.store}/${row?.name}（名簿外）`);
+const label = (p: RosterPerson | null, row?: NpsScreenRow) => (p ? `${row?.store ?? p.store}/${p.displayName || p.name}` : `${row?.store}/${row?.name}（名簿外）`);
 
 export function checkView(id: NpsId, view: string, rowsByPeriod: NpsScreenView | null, ctx: Ctx, periods: string[]): NpsProblem[] {
   const problems: NpsProblem[] = [];
@@ -214,18 +277,19 @@ export function checkView(id: NpsId, view: string, rowsByPeriod: NpsScreenView |
     const rows = rowsByPeriod[period];
     if (!rows) { problems.push({ id, view, period, check: "period", who: "-", detail: "期間を選べなかった" }); continue; }
     const { byPerson, offRoster } = answersFor(ctx, period);
-    const seen = new Map<RosterPerson, number>();
+    const seen = new Map<string, { person: RosterPerson; n: number }>();
     const seenKey = new Map<string, number>();
     for (const row of rows) {
-      const hit = resolve(ctx, row.name, row.store);
+      const hit = resolve(ctx, row.name, row.store, period);
       const person = hit.length === 1 ? hit[0] : null;
       const who = label(person, row);
       const rowKey = `${nk(row.name)}__${sk(row.store)}`;
       seenKey.set(rowKey, (seenKey.get(rowKey) ?? 0) + 1);
       if (hit.length > 1) problems.push({ id, view, period, check: "d", who, detail: `名簿の${hit.length}人に当たる行` });
-      if (person) seen.set(person, (seen.get(person) ?? 0) + 1);
+      const at = person ? personAt(ctx, person, row.store) : "";
+      if (person) seen.set(at, { person, n: (seen.get(at)?.n ?? 0) + 1 });
       // (a)
-      const scores = person ? byPerson.get(person) ?? [] : offRoster.get(rowKey) ?? [];
+      const scores = person ? byPerson.get(at)?.scores ?? [] : offRoster.get(rowKey) ?? [];
       const expScore = npsScore(scores);
       const shownScore = row.count > 0 ? row.score : "";
       if (row.count !== scores.length || shownScore !== expScore) {
@@ -239,12 +303,12 @@ export function checkView(id: NpsId, view: string, rowsByPeriod: NpsScreenView |
       else if (scores.length === 0 && !report && !((row.fankuru ?? 0) > 0)) problems.push({ id, view, period, check: "c", who, detail: "回答も報告書もない行" });
     }
     // (d)
-    for (const [p, n] of seen) if (n > 1) problems.push({ id, view, period, check: "d", who: label(p), detail: `${n}行` });
+    for (const { person: p, n } of seen.values()) if (n > 1) problems.push({ id, view, period, check: "d", who: label(p), detail: `${n}行` });
     for (const [k, n] of seenKey) if (n > 1) problems.push({ id, view, period, check: "d", who: k, detail: `同じ名前の行が${n}行` });
     // (b)
-    for (const [p, scores] of byPerson) {
+    for (const [at, { person: p, scores }] of byPerson) {
       if (scores.length === 0 || p.retired) continue;
-      if (!seen.has(p)) problems.push({ id, view, period, check: "b", who: label(p), detail: `回答${scores.length}件あるのに行がない` });
+      if (!seen.has(at)) problems.push({ id, view, period, check: "b", who: label(p), detail: `回答${scores.length}件あるのに行がない` });
     }
   }
   return problems;
@@ -254,7 +318,16 @@ export function evaluateNps(source: NpsSource | null, screen: NpsScreen | null):
   if (!source || !screen || source.answers.length === 0 || source.roster.length === 0) {
     return { items: NPS_IDS.map((id) => ({ id, status: "nodata" as const })), problems: [] };
   }
-  const ctx: Ctx = { roster: source.roster, keysOf: new Map(source.roster.map((p) => [p, personKeys(p)])), answers: source.answers, reports: source.reports };
+  const keysOf = new Map(source.roster.map((p) => [p, personKeys(p)]));
+  const months = Array.from(new Set([...source.answers.map((a) => a.month), ...source.reports.map((r) => r.month)])).sort();
+  const historyOf = new Map<RosterPerson, StoreSpan[]>();
+  const badHistory: RosterPerson[] = [];
+  for (const p of source.roster) {
+    const spans = parseStoreHistory(p.storeHistory);
+    if (spans === null) badHistory.push(p);
+    historyOf.set(p, spans ?? []);
+  }
+  const ctx: Ctx = { roster: source.roster, keysOf, historyOf, months, answers: source.answers, reports: source.reports };
   const staffPeriods = npsPeriods(source.answers, source.reports);
   const surveyPeriods = npsPeriods(source.answers);
   const views: [NpsId, string, NpsScreenView | null][] = [
@@ -263,7 +336,8 @@ export function evaluateNps(source: NpsSource | null, screen: NpsScreen | null):
     ["NPS-S1", "管理者/survey", screen.adminSurvey],
     ["NPS-S1", "スタッフ/survey", screen.staffSurvey],
   ];
-  const problems = views.flatMap(([id, view, rows]) => checkView(id, view, rows, ctx, view.endsWith("/survey") ? surveyPeriods : staffPeriods));
+  const problems: NpsProblem[] = badHistory.flatMap((p) => NPS_IDS.map((id) => ({ id, view: "-", period: "-", check: "history" as const, who: label(p), detail: "店舗の履歴が読めない" })));
+  problems.push(...views.flatMap(([id, view, rows]) => checkView(id, view, rows, ctx, view.endsWith("/survey") ? surveyPeriods : staffPeriods)));
   const items: ItemResult[] = NPS_IDS.map((id) => {
     const mine = views.filter(([v]) => v === id);
     if (mine.some(([, , rows]) => !rows)) return { id, status: "nodata" };
