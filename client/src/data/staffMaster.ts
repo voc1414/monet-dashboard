@@ -70,7 +70,7 @@ export const STAFF_MASTER: StaffMasterEntry[] = [
   { name: "木下夕季子", store: "福島院", displayName: "Yukiko", kana: "きのした ゆきこ", status: "active", retiredMonth: null },
   { name: "齊藤 佳代", store: "福島院", displayName: "Kayo", kana: "さいとう かよ", status: "active", retiredMonth: null },
   { name: "小池明子", store: "堀江院", displayName: "Akiko", kana: "こいけ あきこ", status: "active", retiredMonth: null },
-  { name: "西本 美華", store: "堀江院", displayName: "Mika", kana: "にしもと みか", status: "retired", retiredMonth: null },
+  { name: "西本 美華", store: "堀江院", displayName: "Mika", kana: "にしもと みか", status: "retired", retiredMonth: "2026-09" },
   { name: "谷口 楓", store: "堀江院", displayName: "Kaede", kana: "たにぐち かえで", status: "active", retiredMonth: null },
   { name: "末次 優香", store: "堀江院", displayName: "Yu", kana: "すえつぐ ゆうか", status: "active", retiredMonth: null },
   { name: "安達 まり", store: "堀江院2nd", displayName: "Mimi", kana: "あだち まり", status: "active", retiredMonth: null },
