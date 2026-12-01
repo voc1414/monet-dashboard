@@ -1,5 +1,5 @@
 {
- "syncedAt": "2026-12-01T18:04:13.026Z",
+ "syncedAt": "2026-12-01T21:04:14.296Z",
  "rowCount": 113,
  "options": {
   "stage": [
@@ -120,15 +120,6 @@
   {
    "store": "岡本院",
    "hope": "岡本院",
-   "employment": "",
-   "stage": "事前ヒアリング待ち",
-   "oldStatus": "",
-   "dashboardTarget": false,
-   "count": 1
-  },
-  {
-   "store": "春日院",
-   "hope": "春日院",
    "employment": "",
    "stage": "事前ヒアリング待ち",
    "oldStatus": "",
@@ -602,6 +593,15 @@
    "oldStatus": "",
    "dashboardTarget": false,
    "count": 5
+  },
+  {
+   "store": "春日院",
+   "hope": "春日院",
+   "employment": "",
+   "stage": "自然辞退",
+   "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 1
   },
   {
    "store": "楽々園院",
