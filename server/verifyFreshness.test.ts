@@ -5,6 +5,7 @@ import {
   formatVerifyTime,
   isVerifyStale,
   parseVerifyFile,
+  VERIFY_ID_RE,
   verifyBanner,
   VERIFY_STALE_MS,
 } from "../client/src/lib/verifyFreshness";
@@ -58,6 +59,55 @@ describe("照合結果の表示", () => {
     expect(parseVerifyFile({ checkedAt: "not-a-date", items: [] })).toBeNull();
     expect(parseVerifyFile({ checkedAt: "2026-11-29T00:00:00.000Z", items: [{ id: "H1", status: "weird" }] })).toBeNull();
     expect(parseVerifyFile({ checkedAt: "2026-11-29T00:00:00.000Z", items: [{ id: "store.open-count", status: "match" }] })).toBeNull();
+  });
+});
+
+describe("照合結果の項目IDの形（NPS-L1・NPS-L2・NPS-S1だけを足した）", () => {
+  const CHECKED_AT = "2026-12-01T23:23:34.090Z";
+  const file = (...ids: string[]) => ({ checkedAt: CHECKED_AT, items: ids.map((id) => ({ id, status: "match" })) });
+
+  it("規則の文字列は、既存の2形＋NPS-[LS][0-9]+ だけ（定時起動の VERIFY_ID_RE と同じ）", () => {
+    expect(VERIFY_ID_RE.source).toBe("^(?:[A-Z][0-9]+(?:\\.[0-9]{2})?|sync\\.[a-z0-9-]+|NPS-[LS][0-9]+)$");
+  });
+
+  it("NPS-L1・NPS-L2・NPS-S1 は読め、従来のIDも読める", () => {
+    for (const id of ["NPS-L1", "NPS-L2", "NPS-S1", "H1", "G1.01", "T4.06", "R15", "sync.task-snapshot"]) {
+      expect(VERIFY_ID_RE.test(id), id).toBe(true);
+    }
+    expect(parseVerifyFile(file("H1", "NPS-L1", "NPS-L2", "NPS-S1"))?.items.map((i) => i.id)).toEqual(["H1", "NPS-L1", "NPS-L2", "NPS-S1"]);
+  });
+
+  it("NPS-X1・小文字・余分なハイフン・前後の余分は弾く（一般化していない）", () => {
+    for (const id of ["NPS-X1", "NPS-L", "NPS-", "nps-L1", "NPS-l1", "NPS-L-1", "NPS--L1", "NPS-LS1", "NPS-L1-2", "NPS-L1x", "XNPS-L1", "NPS-L1 ", " NPS-L1", "NPS-L1\n", "NPS_L1", "NPS-L1.01", "ABC-L1", "NPS-S"]) {
+      expect(VERIFY_ID_RE.test(id), JSON.stringify(id)).toBe(false);
+      expect(parseVerifyFile(file("H1", id)), JSON.stringify(id)).toBeNull();
+    }
+  });
+
+  it("1件でも不正なIDがあれば、従来どおりファイル全体を読めない（null）", () => {
+    expect(parseVerifyFile(file("H1", "NPS-L1", "NPS-X1", "NPS-S1"))).toBeNull();
+    expect(parseVerifyFile(file("NPS-L1", "NPS-L2", "NPS-S1", "r15"))).toBeNull();
+    expect(parseVerifyFile({ checkedAt: CHECKED_AT, items: [{ id: "NPS-L1", status: "weird" }] })).toBeNull();
+  });
+
+  it("照合ジョブが出す全項目ID（VERIFY_ROW_IDS）がすべて読める形になっている", () => {
+    const bad = VERIFY_ROW_IDS.filter((id) => !VERIFY_ID_RE.test(id));
+    expect(bad).toEqual([]);
+    expect(VERIFY_ROW_IDS).toEqual(expect.arrayContaining(["NPS-L1", "NPS-L2", "NPS-S1"]));
+  });
+
+  it("実際の latest.json（いまのもの・12/1 08:25版）が読める", () => {
+    const current = JSON.parse(readFileSync("client/public/verify/latest.json", "utf8"));
+    const parsedCurrent = parseVerifyFile(current);
+    expect(parsedCurrent).not.toBeNull();
+    expect(parsedCurrent?.items.length).toBe(current.items.length);
+    const old = JSON.parse(readFileSync("server/fixtures/verify_latest_20261201_0825.json", "utf8"));
+    const parsedOld = parseVerifyFile(old);
+    expect(parsedOld).not.toBeNull();
+    expect(parsedOld?.items.filter((i) => i.id.startsWith("NPS-")).map((i) => i.id)).toEqual(["NPS-L1", "NPS-L2", "NPS-S1"]);
+    // 直す前の決まりでは、この実ファイルはまるごと読めなかった
+    const OLD_RE = /^(?:[A-Z][0-9]+(?:\.[0-9]{2})?|sync\.[a-z0-9-]+)$/;
+    expect(old.items.some((i: { id: string }) => !OLD_RE.test(i.id))).toBe(true);
   });
 });
 

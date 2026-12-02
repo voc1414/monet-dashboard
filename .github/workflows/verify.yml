@@ -44,6 +44,7 @@ jobs:
           VERIFY_STAFF_BASE_URL: https://voc1414.github.io/monet-dashboard
         run: npx tsx scripts/verify/run.ts
       - name: 結果を保存
+        id: save
         if: success()
         env:
           GH_TOKEN: ${{ github.token }}
@@ -53,10 +54,25 @@ jobs:
           git add client/public/verify/latest.json
           if git diff --cached --quiet; then
             echo "changed=false"
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git commit -m "照合結果を更新（$(TZ=Asia/Tokyo date '+%F %H:%M')）"
           git pull --rebase origin main
           git push origin HEAD:main
-          # 自動コミットの push では Deploy Pages が起動しないため、ここで起動する
-          gh workflow run pages.yml --ref main
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: 全項目一致ならずれIssueを閉じる
+        if: success() && steps.save.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERIFY_ISSUE: "1"
+          VERIFY_PUSHED: "1"
+          VERIFY_PUBLISH_SHA: ${{ steps.save.outputs.sha }}
+        run: npx tsx scripts/verify/closeRecovered.ts
+      - name: Pages を起動
+        # push が成功していれば、閉じるステップの成否に関係なく起動する（Pages の反映は自動クローズの条件に使わない）
+        if: always() && steps.save.outcome == 'success' && steps.save.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main

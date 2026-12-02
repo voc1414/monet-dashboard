@@ -17,6 +17,13 @@ export type VerifyFile = {
 
 const STATUSES = new Set<VerifyStatus>(["match", "mismatch", "nodata"]);
 
+/**
+ * 項目IDの形。読める形を広げるときも、ここに1つずつ足す（「英大文字で始まる何でも」にはしない）。
+ * NPS-[LS][0-9]+ は NPS照合の3項目（NPS-L1・NPS-L2・NPS-S1）。
+ * 定時起動（GAS）の VERIFY_ID_RE と同じ形に揃える。
+ */
+export const VERIFY_ID_RE = /^(?:[A-Z][0-9]+(?:\.[0-9]{2})?|sync\.[a-z0-9-]+|NPS-[LS][0-9]+)$/;
+
 export function parseVerifyFile(raw: unknown): VerifyFile | null {
   if (!raw || typeof raw !== "object") return null;
   const o = raw as Record<string, unknown>;
@@ -28,7 +35,7 @@ export function parseVerifyFile(raw: unknown): VerifyFile | null {
     if (!it || typeof it !== "object") return null;
     const id = (it as { id?: unknown }).id;
     const status = (it as { status?: unknown }).status;
-    if (typeof id !== "string" || !/^(?:[A-Z][0-9]+(?:\.[0-9]{2})?|sync\.[a-z0-9-]+)$/.test(id)) return null;
+    if (typeof id !== "string" || !VERIFY_ID_RE.test(id)) return null;
     if (typeof status !== "string" || !STATUSES.has(status as VerifyStatus)) return null;
     items.push({ id, status: status as VerifyStatus });
   }

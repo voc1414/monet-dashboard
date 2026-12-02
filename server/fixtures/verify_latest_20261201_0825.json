@@ -1,0 +1,401 @@
+{
+  "checkedAt": "2026-11-30T23:23:32.559Z",
+  "items": [
+    {
+      "id": "H1",
+      "status": "match"
+    },
+    {
+      "id": "G1.01",
+      "status": "match"
+    },
+    {
+      "id": "G1.02",
+      "status": "match"
+    },
+    {
+      "id": "G1.03",
+      "status": "match"
+    },
+    {
+      "id": "G1.04",
+      "status": "match"
+    },
+    {
+      "id": "G1.05",
+      "status": "match"
+    },
+    {
+      "id": "G1.06",
+      "status": "match"
+    },
+    {
+      "id": "G1.07",
+      "status": "match"
+    },
+    {
+      "id": "G1.08",
+      "status": "match"
+    },
+    {
+      "id": "G1.09",
+      "status": "match"
+    },
+    {
+      "id": "G1.10",
+      "status": "match"
+    },
+    {
+      "id": "G1.11",
+      "status": "match"
+    },
+    {
+      "id": "G2.01",
+      "status": "match"
+    },
+    {
+      "id": "G2.02",
+      "status": "match"
+    },
+    {
+      "id": "G2.03",
+      "status": "match"
+    },
+    {
+      "id": "G2.04",
+      "status": "match"
+    },
+    {
+      "id": "G2.05",
+      "status": "match"
+    },
+    {
+      "id": "G2.06",
+      "status": "match"
+    },
+    {
+      "id": "G2.07",
+      "status": "match"
+    },
+    {
+      "id": "G2.08",
+      "status": "match"
+    },
+    {
+      "id": "G2.09",
+      "status": "match"
+    },
+    {
+      "id": "G2.10",
+      "status": "match"
+    },
+    {
+      "id": "G2.11",
+      "status": "match"
+    },
+    {
+      "id": "G3.01",
+      "status": "match"
+    },
+    {
+      "id": "G3.02",
+      "status": "match"
+    },
+    {
+      "id": "G3.03",
+      "status": "match"
+    },
+    {
+      "id": "G3.04",
+      "status": "match"
+    },
+    {
+      "id": "G3.05",
+      "status": "match"
+    },
+    {
+      "id": "G3.06",
+      "status": "match"
+    },
+    {
+      "id": "G3.07",
+      "status": "match"
+    },
+    {
+      "id": "G3.08",
+      "status": "match"
+    },
+    {
+      "id": "G3.09",
+      "status": "match"
+    },
+    {
+      "id": "G3.10",
+      "status": "match"
+    },
+    {
+      "id": "G3.11",
+      "status": "match"
+    },
+    {
+      "id": "G4.01",
+      "status": "match"
+    },
+    {
+      "id": "G4.02",
+      "status": "match"
+    },
+    {
+      "id": "G4.03",
+      "status": "match"
+    },
+    {
+      "id": "G4.04",
+      "status": "match"
+    },
+    {
+      "id": "G4.05",
+      "status": "match"
+    },
+    {
+      "id": "G4.06",
+      "status": "match"
+    },
+    {
+      "id": "G4.07",
+      "status": "match"
+    },
+    {
+      "id": "G4.08",
+      "status": "match"
+    },
+    {
+      "id": "G4.09",
+      "status": "match"
+    },
+    {
+      "id": "G4.10",
+      "status": "match"
+    },
+    {
+      "id": "G4.11",
+      "status": "match"
+    },
+    {
+      "id": "G5.01",
+      "status": "match"
+    },
+    {
+      "id": "G5.02",
+      "status": "match"
+    },
+    {
+      "id": "G5.03",
+      "status": "match"
+    },
+    {
+      "id": "G5.04",
+      "status": "match"
+    },
+    {
+      "id": "G5.05",
+      "status": "match"
+    },
+    {
+      "id": "G5.06",
+      "status": "match"
+    },
+    {
+      "id": "G5.07",
+      "status": "match"
+    },
+    {
+      "id": "G5.08",
+      "status": "match"
+    },
+    {
+      "id": "G5.09",
+      "status": "match"
+    },
+    {
+      "id": "G5.10",
+      "status": "match"
+    },
+    {
+      "id": "G5.11",
+      "status": "match"
+    },
+    {
+      "id": "T1.01",
+      "status": "match"
+    },
+    {
+      "id": "T1.02",
+      "status": "match"
+    },
+    {
+      "id": "T1.03",
+      "status": "match"
+    },
+    {
+      "id": "T1.04",
+      "status": "match"
+    },
+    {
+      "id": "T1.05",
+      "status": "match"
+    },
+    {
+      "id": "T1.06",
+      "status": "match"
+    },
+    {
+      "id": "T2.01",
+      "status": "match"
+    },
+    {
+      "id": "T2.02",
+      "status": "match"
+    },
+    {
+      "id": "T2.03",
+      "status": "match"
+    },
+    {
+      "id": "T2.04",
+      "status": "match"
+    },
+    {
+      "id": "T2.05",
+      "status": "match"
+    },
+    {
+      "id": "T2.06",
+      "status": "match"
+    },
+    {
+      "id": "T3.01",
+      "status": "match"
+    },
+    {
+      "id": "T3.02",
+      "status": "match"
+    },
+    {
+      "id": "T3.03",
+      "status": "match"
+    },
+    {
+      "id": "T3.04",
+      "status": "match"
+    },
+    {
+      "id": "T3.05",
+      "status": "match"
+    },
+    {
+      "id": "T3.06",
+      "status": "match"
+    },
+    {
+      "id": "T4.01",
+      "status": "match"
+    },
+    {
+      "id": "T4.02",
+      "status": "match"
+    },
+    {
+      "id": "T4.03",
+      "status": "match"
+    },
+    {
+      "id": "T4.04",
+      "status": "match"
+    },
+    {
+      "id": "T4.05",
+      "status": "match"
+    },
+    {
+      "id": "T4.06",
+      "status": "match"
+    },
+    {
+      "id": "sync.task-snapshot",
+      "status": "match"
+    },
+    {
+      "id": "sync.gbp-snapshot",
+      "status": "match"
+    },
+    {
+      "id": "R1",
+      "status": "match"
+    },
+    {
+      "id": "R2",
+      "status": "match"
+    },
+    {
+      "id": "R3",
+      "status": "match"
+    },
+    {
+      "id": "R4",
+      "status": "match"
+    },
+    {
+      "id": "R5",
+      "status": "match"
+    },
+    {
+      "id": "R6",
+      "status": "match"
+    },
+    {
+      "id": "R7",
+      "status": "match"
+    },
+    {
+      "id": "R8",
+      "status": "match"
+    },
+    {
+      "id": "R9",
+      "status": "match"
+    },
+    {
+      "id": "R10",
+      "status": "match"
+    },
+    {
+      "id": "R11",
+      "status": "match"
+    },
+    {
+      "id": "R15",
+      "status": "match"
+    },
+    {
+      "id": "R16",
+      "status": "match"
+    },
+    {
+      "id": "R17",
+      "status": "match"
+    },
+    {
+      "id": "NPS-L1",
+      "status": "mismatch"
+    },
+    {
+      "id": "NPS-L2",
+      "status": "mismatch"
+    },
+    {
+      "id": "NPS-S1",
+      "status": "mismatch"
+    }
+  ]
+}
