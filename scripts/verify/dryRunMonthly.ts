@@ -1,7 +1,7 @@
 /**
  * 月末報告書を匿名で読み、数字の合計だけを画面の列解決と比べる。名前は出さない。
  */
-import { isTestName } from "../../client/src/lib/testDataFilter";
+import { isTestReportRow } from "../../client/src/lib/testDataFilter";
 import { resolveReportColumns, cellOf } from "../../client/src/lib/reportColumns";
 import { getReportMonth } from "../../client/src/hooks/useMonthlyReport";
 import { fetchMonthlyCsv, monthlyTotals, parseReportCsv } from "./independentMonthly";
@@ -31,7 +31,7 @@ async function main(): Promise<void> {
   const text = await fetchMonthlyCsv();
   const table = parseReportCsv(text);
   const mine = monthlyTotals(table);
-  const columns = resolveReportColumns(table[0] ?? []);
+  const columns = resolveReportColumns(table[0] ?? [], table.slice(1));
   let tech = 0;
   let retail = 0;
   let fresh = 0;
@@ -42,7 +42,7 @@ async function main(): Promise<void> {
   for (const row of table.slice(1)) {
     const date = (cellOf(row, columns.index, "answerDate").match(/(\d{4}-\d{2}-\d{2})/)?.[1]) ?? "";
     if (!date || date < "2026-04-01") continue;
-    if (isTestName(cellOf(row, columns.index, "name")) || isTestName(cellOf(row, columns.index, "systemName"))) continue;
+    if (isTestReportRow(row, columns.index)) continue;
     rows += 1;
     tech += money(cellOf(row, columns.index, "techSales"));
     retail += money(cellOf(row, columns.index, "retailSales"));

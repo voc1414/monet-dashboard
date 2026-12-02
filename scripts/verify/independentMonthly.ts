@@ -79,12 +79,34 @@ function isTest(value: string): boolean {
   return TEST_NAMES.has(norm);
 }
 
+function nicknameColumn(header: string[], rows: string[][]): number {
+  const named = col(header, "ニックネーム");
+  if (named >= 0) return named;
+  let best = -1;
+  let bestScore = 0;
+  for (let c = 0; c < header.length; c++) {
+    if (header[c]?.normalize("NFKC").replace(/[\s　]/g, "")) continue;
+    let score = 0;
+    for (const row of rows) {
+      const s = (row[c] ?? "").trim();
+      if (!s || /^https?:\/\//i.test(s) || /[\r\n]/.test(s) || s.length > 20) continue;
+      score += 1;
+    }
+    if (score >= 3 && score > bestScore) {
+      best = c;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
 export function monthlyTotals(table: string[][]): MonthlyTotals {
   const header = table[0] ?? [];
   const iDate = col(header, "回答日時");
   const iStore = col(header, "所属店舗");
   const iName = col(header, "氏名");
   const iSystem = col(header, "システム表示名");
+  const iNick = nicknameColumn(header, table.slice(1));
   const iTech = col(header, "技術売上");
   const iRetail = col(header, "店販売上");
   const iNew = col(header, "新規客数");
@@ -95,7 +117,8 @@ export function monthlyTotals(table: string[][]): MonthlyTotals {
   for (const row of table.slice(1)) {
     const date = (row[iDate] ?? "").match(/(\d{4}-\d{2}-\d{2})/)?.[1] ?? "";
     if (!date || date < START) continue;
-    if (isTest(row[iName] ?? "") || isTest(row[iSystem] ?? "")) continue;
+    const nick = iNick >= 0 ? (row[iNick] ?? "") : "";
+    if (isTest(row[iName] ?? "") || isTest(row[iSystem] ?? "") || isTest(nick)) continue;
     const month = reportMonth(row[iDate] ?? "");
     const store = (row[iStore] ?? "").trim();
     out.rows += 1;
