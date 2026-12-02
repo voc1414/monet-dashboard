@@ -79,7 +79,8 @@ async function main(): Promise<void> {
     ...(foldMismatch > 0 ? [{ id: "FK3", store: "", month: "", count: foldMismatch }] : []),
   ];
   console.log(JSON.stringify({
-    items: pairs.map((p) => ({ id: p[0], match: p[1] === p[2] ? "1/1" : "0/1" })),
+    official: [],
+    extra: pairs.map((p) => ({ id: p[0], match: p[1] === p[2] ? "1/1" : "0/1", counted: false })),
     mismatches,
     foldMismatch,
   }, null, 2));

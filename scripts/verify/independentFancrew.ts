@@ -28,7 +28,8 @@ const FALLBACK: Record<string, string> = {
   "岡本院": "岡本院",
 };
 
-export const FANCREW_ITEM_IDS = ["FK1", "FK2", "FK3", "FK4", "FK5", "FK6", "FK7", "FK8", "FK9"] as const;
+/** 公式の9項目（仕上がり・スタッフ・空間・金額、人ごとの件数）はこのシートの列では出ない。件数は extra。 */
+export const FANCREW_ITEM_IDS = [] as const;
 
 export type FancrewTotals = {
   bodyRows: number;

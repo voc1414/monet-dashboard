@@ -11,7 +11,7 @@ describe("ファンくるの別計算", () => {
     expect(readFileSync("scripts/verify/evaluate.ts", "utf8")).not.toContain("independentFancrew");
     expect(readFileSync("scripts/verify/run.ts", "utf8")).not.toContain("independentFancrew");
     expect(VERIFY_ROW_IDS).toHaveLength(99);
-    expect(FANCREW_ITEM_IDS).toHaveLength(9);
+    expect(FANCREW_ITEM_IDS).toEqual([]);
   });
 
   it("店舗を畳み、同じファイルは1件にする", () => {
