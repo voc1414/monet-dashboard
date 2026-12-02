@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-02T18:19:18.763Z",
+  "checkedAt": "2026-12-02T23:23:24.028Z",
   "items": [
     {
       "id": "H1",
@@ -323,7 +323,7 @@
     },
     {
       "id": "sync.task-snapshot",
-      "status": "match"
+      "status": "mismatch"
     },
     {
       "id": "sync.gbp-snapshot",
