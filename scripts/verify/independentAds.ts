@@ -1,6 +1,6 @@
 /**
  * 広告シート 1z5JU を匿名 CSV で読み、画面の関数を使わずに集計する。
- * AC1・AG1 は対象外。A3・A7・A8・A9 は別シートの数字が要るので、このシートだけでは出さない。
+ * 公式の広告項目のうち、このシートだけで出るもの。AC1・AG1・A3 は対象外。
  * run.ts / evaluate.ts からは呼ばない。
  */
 
@@ -9,7 +9,7 @@ const SHEET = "1z5JU-Onf6wiqydFUeYYoQ0czXByyZbqH4JODWkYh6Ts";
 const PREFS = ["北海道","青森","秋田","岩手","宮城","山形","福島","東京","神奈川","埼玉","千葉","茨城","栃木","群馬","新潟","富山","石川","福井","愛知","岐阜","三重","静岡","大阪","兵庫","京都","奈良","滋賀","和歌山","広島","岡山","鳥取","島根","山口","香川","徳島","愛媛","高知","福岡","佐賀","長崎","熊本","大分","宮崎","鹿児島","沖縄"];
 const CITY_TO_PREF: Record<string, string> = { 帯広: "北海道", 札幌: "北海道", 函館: "北海道", 旭川: "北海道", 名古屋: "愛知", 横浜: "神奈川", 神戸: "兵庫", 岡本: "兵庫" };
 
-export const ADS_ITEM_IDS = ["A1","A2","A4","A5","A6","A10","A11","A12","A13","AK1","AK2","AK3","AK4","AK5","AK6","AK7","AK8","AK9","AF1","AF3","AF3b"] as const;
+export const ADS_ITEM_IDS = ["A1","A2","A4","A5","A6","A10","A11","A12","A13","AK1","AK2","AK3","AK4","AK5","AK6","AK7","AK8","AK9","AF1","AF3"] as const;
 
 export type AdsTotals = {
   month: string;
@@ -154,9 +154,7 @@ export function adsTotals(monet: string[][], lmessage: string[][], meta: string[
     count: num(r[lcount] ?? ""),
   }));
   const before = dayBefore(since);
-  const present = new Set(lmRows.map((r) => r.date).filter(Boolean));
-  const missingEdges = (present.has(before) || !before ? 0 : before >= (lmRows.map((r) => r.date).sort()[0] ?? "") ? 1 : 0)
-    + (!present.has(until) && until <= (dates.sort().at(-1) ?? until) ? 1 : 0);
+  const missingEdges = missingDayCount(dates, since, until);
   const startMap = new Map<string, { date: string; count: number }>();
   const endMap = new Map<string, (typeof lmRows)[number]>();
   for (const r of lmRows) {
@@ -193,6 +191,37 @@ export function adsTotals(monet: string[][], lmessage: string[][], meta: string[
     else if (kind === "求人") kyujin.budget += budget;
   }
   return { month, shukyaku, kyujin, latestDate: dates.sort().at(-1) ?? "", missingEdges };
+}
+
+function fmtDay(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/** 画面の抜け日と同じ。データの最初の日と期間の重なりで、行の無い日を数える。 */
+function missingDayCount(dates: string[], since: string, until: string): number {
+  const present = dates.filter(Boolean);
+  if (!present.length || !since || !until) return 0;
+  let min = present[0];
+  let max = present[0];
+  for (const d of present) {
+    if (d < min) min = d;
+    if (d > max) max = d;
+  }
+  const from = since > min ? since : min;
+  const to = until < max ? until : max;
+  if (from > to) return 0;
+  const have = new Set(present);
+  const p = from.split("-").map(Number);
+  const cursor = new Date(p[0], p[1] - 1, p[2]);
+  let n = 0;
+  for (let i = 0; i < 4000; i++) {
+    const s = fmtDay(cursor);
+    if (s > to) break;
+    if (!have.has(s)) n += 1;
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return n;
 }
 
 function ratio(n: number, d: number): number {

@@ -47,7 +47,8 @@ describe("広告シートの別計算", () => {
     expect(ADS_ITEM_IDS).not.toContain("AG1");
     expect(readFileSync("scripts/verify/evaluate.ts", "utf8")).not.toContain("independentAds");
     expect(VERIFY_ROW_IDS).toHaveLength(99);
-    expect(ADS_ITEM_IDS).toHaveLength(21);
+    expect(ADS_ITEM_IDS).toHaveLength(20);
+    expect(ADS_ITEM_IDS).not.toContain("AF3b");
   });
 
   it("フィクスチャの合計が画面の集計と一致する", () => {

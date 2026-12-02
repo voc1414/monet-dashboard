@@ -3,7 +3,7 @@
  * 店名・人の名前は出さない。
  */
 import { STORE_MASTER } from "../../client/src/data/storeMaster";
-import { campaignTotalsInRange, getCampaignType, getLmessageData, kyujinOtherTotal, type LmsgRow, type MonetRow } from "../../client/src/hooks/useAdsData";
+import { campaignTotalsInRange, getCampaignType, getLmessageData, kyujinOtherTotal, missingDatesInSpan, type LmsgRow, type MonetRow } from "../../client/src/hooks/useAdsData";
 import { adsNumbers, adsTotals, fetchAdsCsv, toYmd } from "./independentAds";
 
 async function main(): Promise<void> {
@@ -88,17 +88,23 @@ const current: Record<string, number> = {
   AK8: ratio(screen.kyujin.spend, extra.k.click),
   A13: ratio(extra.s.freq, extra.s.impr),
   AK9: ratio(extra.k.freq, extra.k.impr),
-  AF1: totals.latestDate ? 1 : 0,
-  AF3: line.window.missingEdges.length,
+  AF1: totals.latestDate === monetRows.reduce((m, r) => (r.date > m ? r.date : m), "") ? 1 : 0,
+  AF3: missingDatesInSpan(monetRows.map((r) => r.date), since, until).length,
   AF3b: kyujinOtherTotal(line.kyujinOther),
 };
-const mismatches = Object.keys(numbers)
+const ids = Object.keys(numbers).filter((id) => id !== "AF3" && id !== "AF3b");
+const mismatches = ids
   .filter((id) => Math.abs((numbers[id] ?? 0) - (current[id] ?? 0)) > 1e-6)
   .map((id) => ({ id, store: "", month: totals.month, count: 1 }));
-const items = Object.keys(numbers).map((id) => ({
-  id,
-  match: mismatches.some((m) => m.id === id) ? "0/1" : "1/1",
-}));
+const edgeBad = Math.abs((numbers.AF3 ?? 0) - (current.AF3 ?? 0)) > 1e-6;
+const otherBad = Math.abs((numbers.AF3b ?? 0) - (current.AF3b ?? 0)) > 1e-6;
+if (edgeBad) mismatches.push({ id: "AF3", store: "", month: totals.month, count: 1 });
+if (otherBad) mismatches.push({ id: "AF3", store: "", month: totals.month, count: 1 });
+const items = [
+  ...ids.map((id) => ({ id, match: mismatches.some((m) => m.id === id) ? "0/1" : "1/1" })),
+  { id: "AF3", part: "missing-days", match: edgeBad ? "0/1" : "1/1" },
+  { id: "AF3", part: "other", match: otherBad ? "0/1" : "1/1" },
+];
 console.log(JSON.stringify({ month: totals.month, items, mismatches }, null, 2));
 }
 
