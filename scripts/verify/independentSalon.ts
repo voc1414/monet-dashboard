@@ -3,6 +3,8 @@
  * 人の名前は読んでも返さない。run.ts / evaluate.ts からは呼ばない。
  */
 
+import { STORE_MASTER } from "../../client/src/data/storeMaster";
+
 const SHEET_ID = "1nR36MMsbtAT8f2ccYLBTZjZ4ESin9odmgWN2xP3oVSE";
 
 const STORE_KEYWORDS: { keyword: string; storeName: string }[] = [
@@ -21,12 +23,21 @@ const STORE_KEYWORDS: { keyword: string; storeName: string }[] = [
   { keyword: "岡本院", storeName: "岡本院" },
 ];
 
+/** 画面が store_official / daily_new / counseling から出している公式項目。 */
 export const SALON_ITEM_IDS = [
-  "SB1","SB2","SB3","SB4","SB5","SB6","SB7","SB8","SB9",
-  "SF1","SF2","SF3","SF4","SF5","SF6","SF7","SF8",
-  "DN1","DN2","DN3","NS1","NS2","CO1","CO2","CO3",
-  "SB0","SF0","DN0","NS0","CO0",
+  "H2","H3","H4","H5","HC1","HC2","HC3","HC4","SD1","SD2","SD3","D7","CO1","CO2","COs1","COs2",
 ] as const;
+
+export type OfficialRow = {
+  store: string;
+  month: string;
+  sales: number;
+  tech: number;
+  retail: number;
+  customers: number;
+  fresh: number;
+  unit: number;
+};
 
 export type Cell = { store: string; month: string; value: number };
 
@@ -57,11 +68,23 @@ function num(v: string): number {
   return Number.isNaN(n) ? 0 : n;
 }
 
+function compact(s: string): string {
+  return (s || "").replace(/[\s　]/g, "");
+}
+
 export function foldStore(raw: string): string {
   const s = (raw || "").trim();
   for (const { keyword, storeName } of STORE_KEYWORDS) {
     if (s.indexOf(keyword) >= 0) return storeName;
   }
+  const c = compact(s);
+  const full = STORE_MASTER.map((st) => ({ key: compact(st.name), name: st.name })).sort((a, b) => b.key.length - a.key.length);
+  for (const st of full) if (c.includes(st.key)) return st.name;
+  const stem = STORE_MASTER
+    .map((st) => ({ key: compact(st.name).replace(/院/, ""), name: st.name }))
+    .filter((st) => st.key.length >= 2)
+    .sort((a, b) => b.key.length - a.key.length);
+  for (const st of stem) if (c.includes(st.key)) return st.name;
   return s;
 }
 
@@ -104,4 +127,85 @@ export async function fetchSheet(sheet: string, fetchImpl: typeof fetch = fetch)
 
 export function grand(cells: Cell[]): number {
   return cells.reduce((s, c) => s + c.value, 0);
+}
+
+/** store_official の1行。客単価は列が0のときだけ 純売上÷総客数（画面と同じ）。 */
+export function officialRows(table: string[][]): OfficialRow[] {
+  if (table.length < 2) return [];
+  const header = table[0];
+  const at = (name: string) => header.indexOf(name);
+  const si = at("店舗");
+  const mi = at("年月");
+  const out: OfficialRow[] = [];
+  for (const row of table.slice(1)) {
+    if (row.length < 12) continue;
+    const store = foldStore(row[si] ?? "");
+    const month = monthKey(row[mi] ?? "");
+    if (!store || !month) continue;
+    const sales = num(row[at("純売上")] ?? "");
+    const customers = num(row[at("総客数")] ?? "");
+    const unitCol = num(row[at("客単価")] ?? "");
+    out.push({
+      store,
+      month,
+      sales,
+      tech: num(row[at("技術")] ?? ""),
+      retail: num(row[at("店販")] ?? ""),
+      customers,
+      fresh: num(row[at("新規")] ?? ""),
+      unit: unitCol || (customers > 0 ? Math.round(sales / customers) : 0),
+    });
+  }
+  return out;
+}
+
+export function overallUnit(rows: OfficialRow[]): number {
+  const sales = rows.reduce((s, r) => s + r.sales, 0);
+  const customers = rows.reduce((s, r) => s + r.customers, 0);
+  return customers > 0 ? Math.round(sales / customers) : 0;
+}
+
+export function dailyNewCounts(table: string[][]): Cell[] {
+  if (table.length < 2) return [];
+  const header = table[0];
+  const si = header.indexOf("店舗");
+  const di = header.indexOf("日付");
+  const vi = header.indexOf("新規");
+  if (si < 0 || di < 0 || vi < 0) return [];
+  const map = new Map<string, number>();
+  for (const row of table.slice(1)) {
+    const store = foldStore(row[si] ?? "");
+    const day = (row[di] ?? "").trim().replace(/\//g, "-").slice(0, 10);
+    if (!store || !day) continue;
+    const key = `${store}|${day}`;
+    map.set(key, (map.get(key) ?? 0) + num(row[vi] ?? ""));
+  }
+  return [...map.entries()].map(([key, value]) => {
+    const [store, month] = key.split("|");
+    return { store, month, value };
+  });
+}
+
+/** 回答者数は性別の件数合計。分類ごとの件数は設問×選択肢。 */
+export function counselingFigures(table: string[][]): { respondents: number; options: { key: string; count: number }[] } {
+  if (table.length < 2) return { respondents: 0, options: [] };
+  const header = table[0];
+  const q = header.indexOf("q_key");
+  const o = header.indexOf("opt_key");
+  const c = header.indexOf("count");
+  const map = new Map<string, number>();
+  let respondents = 0;
+  for (const row of table.slice(1)) {
+    const qKey = (row[q] ?? "").trim();
+    const opt = (row[o] ?? "").trim();
+    if (!qKey || !opt) continue;
+    const count = num(row[c] ?? "");
+    if (qKey === "gender") respondents += count;
+    const key = `${qKey}|${opt}`;
+    map.set(key, (map.get(key) ?? 0) + count);
+  }
+  return {
+    respondents,
+    options: [...map.entries()].map(([key, count]) => ({ key, count })).sort((a, b) => a.key.localeCompare(b.key)),
+  };
 }

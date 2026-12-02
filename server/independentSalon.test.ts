@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseStoreOfficialCsv } from "../client/src/hooks/useSalonBoardData";
-import { SALON_ITEM_IDS, foldStore, grand, monthKey, parseCsv, rowCount, sumColumn } from "../scripts/verify/independentSalon";
+import { SALON_ITEM_IDS, counselingFigures, foldStore, grand, monthKey, officialRows, parseCsv, rowCount, sumColumn } from "../scripts/verify/independentSalon";
 import { VERIFY_ROW_IDS } from "../scripts/verify/items";
 
 const OFFICIAL = [
@@ -16,7 +16,7 @@ describe("サロンボードの別計算", () => {
     expect(src).not.toMatch(/from ["']@\//);
     expect(readFileSync("scripts/verify/evaluate.ts", "utf8")).not.toContain("independentSalon");
     expect(VERIFY_ROW_IDS).toHaveLength(99);
-    expect(SALON_ITEM_IDS).toHaveLength(30);
+    expect(SALON_ITEM_IDS).toEqual(["H2","H3","H4","H5","HC1","HC2","HC3","HC4","SD1","SD2","SD3","D7","CO1","CO2","COs1","COs2"]);
   });
 
   it("公式の店舗月次は、画面の読み取りと同じ合計になる", () => {
@@ -27,6 +27,11 @@ describe("サロンボードの別計算", () => {
     expect(grand(sales)).toBe(1500);
     const screen = parseStoreOfficialCsv(OFFICIAL);
     expect(screen.reduce((s, r) => s + r.totalSales, 0)).toBe(grand(sales));
+    expect(officialRows(table)[0].unit).toBe(100);
+    expect(counselingFigures([["year_month","q_key","opt_key","count","pct","base"],["2026-11","gender","female","3","50","6"],["2026-11","age","a20s","2","30","6"]])).toEqual({
+      respondents: 3,
+      options: [{ key: "age|a20s", count: 2 }, { key: "gender|female", count: 3 }],
+    });
     expect(screen.reduce((s, r) => s + (r.discount ?? 0), 0)).toBe(grand(sumColumn(table, "店舗", "年月", "割引", true)));
     expect(rowCount(table)).toBe(2);
   });
