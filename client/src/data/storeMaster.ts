@@ -44,7 +44,7 @@ export const STORE_MASTER: StoreMasterEntry[] = [
   { name: "春日院", area: "福岡エリア", openedOn: "2026-11-12", seats: 4, idealStaff: null, idealPart: null },
   { name: "本通院", area: "広島エリア", openedOn: "2026-12-21", seats: 4, idealStaff: null, idealPart: null },
   { name: "岡山新店", area: "岡山エリア", openedOn: null, seats: 4, idealStaff: null, idealPart: null },
-  { name: "高崎院", area: "群馬エリア", openedOn: null, seats: 4, idealStaff: null, idealPart: null },
+  { name: "高崎院", area: "群馬エリア", openedOn: null, seats: 4, idealStaff: 4, idealPart: 2 },
   { name: "芦屋院", area: "兵庫エリア", openedOn: null, seats: 4, idealStaff: null, idealPart: null },
 ];
 
