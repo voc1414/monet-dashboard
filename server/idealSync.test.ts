@@ -268,30 +268,38 @@ describe("R18 保存記録と Notion の今の値", () => {
 
     const items = evaluate(
       {
-        stores: [{ name: "STORE_TOKEN", area: "東エリア", openedOn: "2020-01-01", seats: 4, idealStaff: null, idealPart: 2, editedAt: "2026-12-02T00:00:00.000Z" }],
+        stores: [{ name: "STORE_TOKEN", area: "東エリア", openedOn: "2020-01-01", seats: 4, idealStaff: null, idealPart: 2 }],
         tasks: [],
         gbp: [],
-        idealLog: [{ at: "2026-12-02T00:00:00.000Z", store: "STORE_TOKEN", saved: { seats: 4 } }],
       },
       { storeCount: null, syncedAt: null, gbp: null, tasks: null },
       new Date("2026-12-02T03:00:00.000Z"),
     );
-    expect(items.find((item) => item.id === "R18")?.status).toBe("match");
+    expect(items.map((item) => item.id)).not.toContain("R18");
+    expect(items).toHaveLength(99);
     expect(items.filter((item) => item.id === "R15")).toHaveLength(1);
     expect(items.find((item) => item.id === "NPS-L1")?.status).toBe("nodata");
     expect(JSON.stringify(items)).not.toContain("STORE_TOKEN");
   });
 
-  it("R18 は NPS のあと、R1〜R11 の直後ではない。分母の備考は 148→149", () => {
-    expect(VERIFY_ROW_IDS.at(-1)).toBe("R18");
-    expect(VERIFY_GROUPS.at(-1)).toBe("R18");
-    expect(VERIFY_ROW_IDS.indexOf("R18")).toBeGreaterThan(VERIFY_ROW_IDS.indexOf("NPS-S1"));
-    expect(VERIFY_ROW_IDS.indexOf("R18")).not.toBe(VERIFY_ROW_IDS.indexOf("R11") + 1);
-    expect(VERIFY_ROW_IDS.filter((id) => id === "R18")).toHaveLength(1);
+  it("照合対象は 99 のまま。R18 は items.csv だけで、ジョブの一覧には入らない", () => {
+    expect(VERIFY_ROW_IDS).toHaveLength(99);
+    expect(VERIFY_ROW_IDS).not.toContain("R18");
+    expect(VERIFY_GROUPS).not.toContain("R18");
+    expect(VERIFY_ROW_IDS.at(-1)).toBe("NPS-S1");
+    const itemsTs = readFileSync("scripts/verify/items.ts", "utf8");
+    const evaluateTs = readFileSync("scripts/verify/evaluate.ts", "utf8");
+    const notionTs = readFileSync("scripts/verify/notion.ts", "utf8");
+    const runTs = readFileSync("scripts/verify/run.ts", "utf8");
+    expect(itemsTs).not.toMatch(/readFile|from ["'].*items\.csv/);
+    expect(evaluateTs).not.toContain("evaluateIdealSaved");
+    expect(evaluateTs).not.toContain("R18");
+    expect(notionTs).not.toContain("readIdealSaveLog");
+    expect(runTs).not.toContain("R18");
     const csv = readFileSync("scripts/verify/items.csv", "utf8").trim().split("\n");
     expect(csv).toHaveLength(2);
     expect(csv[1]?.startsWith("R18,")).toBe(true);
-    expect(csv[1]).toContain("分母 148→149。画面入りの日に足す");
+    expect(csv[1]).toContain("分母148→149。画面入りの日に足す。照合対象には GAS が R18 を出してから入れる");
     expect(csv.join("\n")).not.toContain("142→143");
     expect(readFileSync("scripts/verify/idealSync.ts", "utf8")).toContain('method: "GET"');
     expect(readFileSync("scripts/verify/idealSync.ts", "utf8")).not.toMatch(/PATCH|"POST"/);

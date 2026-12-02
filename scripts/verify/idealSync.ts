@@ -4,6 +4,7 @@
  * 店ごとの最後の saved と、今の席数・理想社員・理想パートを比べる。
  * 保存より後に Notion で直した列（ページの last_edited_time が保存より新しいときに値が違う列）は比べない。
  * 店名・値はログに出さない。記録は IDEAL_SYNC_LOG_URL の GET だけ。
+ * 照合ジョブ（evaluate / VERIFY_ROW_IDS）はまだ呼ばない。GAS が R18 を出してから入れる。
  */
 
 export const IDEAL_SYNC_ID = "R18";
