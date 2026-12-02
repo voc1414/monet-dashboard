@@ -1,6 +1,7 @@
 /**
  * 元データを読み直し、本番画面と突き合わせ、結果JSONを書く。
  * ログに出してよいのは項目ID・状態・件数・時刻と、失敗した段階の名前だけ。
+ * ずれIssueを閉じるのは、結果を main に push したあとの closeRecovered.ts（verify.yml）で行う。
  */
 import { writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
