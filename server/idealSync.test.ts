@@ -1,6 +1,6 @@
 /**
  * 席数・理想の編集と R18。
- * 合言葉はプレースホルダだけを使う（実在の合言葉は書かない）。
+ * 担当者名はテスト用の短い名前だけを使う。
  */
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -10,17 +10,19 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { RecruitIdealEditor } from "../client/src/components/RecruitIdealEditor";
 import { RecruitStoreDetail, idealEditorValues } from "../client/src/components/RecruitStoreDialog";
 import {
+  IDEAL_EDITOR_MESSAGE,
   IDEAL_PREP_MESSAGE,
   IDEAL_SAVE_FAIL,
   IDEAL_SAVE_NOTE,
   IDEAL_SAVE_OK,
+  IDEAL_UNCHANGED_MESSAGE,
   changedColumns,
+  idealSnapshot,
   idealSyncReady,
   idealSyncUrl,
+  parseEditorName,
   parseIdealInput,
-  passphraseAfterSend,
   postIdealChange,
-  savedRecord,
   type IdealValues,
 } from "../client/src/lib/idealSync";
 import { slotsForStore } from "../client/src/lib/recruitHeadcount";
@@ -30,7 +32,7 @@ import { evaluateIdealSaved, parseIdealSaveLog, readIdealSaveLog, type IdealStor
 import { VERIFY_GROUPS, VERIFY_ROW_IDS } from "../scripts/verify/items";
 
 const OK = "PLACEHOLDER_OK";
-const NG = "PLACEHOLDER_NG";
+const EDITOR = "テスト担当";
 const BEFORE: IdealValues = { seats: 4, idealStaff: 3, idealPart: null };
 
 const zero = (): EmpCount => ({ 社員: 0, 正社員: 0, 時短: 0, 日短: 0, パート: 0, 未設定: 0, total: 0 });
@@ -47,6 +49,11 @@ function row(store: string): StoreRow {
     activeNotOnDashboard: 0,
     rowTotal: 0,
   };
+}
+
+function saveButtonDisabled(html: string): boolean {
+  const tags = html.match(/<button\b[^>]*>/g) ?? [];
+  return tags.some((tag) => tag.includes('data-testid="ideal-sync-save"') && tag.includes("disabled"));
 }
 
 function filesExceptTests(dir: string, out: string[] = []): string[] {
@@ -76,15 +83,23 @@ describe("席数・理想の送信", () => {
     expect(changedColumns(BEFORE, BEFORE)).toEqual({});
     expect(changedColumns(BEFORE, { ...BEFORE, idealStaff: null })).toEqual({ idealStaff: null });
     expect(changedColumns(BEFORE, { ...BEFORE, seats: 0, idealPart: 2 })).toEqual({ seats: 0, idealPart: 2 });
-    expect(savedRecord({ idealStaff: null })).toEqual({ idealStaff: null });
-    expect(savedRecord({ seats: 4 })).not.toHaveProperty("passphrase");
+    expect(idealSnapshot({ ...BEFORE, extra: 1 } as IdealValues)).toEqual(BEFORE);
+    expect(parseEditorName(`  ${EDITOR}  `)).toBe(EDITOR);
+    expect(parseEditorName("")).toBe("invalid");
+    expect(parseEditorName("   ")).toBe("invalid");
+    expect(parseEditorName("あ".repeat(21))).toBe("invalid");
+    expect(parseEditorName("=担当")).toBe("invalid");
+    expect(parseEditorName("+担当")).toBe("invalid");
+    expect(parseEditorName("-担当")).toBe("invalid");
+    expect(parseEditorName("@担当")).toBe("invalid");
+    expect(parseEditorName("担当\n名")).toBe("invalid");
     const auto = slotsForStore(row("テスト院"), { name: "テスト院", seats: 6, idealStaff: null, idealPart: null });
     expect(idealEditorValues(auto)).toEqual({ seats: 6, idealStaff: null, idealPart: null });
     const manual = slotsForStore(row("テスト院"), { name: "テスト院", seats: 6, idealStaff: 4, idealPart: 0 });
     expect(idealEditorValues(manual)).toEqual({ seats: 6, idealStaff: 4, idealPart: 0 });
   });
 
-  it("url が空のあいだは準備中で、編集ボタンも合言葉欄も出さない", () => {
+  it("url 空なら準備中", () => {
     expect(idealSyncUrl("")).toBe("");
     expect(idealSyncReady("")).toBe(false);
     const html = renderToStaticMarkup(createElement(RecruitIdealEditor, {
@@ -94,7 +109,7 @@ describe("席数・理想の送信", () => {
     }));
     expect(html).toContain(IDEAL_PREP_MESSAGE);
     expect(html).not.toContain("席数・理想を変える");
-    expect(html).not.toContain("合言葉");
+    expect(html).not.toContain("担当者名");
     expect(html).not.toContain(IDEAL_SAVE_NOTE);
     expect(html).not.toContain("30分");
   });
@@ -117,9 +132,11 @@ describe("席数・理想の送信", () => {
       values: BEFORE,
       startOpen: true,
     }));
-    expect(open).toContain("ideal-sync-passphrase");
-    expect(open).toContain("ideal-sync-save");
-    expect(open).not.toContain(OK);
+    expect(open).toContain("担当者名");
+    expect(open).toContain("ideal-sync-editor-name");
+    expect(open).toContain("元の数字に戻す");
+    expect(saveButtonDisabled(open)).toBe(true);
+    expect(open).not.toContain(EDITOR);
     const detail = renderToStaticMarkup(createElement(RecruitStoreDetail, {
       row: row("テスト院"),
       slots: slotsForStore(row("テスト院"), { name: "テスト院", seats: 6, idealStaff: null, idealPart: null }),
@@ -134,26 +151,27 @@ describe("席数・理想の送信", () => {
     expect(undecided).not.toContain("席数・理想を変える");
     let called = "";
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const after = { ...BEFORE, seats: 5 };
     const result = await postIdealChange({
       url,
       store: "テスト院",
-      saved: changedColumns(BEFORE, { ...BEFORE, seats: 5 }),
-      passphrase: OK,
+      editor: EDITOR,
+      before: BEFORE,
+      after,
       fetchImpl: async (target, init) => {
         called = String(target);
-        const body = JSON.parse(String(init?.body ?? "{}")) as { saved?: { seats?: number }; passphrase?: string };
-        expect(body.saved).toEqual({ seats: 5 });
-        expect(body.passphrase).toBe(OK);
-        return { ok: true, arrayBuffer: async () => new TextEncoder().encode(`ok ${OK}`).buffer };
+        const body = JSON.parse(String(init?.body ?? "{}")) as { after?: { seats?: number } };
+        expect(body.after).toEqual(after);
+        return { ok: true, text: async () => JSON.stringify({ result: "saved", editor: EDITOR }) };
       },
     });
     expect(called).toBe(url);
     expect(result).toEqual({ ok: true, message: IDEAL_SAVE_OK });
-    expect(result.message).not.toContain(OK);
-    expect(log.mock.calls.flat().join(" ")).not.toContain(OK);
+    expect(result.message).not.toContain(EDITOR);
+    expect(log.mock.calls.flat().join(" ")).not.toContain(EDITOR);
   });
 
-  it("url があるときは説明が数分後で、開くと合言葉欄が出る", () => {
+  it("url があるときは説明が数分後で、開くと担当者名欄が出る", () => {
     const closed = renderToStaticMarkup(createElement(RecruitIdealEditor, {
       store: "テスト院",
       values: BEFORE,
@@ -162,87 +180,141 @@ describe("席数・理想の送信", () => {
     expect(closed).toContain("席数・理想を変える");
     expect(closed).toContain(IDEAL_SAVE_NOTE);
     expect(closed).not.toContain("30分");
-    expect(closed).not.toContain("ideal-sync-passphrase");
+    expect(closed).not.toContain("ideal-sync-editor-name");
     const open = renderToStaticMarkup(createElement(RecruitIdealEditor, {
       store: "テスト院",
       values: BEFORE,
       url: "https://example.test/hook",
       startOpen: true,
     }));
-    expect(open).toContain("ideal-sync-passphrase");
-    expect(open).toContain("合言葉");
+    expect(open).toContain("ideal-sync-editor-name");
+    expect(open).toContain("担当者名");
+    expect(open).toContain("元の数字に戻す");
     expect(open).toContain(IDEAL_SAVE_NOTE);
-    expect(open).not.toContain(OK);
-    expect(open).not.toContain(NG);
+    expect(saveButtonDisabled(open)).toBe(true);
+    expect(open).not.toContain(EDITOR);
   });
 
-  it("合言葉欄も合言葉も保存しない。送ったあとは空。エラー文に合言葉を出さない", async () => {
-    expect(passphraseAfterSend()).toBe("");
-    const editor = readFileSync("client/src/components/RecruitIdealEditor.tsx", "utf8");
-    expect(editor).toContain("setPassphrase(passphraseAfterSend())");
-    expect(editor).not.toContain("name=");
-    const seen: { url: string; body: string }[] = [];
-    const wrong = await postIdealChange({
+  it("担当者名が空なら送らない", async () => {
+    let called = 0;
+    const fetchImpl = async () => {
+      called += 1;
+      return { ok: true, text: async () => "{\"result\":\"saved\"}" };
+    };
+    for (const editor of ["", "   ", "=担当", "+担当", "-担当", "@担当", "担当\n名", "あ".repeat(21)]) {
+      const result = await postIdealChange({
+        url: "https://example.test/hook",
+        store: "テスト院",
+        editor,
+        before: BEFORE,
+        after: { ...BEFORE, seats: 5 },
+        fetchImpl,
+      });
+      expect(result.ok).toBe(false);
+      expect(result.message).toBe(IDEAL_EDITOR_MESSAGE);
+      if (editor.trim()) expect(result.message).not.toContain(editor.trim());
+    }
+    expect(called).toBe(0);
+  });
+
+  it("passphrase を送らない", async () => {
+    const editorSrc = readFileSync("client/src/components/RecruitIdealEditor.tsx", "utf8");
+    const libSrc = readFileSync("client/src/lib/idealSync.ts", "utf8");
+    for (const src of [editorSrc, libSrc]) {
+      expect(src).not.toMatch(/passphrase|合言葉|wrong_passphrase/);
+      expect(src).not.toContain("name=");
+    }
+    let bodyText = "";
+    let contentType = "";
+    const after = { ...BEFORE, idealStaff: null as number | null };
+    const result = await postIdealChange({
       url: "https://example.test/hook",
       store: "テスト院",
-      saved: changedColumns(BEFORE, { ...BEFORE, seats: 5 }),
-      passphrase: NG,
-      fetchImpl: async (url, init) => {
-        seen.push({ url: String(url), body: String(init?.body ?? "") });
-        return { ok: false, arrayBuffer: async () => new TextEncoder().encode(`no ${NG}`).buffer };
+      editor: `  ${EDITOR}  `,
+      before: BEFORE,
+      after,
+      fetchImpl: async (_url, init) => {
+        bodyText = String(init?.body ?? "");
+        contentType = String((init?.headers as { "Content-Type"?: string } | undefined)?.["Content-Type"] ?? "");
+        return { ok: true, text: async () => JSON.stringify({ result: "saved", note: EDITOR }) };
       },
     });
-    expect(wrong).toEqual({ ok: false, message: IDEAL_SAVE_FAIL });
-    expect(wrong.message).not.toContain(NG);
-    const right = await postIdealChange({
+    const body = JSON.parse(bodyText) as Record<string, unknown>;
+    expect(Object.keys(body).sort()).toEqual(["action", "after", "before", "editor", "store"]);
+    expect(body).toEqual({
+      action: "saveIdeal",
+      store: "テスト院",
+      editor: EDITOR,
+      before: BEFORE,
+      after,
+    });
+    expect(bodyText).not.toContain("passphrase");
+    expect(contentType).toBe("text/plain");
+    expect(result).toEqual({ ok: true, message: IDEAL_SAVE_OK });
+    expect(result.message).not.toContain(EDITOR);
+    const noisy = await postIdealChange({
       url: "https://example.test/hook",
       store: "テスト院",
-      saved: { idealStaff: null },
-      passphrase: OK,
-      fetchImpl: async () => ({ ok: true, arrayBuffer: async () => new TextEncoder().encode(`ok ${OK}`).buffer }),
+      editor: EDITOR,
+      before: BEFORE,
+      after: { ...BEFORE, seats: 9 },
+      fetchImpl: async () => ({ ok: false, text: async () => `error ${EDITOR}` }),
     });
-    expect(right).toEqual({ ok: true, message: IDEAL_SAVE_OK });
-    expect(right.message).not.toContain(OK);
-    const sent = JSON.parse(seen[0].body) as { saved: IdealValues; passphrase: string };
-    expect(sent.saved).toEqual({ seats: 5 });
-    expect(JSON.stringify(sent.saved)).not.toContain(NG);
-    expect(seen[0].url).toBe("https://example.test/hook");
-    expect(seen[0].url).not.toContain(NG);
+    expect(noisy).toEqual({ ok: false, message: IDEAL_SAVE_FAIL });
+    expect(noisy.message).not.toContain(EDITOR);
+    expect(await postIdealChange({
+      url: "https://example.test/hook",
+      store: "テスト院",
+      editor: EDITOR,
+      before: BEFORE,
+      after: BEFORE,
+      fetchImpl: async () => {
+        throw new Error("should not send");
+      },
+    })).toEqual({ ok: true, message: IDEAL_UNCHANGED_MESSAGE });
   });
 
-  it("合言葉はリポ・画面コード・latest.json・エラー文に無く、storage と URL に残さない", async () => {
+  it("担当者名は storage と URL と console に残さない。元の数字に戻すときも同じ", async () => {
     const hits = filesExceptTests(".").filter((path) => {
       const text = readFileSync(path, "utf8");
-      return text.includes(OK) || text.includes(NG);
+      return text.includes(OK);
     });
     expect(hits).toEqual([]);
     const latest = readFileSync("client/public/verify/latest.json", "utf8");
     expect(latest).not.toContain(OK);
-    expect(latest).not.toContain(NG);
+    expect(latest).not.toContain(EDITOR);
     const editor = readFileSync("client/src/components/RecruitIdealEditor.tsx", "utf8");
     const lib = readFileSync("client/src/lib/idealSync.ts", "utf8");
     for (const src of [editor, lib]) {
       expect(src).not.toMatch(/(?:window\.)?localStorage\s*\.|(?:window\.)?sessionStorage\s*\./);
+      expect(src).not.toMatch(/console\.(log|info|debug|warn|error)/);
       expect(src).not.toMatch(/URLSearchParams|location\.(href|search|hash)\s*=|history\.(pushState|replaceState)/);
     }
+    expect(editor).toContain("元の数字に戻す");
+    const resetAt = editor.indexOf("function restoreOriginal");
+    const saveAt = editor.indexOf("async function save");
+    expect(editor.slice(resetAt, saveAt)).not.toContain("postIdealChange");
+    expect(editor.slice(resetAt, saveAt)).not.toContain("setEditor");
     const local: string[] = [];
     const session: string[] = [];
     vi.stubGlobal("localStorage", { setItem: (k: string, v: string) => local.push(`${k}=${v}`), getItem: () => null });
     vi.stubGlobal("sessionStorage", { setItem: (k: string, v: string) => session.push(`${k}=${v}`), getItem: () => null });
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
     const result = await postIdealChange({
       url: "https://example.test/hook?x=1",
       store: "テスト院",
-      saved: { seats: 4 },
-      passphrase: OK,
+      editor: EDITOR,
+      before: BEFORE,
+      after: { ...BEFORE, seats: 4, idealPart: 1 },
       fetchImpl: async (url) => {
-        expect(String(url)).not.toContain(OK);
-        return { ok: false, arrayBuffer: async () => new ArrayBuffer(0) };
+        expect(String(url)).not.toContain(EDITOR);
+        return { ok: true, text: async () => JSON.stringify({ result: "conflict", editor: EDITOR }) };
       },
     });
-    expect(result.message).not.toContain(OK);
+    expect(result.message).not.toContain(EDITOR);
     expect(local).toEqual([]);
     expect(session).toEqual([]);
-    expect(passphraseAfterSend()).toBe("");
+    expect(log.mock.calls.flat().join(" ")).not.toContain(EDITOR);
   });
 });
 

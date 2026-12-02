@@ -1,20 +1,21 @@
 /**
  * 店の窓【理想】の下。席数・理想社員・理想パートを変える。
- * url が空のあいだは編集ボタンも合言葉欄も出さない。
- * 合言葉は state だけ。送ったら空に戻す。localStorage / sessionStorage / URL には置かない。
+ * url が空のあいだは編集ボタンを出さない。
+ * 担当者名は state だけ。localStorage / sessionStorage / URL には置かない。console にも出さない。
+ * 元の数字に戻すときも、担当者名は保存しない。
  */
 import { useState } from "react";
 import { UNDECIDED } from "@/lib/recruitSummary";
 import {
+  IDEAL_EDITOR_MESSAGE,
   IDEAL_PREP_MESSAGE,
   IDEAL_RANGE_MESSAGE,
   IDEAL_SAVE_NOTE,
-  IDEAL_UNCHANGED_MESSAGE,
   changedColumns,
   idealSyncReady,
   idealSyncUrl,
+  parseEditorName,
   parseIdealInput,
-  passphraseAfterSend,
   postIdealChange,
   type IdealValues,
 } from "@/lib/idealSync";
@@ -40,7 +41,7 @@ export function RecruitIdealEditor({
   const [seats, setSeats] = useState(fieldText(values.seats));
   const [idealStaff, setIdealStaff] = useState(fieldText(values.idealStaff));
   const [idealPart, setIdealPart] = useState(fieldText(values.idealPart));
-  const [passphrase, setPassphrase] = useState("");
+  const [editor, setEditor] = useState("");
   const [notice, setNotice] = useState("");
   const [sending, setSending] = useState(false);
 
@@ -53,7 +54,17 @@ export function RecruitIdealEditor({
     );
   }
 
+  function restoreOriginal() {
+    setSeats(fieldText(values.seats));
+    setIdealStaff(fieldText(values.idealStaff));
+    setIdealPart(fieldText(values.idealPart));
+  }
+
   async function save() {
+    if (parseEditorName(editor) === "invalid") {
+      setNotice(IDEAL_EDITOR_MESSAGE);
+      return;
+    }
     const seatsN = parseIdealInput(seats);
     const staffN = parseIdealInput(idealStaff);
     const partN = parseIdealInput(idealPart);
@@ -61,18 +72,18 @@ export function RecruitIdealEditor({
       setNotice(IDEAL_RANGE_MESSAGE);
       return;
     }
-    const saved = changedColumns(values, { seats: seatsN, idealStaff: staffN, idealPart: partN });
-    if (Object.keys(saved).length === 0) {
-      setNotice(IDEAL_UNCHANGED_MESSAGE);
+    const after = { seats: seatsN, idealStaff: staffN, idealPart: partN };
+    if (Object.keys(changedColumns(values, after)).length === 0) {
+      setNotice("変わった列はありません");
       return;
     }
-    const typed = passphrase;
-    setPassphrase(passphraseAfterSend());
     setSending(true);
-    const result = await postIdealChange({ url, store, saved, passphrase: typed });
+    const result = await postIdealChange({ url, store, editor, before: values, after });
     setSending(false);
     setNotice(result.message);
   }
+
+  const editorMissing = editor.trim() === "";
 
   return (
     <div className="space-y-2 px-1" data-testid="ideal-sync-editor">
@@ -114,21 +125,30 @@ export function RecruitIdealEditor({
               onChange={(e) => setIdealPart(e.target.value)}
             />
           </label>
+          <button
+            type="button"
+            className="text-xs text-muted-foreground underline"
+            data-testid="ideal-sync-reset"
+            onClick={restoreOriginal}
+          >
+            元の数字に戻す
+          </button>
           <label className="flex items-center justify-between gap-3 text-sm">
-            <span>合言葉</span>
+            <span>担当者名</span>
             <input
-              type="password"
+              type="text"
               autoComplete="off"
-              value={passphrase}
-              aria-label="合言葉"
-              data-testid="ideal-sync-passphrase"
-              className="w-24 rounded-md border border-border bg-white px-2 py-1 text-sm"
-              onChange={(e) => setPassphrase(e.target.value)}
+              maxLength={20}
+              value={editor}
+              aria-label="担当者名"
+              data-testid="ideal-sync-editor-name"
+              className="w-40 rounded-md border border-border bg-white px-2 py-1 text-sm"
+              onChange={(e) => setEditor(e.target.value)}
             />
           </label>
           <button
             type="button"
-            disabled={sending}
+            disabled={sending || editorMissing}
             className="text-sm font-medium underline disabled:opacity-50"
             data-testid="ideal-sync-save"
             onClick={() => void save()}
