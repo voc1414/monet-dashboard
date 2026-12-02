@@ -3,12 +3,58 @@
  * 氏名・表示名は除外判定にだけ使い、戻り値にもログにも残さない。
  * N1・N2・N3（名前の項目）は扱わない。run.ts からは呼ばない。
  */
+import { STAFF_MASTER } from "../../client/src/data/staffMaster";
+import { STORE_MASTER } from "../../client/src/data/storeMaster";
 
 const URL = "https://docs.google.com/spreadsheets/d/1DXAaFk0aLDZwXq28krOcrDSiTOwd6BeTzV-xFXbLuKI/export?format=csv&gid=505478524";
 const START = "2026-04-01";
 const TEST_NAMES = new Set(["テスト", "test", "てすと", "ﾃｽﾄ", "テストテスト"]);
 
-export const MONTHLY_ITEM_IDS = ["M1", "M2", "M3", "M4", "M5", "M6", "M7"] as const;
+export const MONTHLY_ITEM_IDS = ["HC5", "SD4", "SL2", "SDt6", "SDs2", "SDt14"] as const;
+
+const STORE_FALLBACK: Record<string, string> = {
+  "大阪堀江院": "堀江院", "堀江院": "堀江院", "大阪堀江院2nd": "堀江院2nd", "堀江院2nd": "堀江院2nd",
+  "大阪福島院": "福島院", "福島院": "福島院", "高槻院": "高槻院", "大阪高槻院": "高槻院",
+  "福岡姪浜院": "姪浜院", "姪浜院": "姪浜院", "広島楽々園院": "楽々園院", "楽々園院": "楽々園院",
+  "広島土橋院": "土橋院", "土橋院": "土橋院", "岡山下伊福院": "下伊福院", "下伊福院": "下伊福院",
+  "兵庫岡本院": "岡本院", "岡本院": "岡本院",
+};
+
+function foldStore(raw: string): string {
+  const s = raw.trim();
+  if (STORE_FALLBACK[s]) return STORE_FALLBACK[s];
+  const c = s.replace(/[\s　]/g, "");
+  const full = STORE_MASTER.map((st) => ({ key: st.name.replace(/[\s　]/g, ""), name: st.name })).sort((a, b) => b.key.length - a.key.length);
+  for (const st of full) if (c.includes(st.key)) return st.name;
+  return s;
+}
+
+function nameKey(value: string): string {
+  return value.replace(/[\s　]/g, "").toLowerCase();
+}
+
+function isRetired(name: string, store: string, month: string): boolean {
+  const key = nameKey(name);
+  if (!key) return false;
+  for (const s of STAFF_MASTER) {
+    if (s.store !== store) continue;
+    if (nameKey(s.name) !== key && nameKey(s.displayName) !== key) continue;
+    if (s.status !== "retired") return false;
+    return s.retiredMonth ? month >= s.retiredMonth : true;
+  }
+  return false;
+}
+
+export type RateRow = { store: string; month: string; rate: number; gap: number };
+
+function rateOf(next: number, customers: number): number {
+  return customers > 0 ? Math.round((next / customers) * 1000) / 10 : 0;
+}
+
+function gapOf(next: number, customers: number, rate: number): number {
+  if (customers <= 0 || rate >= 85) return 0;
+  return Math.max(0, Math.ceil(customers * 0.85) - next);
+}
 
 export type MonthlyTotals = {
   tech: number;
@@ -131,6 +177,55 @@ export function monthlyTotals(table: string[][]): MonthlyTotals {
   }
   out.storeMonths = groups.size;
   return out;
+}
+
+/** 次回予約率。店の合計は退社月以降を除いた行。人の率は同じ月の新しい回答だけ。名前は返さない。 */
+export function reservationRates(table: string[][]): { stores: RateRow[]; people: RateRow[] } {
+  const header = table[0] ?? [];
+  const iDate = col(header, "回答日時");
+  const iStore = col(header, "所属店舗");
+  const iName = col(header, "氏名");
+  const iSystem = col(header, "システム表示名");
+  const iNew = col(header, "新規客数");
+  const iReturn = col(header, "再来");
+  const iNext = col(header, "次回予約");
+  const iNick = nicknameColumn(header, table.slice(1));
+  const people = new Map<string, { store: string; month: string; date: string; next: number; customers: number }>();
+  const storeBag = new Map<string, { next: number; customers: number }>();
+  for (const row of table.slice(1)) {
+    const date = (row[iDate] ?? "").match(/(\d{4}-\d{2}-\d{2})/)?.[1] ?? "";
+    if (!date || date < START) continue;
+    const nick = iNick >= 0 ? (row[iNick] ?? "") : "";
+    if (isTest(row[iName] ?? "") || isTest(row[iSystem] ?? "") || isTest(nick)) continue;
+    const month = reportMonth(row[iDate] ?? "");
+    const store = foldStore(row[iStore] ?? "");
+    if (!store || !month) continue;
+    const next = parseNumber(row[iNext] ?? "");
+    const customers = parseNumber(row[iNew] ?? "") + parseNumber(row[iReturn] ?? "");
+    const who = nameKey(row[iName] ?? "") || nameKey(row[iSystem] ?? "");
+    if (!isRetired(row[iName] ?? "", store, month) && !isRetired(row[iSystem] ?? "", store, month)) {
+      const bag = storeBag.get(`${store}|${month}`) ?? { next: 0, customers: 0 };
+      bag.next += next;
+      bag.customers += customers;
+      storeBag.set(`${store}|${month}`, bag);
+    }
+    if (who) {
+      const key = `${store}|${month}|${who}`;
+      const cur = people.get(key);
+      if (!cur || date > cur.date) people.set(key, { store, month, date, next, customers });
+    }
+  }
+  return {
+    stores: [...storeBag.entries()].map(([key, v]) => {
+      const [store, month] = key.split("|");
+      const rate = rateOf(v.next, v.customers);
+      return { store, month, rate, gap: gapOf(v.next, v.customers, rate) };
+    }),
+    people: [...people.values()].map((v) => {
+      const rate = rateOf(v.next, v.customers);
+      return { store: v.store, month: v.month, rate, gap: gapOf(v.next, v.customers, rate) };
+    }),
+  };
 }
 
 export function parseReportCsv(text: string): string[][] {

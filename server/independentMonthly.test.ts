@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { monthlyTotals, parseReportCsv, MONTHLY_ITEM_IDS } from "../scripts/verify/independentMonthly";
+import { monthlyTotals, parseReportCsv, reservationRates, MONTHLY_ITEM_IDS } from "../scripts/verify/independentMonthly";
 import { VERIFY_ROW_IDS } from "../scripts/verify/items";
 
 describe("月末報告書の別計算", () => {
@@ -10,7 +10,7 @@ describe("月末報告書の別計算", () => {
     expect(MONTHLY_ITEM_IDS).not.toContain("N1");
     expect(readFileSync("scripts/verify/evaluate.ts", "utf8")).not.toContain("independentMonthly");
     expect(VERIFY_ROW_IDS).toHaveLength(99);
-    expect(MONTHLY_ITEM_IDS).toEqual(["M1", "M2", "M3", "M4", "M5", "M6", "M7"]);
+    expect(MONTHLY_ITEM_IDS).toEqual(["HC5", "SD4", "SL2", "SDt6", "SDs2", "SDt14"]);
   });
 
   it("テスト回答と開始前を除いて数字だけ足す", () => {
@@ -28,5 +28,8 @@ describe("月末報告書の別計算", () => {
     expect(got.again).toBe(5);
     expect(got.next).toBe(6);
     expect(got.storeMonths).toBe(1);
+    const rates = reservationRates(parseReportCsv(csv));
+    expect(rates.stores).toEqual([{ store: "堀江院", month: "2026-04", rate: 66.7, gap: 2 }]);
+    expect(rates.people).toEqual([{ store: "堀江院", month: "2026-04", rate: 66.7, gap: 2 }]);
   });
 });
