@@ -15,6 +15,7 @@ import {
   IDEAL_SAVE_NOTE,
   IDEAL_SAVE_OK,
   changedColumns,
+  idealSyncReady,
   idealSyncUrl,
   parseIdealInput,
   passphraseAfterSend,
@@ -84,29 +85,72 @@ describe("席数・理想の送信", () => {
   });
 
   it("url が空のあいだは準備中で、編集ボタンも合言葉欄も出さない", () => {
-    expect(idealSyncUrl()).toBe("");
-    expect(JSON.parse(readFileSync("client/src/data/idealSync.json", "utf8"))).toEqual({ url: "" });
+    expect(idealSyncUrl("")).toBe("");
+    expect(idealSyncReady("")).toBe(false);
     const html = renderToStaticMarkup(createElement(RecruitIdealEditor, {
       store: "テスト院",
       values: BEFORE,
+      url: "",
     }));
     expect(html).toContain(IDEAL_PREP_MESSAGE);
     expect(html).not.toContain("席数・理想を変える");
     expect(html).not.toContain("合言葉");
     expect(html).not.toContain(IDEAL_SAVE_NOTE);
     expect(html).not.toContain("30分");
+  });
+
+  it("設定の url が入っていると席数・理想を変えるから保存できる", async () => {
+    const url = idealSyncUrl();
+    expect(url).toBe("https://script.google.com/macros/s/AKfycbz7iMf7M4LIZajJ_ZAQVmu3vB6LzQrqsRGPoEWzOZ_GOTNsGBNkBQczDKyxGtSCFcZ80g/exec");
+    expect(JSON.parse(readFileSync("client/src/data/idealSync.json", "utf8")).url).toBe(url);
+    expect(idealSyncReady()).toBe(true);
+    const closed = renderToStaticMarkup(createElement(RecruitIdealEditor, {
+      store: "テスト院",
+      values: BEFORE,
+    }));
+    expect(closed).toContain("席数・理想を変える");
+    expect(closed).toContain(IDEAL_SAVE_NOTE);
+    expect(closed).not.toContain(IDEAL_PREP_MESSAGE);
+    expect(closed).not.toContain("30分");
+    const open = renderToStaticMarkup(createElement(RecruitIdealEditor, {
+      store: "テスト院",
+      values: BEFORE,
+      startOpen: true,
+    }));
+    expect(open).toContain("ideal-sync-passphrase");
+    expect(open).toContain("ideal-sync-save");
+    expect(open).not.toContain(OK);
     const detail = renderToStaticMarkup(createElement(RecruitStoreDetail, {
       row: row("テスト院"),
       slots: slotsForStore(row("テスト院"), { name: "テスト院", seats: 6, idealStaff: null, idealPart: null }),
     }));
     expect(detail).toContain("6名（席数6×1）");
-    expect(detail).toContain(IDEAL_PREP_MESSAGE);
+    expect(detail).toContain("席数・理想を変える");
+    expect(detail).not.toContain(IDEAL_PREP_MESSAGE);
     const undecided = renderToStaticMarkup(createElement(RecruitStoreDetail, {
       row: row("店舗未定"),
       slots: slotsForStore(row("店舗未定"), { name: "店舗未定", seats: null, idealStaff: null, idealPart: null }),
     }));
-    expect(undecided).not.toContain(IDEAL_PREP_MESSAGE);
     expect(undecided).not.toContain("席数・理想を変える");
+    let called = "";
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const result = await postIdealChange({
+      url,
+      store: "テスト院",
+      saved: changedColumns(BEFORE, { ...BEFORE, seats: 5 }),
+      passphrase: OK,
+      fetchImpl: async (target, init) => {
+        called = String(target);
+        const body = JSON.parse(String(init?.body ?? "{}")) as { saved?: { seats?: number }; passphrase?: string };
+        expect(body.saved).toEqual({ seats: 5 });
+        expect(body.passphrase).toBe(OK);
+        return { ok: true, arrayBuffer: async () => new TextEncoder().encode(`ok ${OK}`).buffer };
+      },
+    });
+    expect(called).toBe(url);
+    expect(result).toEqual({ ok: true, message: IDEAL_SAVE_OK });
+    expect(result.message).not.toContain(OK);
+    expect(log.mock.calls.flat().join(" ")).not.toContain(OK);
   });
 
   it("url があるときは説明が数分後で、開くと合言葉欄が出る", () => {

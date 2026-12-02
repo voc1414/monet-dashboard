@@ -31,7 +31,7 @@ export function RecruitIdealEditor({
 }: {
   store: string;
   values: IdealValues;
-  /** テストから受け口を渡す。本番は idealSync.json（今は空） */
+  /** テストから受け口を渡す。本番は idealSync.json */
   url?: string;
   startOpen?: boolean;
 }) {
