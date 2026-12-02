@@ -17,6 +17,7 @@
  * 集計ロジックは lib/employmentRanking.ts（純関数・server/employmentRanking.test.ts で検証）。
  */
 import { useMemo, useState } from "react";
+import { displayStoreName } from "@/lib/recruitSummary";
 import { motion } from "framer-motion";
 import { BarChart3, Loader2, AlertTriangle, Info, Trophy } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -377,7 +378,7 @@ function GroupMembers({ group }: { group: EmploymentGroup }) {
                     <td className="py-2 pr-2 font-medium text-foreground">
                       {resolveStaffDisplayName(m.name, m.store)}
                     </td>
-                    <td className="py-2 pr-2 text-xs text-muted-foreground">{m.store}</td>
+                    <td className="py-2 pr-2 text-xs text-muted-foreground">{displayStoreName(m.store)}</td>
                     <td className="py-2 pr-2 text-right font-mono-data">
                       {noData ? (
                         <span className="text-xs text-muted-foreground">データ無し</span>

@@ -23,6 +23,7 @@ import { useNpsData, calculateStoreStats, getAvailableMonths } from "@/hooks/use
 import type { NpsRecord, StoreStats } from "@/hooks/useNpsData";
 import { getNpsClass, NPS_INDUSTRY_AVERAGE } from "@/lib/npsClass";
 import { generateStoreAdvice } from "@/lib/npsAdvice";
+import { displayStoreName } from "@/lib/recruitSummary";
 import type { NpsAdvice } from "@/lib/npsAdvice";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -392,7 +393,7 @@ export default function StoreDetail() {
 
   return (
     <DashboardLayout
-      breadcrumbs={[{ label: storeId }]}
+      breadcrumbs={[{ label: displayStoreName(storeId) }]}
       lastUpdated={lastUpdated}
       onRefresh={refresh}
       loading={loading}
@@ -406,7 +407,7 @@ export default function StoreDetail() {
             </div>
             <div>
               <h1 className="text-2xl md:text-3xl font-bold text-foreground flex items-center gap-2">
-                {storeId}
+                {displayStoreName(storeId)}
                 {isNewStore(storeId) && (
                   <span className="text-[10px] font-bold text-orange-600 bg-orange-50 border border-orange-200 rounded px-1 py-0.5 leading-none">NEW</span>
                 )}

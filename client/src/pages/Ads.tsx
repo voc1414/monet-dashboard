@@ -26,6 +26,7 @@ import { useSalonBoardStylistData, normalizeSalonBoardStore } from "@/hooks/useS
 import { useSalonBoardDailyNew } from "@/hooks/useSalonBoardDailyNew";
 import { useStoreNewSales } from "@/hooks/useStoreNewSales";
 import { hpbStartMonth, proratedMonthlyAmounts, proratedMonthlyFee } from "@/lib/storeOpening";
+import { displayStoreName } from "@/lib/recruitSummary";
 import { newVisitCoverage, type NewVisitCoverage } from "@/lib/newVisitCoverage";
 import { CURRENT_ADS_DIAGNOSIS } from "@/data/adsDiagnosis";
 import {
@@ -362,7 +363,7 @@ function MetricTable({
                         {r.kubun}
                       </span>
                     )}
-                    {r.name}
+                    {displayStoreName(r.name)}
                     {early && (
                       <span className="ml-1.5 text-[10px] font-medium text-muted-foreground">{BEFORE_OPENING_LABEL}</span>
                     )}
@@ -453,10 +454,10 @@ function MetricTable({
 function AdsPendingNote({ gaps }: { gaps: string[] }) {
   const slots = CURRENT_ADS_DIAGNOSIS.stores.map((store) => {
     if (beforeOpening(store.name, parseDiagnosisUntil())) {
-      return `${store.name}：${BEFORE_OPENING_LABEL}`;
+      return `${displayStoreName(store.name)}：${BEFORE_OPENING_LABEL}`;
     }
     const shown = diagnosisSlots(store);
-    return `${store.name}：${shown.text}`;
+    return `${displayStoreName(store.name)}：${shown.text}`;
   });
   const title = gaps.length > 0 ? `確認中 ${gaps.length}・空き枠` : "空き枠";
   return (
@@ -667,7 +668,7 @@ export default function Ads() {
         line,
         newVisits: visits ?? null,
         periodUntil: D.period.until,
-      }).gaps.map((gap) => `${gap.store}の${gap.metric}：${PENDING_LABEL}（${gap.note}）`);
+      }).gaps.map((gap) => `${displayStoreName(gap.store)}の${gap.metric}：${PENDING_LABEL}（${gap.note}）`);
     });
   }, [D, storeRows, newByStore]);
 
@@ -816,7 +817,7 @@ export default function Ads() {
           label="店舗"
           value={store}
           onChange={setStore}
-          options={[{ value: "all", label: "全店" }, ...(D?.filters.storeList || []).map((s) => ({ value: s, label: s }))]}
+          options={[{ value: "all", label: "全店" }, ...(D?.filters.storeList || []).map((s) => ({ value: s, label: displayStoreName(s) }))]}
         />
         <Select label="ビュー" value={view} onChange={(v) => setView(v as typeof view)} options={[{ value: "store", label: "店舗別" }, { value: "campaign", label: "キャンペーン別" }, { value: "adset", label: "広告セット別" }]} />
         <button onClick={reset} className="text-xs text-primary hover:underline">

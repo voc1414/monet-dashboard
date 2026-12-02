@@ -33,6 +33,7 @@ import type { CompositeScoreResult } from "@/lib/compositeScore";
 import { npsStaffKey } from "@/lib/npsStaffMatch";
 import { buildNpsFuzzyLinks, invertNpsFuzzyLinks } from "@/lib/npsFuzzyLink";
 import { resolveStaffDisplayName } from "@/lib/staffDisplayName";
+import { displayStoreName } from "@/lib/recruitSummary";
 import { fetchPdfData, matchesStylist, normalizeStylistName } from "@/hooks/useFankuruData";
 import { addFankuruSurveyOnlyRows, hideRetiredSurveyOnlyRows } from "@/lib/surveyOnlyFankuru";
 import type { FankuruPdf } from "@/hooks/useFankuruData";
@@ -325,7 +326,8 @@ export default function StaffList() {
         return (
           shown.includes(q) ||
           s.name.toLowerCase().includes(q) ||
-          s.storeNormalized.toLowerCase().includes(q)
+          s.storeNormalized.toLowerCase().includes(q) ||
+          displayStoreName(s.storeNormalized).toLowerCase().includes(q)
         );
       }
       return true;
@@ -614,7 +616,7 @@ export default function StaffList() {
             <SelectContent>
               <SelectItem value="all">全店舗</SelectItem>
               {storeList.map((s) => (
-                <SelectItem key={s} value={s}>{s}</SelectItem>
+                <SelectItem key={s} value={s}>{displayStoreName(s)}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -826,7 +828,7 @@ export default function StaffList() {
                         </div>
                         {/* 店舗 */}
                         <div>
-                          <span className="text-xs text-muted-foreground truncate">{staff.storeNormalized}</span>
+                          <span className="text-xs text-muted-foreground truncate">{displayStoreName(staff.storeNormalized)}</span>
                         </div>
                         {/* 勤務形態 */}
                         <div>
@@ -919,7 +921,7 @@ export default function StaffList() {
                                 )}
                               </div>
                               <div className="text-[11px] text-muted-foreground truncate whitespace-nowrap">
-                                {staff.storeNormalized}{scoreResult ? ` ${scoreResult.total}点` : ""}
+                                {displayStoreName(staff.storeNormalized)}{scoreResult ? ` ${scoreResult.total}点` : ""}
                               </div>
                               <div className="font-mono-data text-[13px] font-bold text-foreground whitespace-nowrap">{formatCurrency(metrics.totalSales)}</div>
                             </div>
@@ -974,7 +976,7 @@ export default function StaffList() {
                             <div className="flex items-center gap-2 mt-0.5">
                               <span className="text-[11px] text-muted-foreground flex items-center gap-1 truncate">
                                 <Building2 className="w-3 h-3 shrink-0" />
-                                <span className="truncate">{staff.storeNormalized}</span>
+                                <span className="truncate">{displayStoreName(staff.storeNormalized)}</span>
                               </span>
                               <span className="text-[10px] text-muted-foreground/70 shrink-0">{staff.employmentType}</span>
                             </div>
@@ -1101,7 +1103,7 @@ export default function StaffList() {
                         </div>
                         <div className="text-center">{dash}</div>
                         <div>{dash}</div>
-                        <div><span className="text-xs text-muted-foreground truncate">{e.store}</span></div>
+                        <div><span className="text-xs text-muted-foreground truncate">{displayStoreName(e.store)}</span></div>
                         <div>{dash}</div>
                         <div className="text-right">{dash}</div>
                         <div className="text-right"><StaffNpsBadge npsInfo={npsInfo} /></div>
@@ -1114,7 +1116,7 @@ export default function StaffList() {
                         <div className="flex items-center justify-between gap-2">
                           <div className="min-w-0">
                             <div className="font-bold text-sm text-foreground truncate">{shownName}</div>
-                            <div className="text-[11px] text-muted-foreground truncate">{e.store}・月末報告書なし（売上・総合点 —）</div>
+                            <div className="text-[11px] text-muted-foreground truncate">{displayStoreName(e.store)}・月末報告書なし（売上・総合点 —）</div>
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
                             {npsInfo && npsInfo.totalResponses > 0 ? (
@@ -1174,7 +1176,7 @@ export default function StaffList() {
                     <div className={`grid ${STAFF_MOBILE_GRID_COLS} gap-2 items-center px-3 py-2.5`}>
                       <div className="min-w-0">
                         <div className="font-bold text-sm text-foreground truncate whitespace-nowrap">{resolveStaffDisplayName(e.name, e.store)}</div>
-                        <div className="text-[11px] text-muted-foreground truncate whitespace-nowrap">{e.store}</div>
+                        <div className="text-[11px] text-muted-foreground truncate whitespace-nowrap">{displayStoreName(e.store)}</div>
                       </div>
                       <span className="text-right font-mono-data text-sm font-bold whitespace-nowrap text-foreground">
                         {e.fankuruCount > 0 ? `${e.fankuruCount}件` : "—"}

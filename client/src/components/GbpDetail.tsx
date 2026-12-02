@@ -7,6 +7,7 @@ import { useMemo } from "react";
 import { ExternalLink } from "lucide-react";
 import { GBP_HISTORY } from "@/data/gbpHistory";
 import { formatJst, isBeforeAuto, summarize, type StoreStatus } from "@/lib/gbpSummary";
+import { displayStoreName } from "@/lib/recruitSummary";
 import { TASK_LOG_SYNCED_AT } from "@/data/taskLog";
 import type { Lamp } from "@/lib/taskSummary";
 import { Label } from "@/components/StatusLabel";
@@ -131,7 +132,7 @@ export default function GbpDetail() {
             className={`rounded-2xl border p-4 shadow-sm ${e.result === "公開" ? "border-border/60 bg-white/70" : "border-red-200 bg-red-50"}`}
           >
             <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
-              <span className="font-bold text-foreground">{e.store}</span>
+              <span className="font-bold text-foreground">{displayStoreName(e.store)}</span>
               <span className="rounded bg-muted px-1.5 py-0.5">{e.kind}</span>
               <span className={e.result === "公開" ? "text-emerald-600" : "text-red-600"}>{e.result}</span>
               {isBeforeAuto(e) && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-800">自動公開前のテスト</span>}

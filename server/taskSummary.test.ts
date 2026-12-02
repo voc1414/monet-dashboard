@@ -45,7 +45,7 @@ describe("自動タスク 総合", () => {
     expect(runs[0].result).toBe("エラー");
     expect(runs[0].count).toBeNull();
     expect(runs[0].reason).toContain("22件中 3件を公開・失敗 1件");
-    expect(runs[0].reason).toContain("本通院（投稿）");
+    expect(runs[0].reason).toContain("本通り院（投稿）");
     const [s] = summarizeTasks([], [g("2026-11-30T01:01:00Z", "春日院", "公開")], new Date("2026-11-30T21:30:00+09:00"), [gbp]);
     expect(s.lamp).toBe("green");
   });

@@ -40,11 +40,11 @@ describe("採用画面の名前（在籍だけ）", () => {
     expect(NAME_STAGES).toEqual(["入社済"]);
   });
 
-  it("店舗ごとに、件数と同じ店舗の決め方（本通り院→本通院）で並べる。社員が先", () => {
+  it("店舗ごとに、件数と同じ店舗の決め方（本通院→本通り院）で並べる。社員が先", () => {
     const m = peopleByStore(SNAP);
     expect(m.get("土橋院")!.map((p) => p.name)).toEqual(["架空 太郎", "架空 花子"]);
-    expect(m.get("本通院")!.map((p) => p.name)).toEqual(["架空 次郎"]);
-    expect(m.has("本通り院")).toBe(false);
+    expect(m.get("本通り院")!.map((p) => p.name)).toEqual(["架空 次郎"]);
+    expect(m.has("本通院")).toBe(false);
     expect(m.has("店舗未定")).toBe(false);
   });
 

@@ -17,6 +17,7 @@ import { AlertTriangle, CalendarCheck, ChevronRight, Info, Loader2 } from "lucid
 import { Card, CardContent } from "@/components/ui/card";
 import DashboardLayout from "@/components/DashboardLayout";
 import { useMonthlyReport } from "@/hooks/useMonthlyReport";
+import { displayStoreName } from "@/lib/recruitSummary";
 import { useNextReservationBoostSheet } from "@/hooks/useNextReservationBoostSheet";
 import {
   BOOST_START_MONTH,
@@ -218,7 +219,7 @@ function TargetList({ view, month }: { view: NonNullable<ReturnType<typeof build
                       t.needsInterview ? "bg-red-50" : t.streak === 2 ? "bg-amber-50" : ""
                     }`}
                   >
-                    <td className="py-2 pr-2 text-xs text-muted-foreground">{t.store}</td>
+                    <td className="py-2 pr-2 text-xs text-muted-foreground">{displayStoreName(t.store)}</td>
                     <td className="py-2 pr-2 font-medium text-foreground">
                       <Link
                         href={boostPersonHref(t.store, t.name)}
@@ -350,7 +351,7 @@ function PersonCard({ person, labels }: { person: PersonHistory; labels: string[
       <CardContent className="py-4">
         <div className="mb-3 flex flex-wrap items-baseline gap-x-2">
           <h3 className="text-sm font-bold text-foreground">{resolveStaffDisplayName(person.name, person.store)}</h3>
-          <span className="text-xs text-muted-foreground">{person.store}</span>
+          <span className="text-xs text-muted-foreground">{displayStoreName(person.store)}</span>
           <Link
             href={boostPersonHref(person.store, person.name)}
             className="ml-auto inline-flex items-center text-xs text-primary hover:underline"

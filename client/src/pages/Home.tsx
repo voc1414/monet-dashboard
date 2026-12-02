@@ -19,6 +19,7 @@ import { getNpsClass, NPS_INDUSTRY_AVERAGE } from "@/lib/npsClass";
 import { validateStoreReport, getAlertSummary } from "@/lib/reportValidation";
 import { useStores } from "@/hooks/useStores";
 import { openedByMonth } from "@/lib/storeOpening";
+import { displayStoreName } from "@/lib/recruitSummary";
 
 import heroImage from "@/assets/monet-salon.jpg";
 import storeThumb from "@/assets/monet-store.jpg";
@@ -370,7 +371,7 @@ export default function Home() {
                                   </div>
                                   <div>
                                     <h3 className="font-bold text-foreground text-sm group-hover:text-primary transition-colors flex items-center gap-1.5" data-testid="verify-store-name" data-verify-name={st.shortName}>
-                                      {st.shortName}
+                                      {displayStoreName(st.shortName)}
                                       {isNewStore(st.shortName) && (
                                         <span className="text-[10px] font-bold text-orange-600 bg-orange-50 border border-orange-200 rounded px-1 py-0.5 leading-none">NEW</span>
                                       )}

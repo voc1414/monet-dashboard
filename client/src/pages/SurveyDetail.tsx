@@ -6,6 +6,7 @@
  */
 import { useParams, Link } from "wouter";
 import { isFankuruCommentShown } from "@/lib/fankuruComment";
+import { displayStoreName } from "@/lib/recruitSummary";
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -378,7 +379,7 @@ export default function SurveyDetail() {
   const breadcrumbs = [
     { label: "ホーム", href: "/" },
     { label: "アンケート一覧", href: "/survey" },
-    { label: storeId },
+    { label: displayStoreName(storeId) },
   ];
 
   return (
@@ -397,7 +398,7 @@ export default function SurveyDetail() {
             </div>
             <div>
               <h1 className="text-2xl md:text-3xl font-bold text-foreground flex items-center gap-2">
-                {storeId}
+                {displayStoreName(storeId)}
                 <PeriodMonthLabel selection={periodSelection} allMonths={allMonths} className="text-2xl md:text-3xl" />
                 {isNewStore(storeId) && (
                   <span className="text-[10px] font-bold text-orange-600 bg-orange-50 border border-orange-200 rounded px-1 py-0.5 leading-none">NEW</span>
@@ -814,7 +815,7 @@ export default function SurveyDetail() {
             href={`/store/${encodeURIComponent(storeId)}`}
             className="text-sm text-primary hover:underline flex items-center gap-1"
           >
-            {storeId}の店舗詳細を見る <ExternalLink className="w-3.5 h-3.5" />
+            {displayStoreName(storeId)}の店舗詳細を見る <ExternalLink className="w-3.5 h-3.5" />
           </Link>
         </div>
       )}

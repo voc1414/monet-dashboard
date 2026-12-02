@@ -18,6 +18,7 @@ export interface GbpEntry {
 /** GBPを自動更新している院（taskSummary に置く。1日分のまとめでも同じ一覧を使うため） */
 export { GBP_STORES };
 
+import { displayStoreName } from "./recruitSummary";
 import { GBP_STORES, RED_DAYS, TASKS, YELLOW_DAYS, calendarDaysLate, isScheduledGbp, scheduledTimes, type Lamp, type TaskStatus } from "./taskSummary";
 
 /**
@@ -55,7 +56,8 @@ export function summarize(entries: GbpEntry[], now: Date, stores = GBP_STORES, d
   const since = new Date(def.since).getTime();
   const t = now.getTime();
   return stores.map((store) => {
-    const mine = entries.filter((e) => e.store === store).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)); // 日時の書式（+09:00／UTC）が混ざるので時刻で並べる
+    const shown = displayStoreName(store);
+    const mine = entries.filter((e) => displayStoreName(e.store) === shown).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)); // 日時の書式（+09:00／UTC）が混ざるので時刻で並べる
     // 件数・最後の公開は自動公開が始まってからの分だけ（開始前の手動テストは数えない）
     const auto = mine.filter((e) => !isBeforeAuto(e, def));
     const ok = auto.filter((e) => e.result === "公開");
@@ -64,7 +66,7 @@ export function summarize(entries: GbpEntry[], now: Date, stores = GBP_STORES, d
     const latest = auto[0];
     const problem = latest && latest.result !== "公開" ? latest : undefined;
     const base: Omit<StoreStatus, "lamp" | "label" | "lateDays"> = {
-      store,
+      store: shown,
       lastPost,
       lastPhoto,
       posts: ok.filter((e) => e.kind === "投稿").length,

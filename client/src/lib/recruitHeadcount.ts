@@ -13,7 +13,7 @@
  */
 import ratesJson from "@/data/recruitHeadcount.json";
 import type { StoreMasterEntry } from "@/data/storeMaster";
-import type { StoreRow } from "@/lib/recruitSummary";
+import { displayStoreName, type StoreRow } from "@/lib/recruitSummary";
 
 export type IdealSource = "manual" | "auto" | "unset";
 
@@ -107,7 +107,7 @@ export function sumSlots(items: StoreSlots[]): StoreSlots {
 }
 
 export function masterByName(master: MasterLike[]): Map<string, MasterLike> {
-  return new Map(master.map((s) => [s.name, s]));
+  return new Map(master.map((s) => [displayStoreName(s.name), s]));
 }
 
 export function attachSlots(

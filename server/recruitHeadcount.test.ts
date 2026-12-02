@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import current from "../client/src/data/recruitSummary.json";
 import { STORE_MASTER } from "../client/src/data/storeMaster";
 import ratesJson from "../client/src/data/recruitHeadcount.json";
-import { summarizeRecruit, type RecruitSnapshot, type StoreRow } from "../client/src/lib/recruitSummary";
+import { displayStoreName, summarizeRecruit, type RecruitSnapshot, type StoreRow } from "../client/src/lib/recruitSummary";
 import {
   HEADCOUNT_RATES,
   attachSlots,
@@ -237,14 +237,14 @@ describe("理想の自動算出と残り枠", () => {
       expect(total.remaining[key] === null || total.remaining[key]! >= 0).toBe(true);
     }
     expect(summary.stores.some((r) => r.store === "群馬")).toBe(false);
-    const names = new Set(STORE_MASTER.map((s) => s.name));
+    const names = new Set(STORE_MASTER.map((s) => displayStoreName(s.name)));
     for (const r of summary.stores) {
       const prev = before.find((b) => b.store === r.store)!;
       expect(r.active.社員 + r.active.パート).toBe(prev.active);
       expect(r.planned.社員 + r.planned.パート).toBe(prev.planned);
       const s = map.get(r.store)!;
       expect(verifySlotKeys(s).remaining).not.toMatch(/-/);
-      const m = STORE_MASTER.find((x) => x.name === r.store);
+      const m = STORE_MASTER.find((x) => displayStoreName(x.name) === r.store);
       if (!names.has(r.store)) {
         expect(s.seats).toBeNull();
         expect(s.ideal).toEqual({ 社員: null, パート: null });

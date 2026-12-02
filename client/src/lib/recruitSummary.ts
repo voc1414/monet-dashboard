@@ -17,7 +17,7 @@
  *   未分類   … 上のどれでもない値（Notion に選択肢が増えたとき。画面に出して気づけるようにする）
  *
  * 店舗の決め方: 店舗 → 空なら希望店舗 → どちらも空（または希望店舗「その他」）なら「店舗未定」。
- * 表記ゆれは STORE_ALIAS でそろえる（Notion は書き換えない）。群馬は高崎院にまとめる（2026-11-29 林さん）。岡山新店は他の院にまとめない。
+ * 表記ゆれは STORE_ALIAS でそろえる（Notion は書き換えない）。本通院は本通り院、群馬は高崎院にまとめる（群馬は 2026-11-29 林さん）。岡山新店は他の院にまとめない。
  *
  * 「内定済み未契約」について（2026-11-29 時点）:
  *   この値が入っているのは旧列「採用ステータス」だけで、新列「採用・在籍」には選択肢はあるが0件。
@@ -131,18 +131,23 @@ export function isKnownEmployment(employment: string): boolean {
   return !e || e === "正社員" || e === "パート" || /^(時短|日短)正社員[AB]?$/.test(e);
 }
 
-/** 表記ゆれ（Notion の店舗名 → 画面の店舗名）。Notion 側は直さない */
+/** 表記ゆれ（元データの店舗名 → 画面の店舗名）。Notion 側は直さない */
 export const STORE_ALIAS: Record<string, string> = {
-  本通り院: "本通院",
+  本通院: "本通り院",
   群馬: "高崎院", // 2026-11-29 林さん「群馬は高崎院のこと。群馬の行は足さんと高崎院にまとめて」
 };
+
+/** 画面に出す店名。元データに残る旧名はここで新名に寄せる */
+export function displayStoreName(name: string): string {
+  return STORE_ALIAS[name] ?? name;
+}
 
 export const UNDECIDED = "店舗未定";
 
 export function storeOf(cell: Pick<RecruitCell, "store" | "hope">): string {
   const raw = cell.store.trim() || (cell.hope.trim() === "その他" ? "" : cell.hope.trim());
   if (!raw) return UNDECIDED;
-  return STORE_ALIAS[raw] ?? raw;
+  return displayStoreName(raw);
 }
 
 export type EmpCount = { 社員: number; 正社員: number; 時短: number; 日短: number; パート: number; 未設定: number; total: number };
@@ -282,9 +287,10 @@ export function summarizeRecruit(snap: RecruitSnapshot, storeOrder: string[]): R
     if (!rows.has(store)) rows.set(store, emptyRow(store));
   }
 
+  const order = storeOrder.map((name) => storeOf({ store: name, hope: "" }));
   const rank = (s: string): number => {
     if (s === UNDECIDED) return 1e9;
-    const i = storeOrder.indexOf(s);
+    const i = order.indexOf(s);
     return i >= 0 ? i : 1e6;
   };
   const stores = [...rows.values()].sort((a, b) => rank(a.store) - rank(b.store) || a.store.localeCompare(b.store, "ja"));

@@ -7,6 +7,7 @@
  * 取り込み前に動いた分まで「動いていない」と赤になってしまうため。
  */
 import type { GbpEntry } from "./gbpSummary";
+import { displayStoreName } from "./recruitSummary";
 
 export interface TaskLogEntry {
   /** ISO 日時 */
@@ -170,7 +171,7 @@ export function scheduledTimes(def: TaskDef, base: Date, back = 10, ahead = 10):
 /** GBP公開履歴を「日本時間の1日＝1回の実行」にまとめる */
 /** GBPを自動更新している院（monet-gbp の locations.json と同じ並び）。1回の公開で各院に「投稿」と「写真」を1件ずつ出す */
 export const GBP_STORES = [
-  "春日院", "本通院", "岡本院", "下伊福院", "姪浜院", "土橋院",
+  "春日院", "本通り院", "岡本院", "下伊福院", "姪浜院", "土橋院",
   "楽々園院", "福島院", "高槻院", "堀江院2nd", "堀江院",
 ];
 const GBP_KINDS = ["投稿", "写真"];
@@ -212,11 +213,11 @@ export function gbpRuns(entries: GbpEntry[]): TaskLogEntry[] {
       const scheduled = isScheduledGbp(rows[0].at);
       // 失敗のあとで同じ院・種類が公開できていれば、そう書き添える
       const later = (b: GbpEntry) =>
-        entries.some((e) => e.store === b.store && e.kind === b.kind && e.result === "公開" && Date.parse(e.at) > Date.parse(b.at));
-      const lines = bad.map((b) => `${b.store}（${b.kind}）${formatJstShort(b.at).slice(-5)} ${b.result}${later(b) ? " → のちに公開" : ""}`);
+        entries.some((e) => displayStoreName(e.store) === displayStoreName(b.store) && e.kind === b.kind && e.result === "公開" && Date.parse(e.at) > Date.parse(b.at));
+      const lines = bad.map((b) => `${displayStoreName(b.store)}（${b.kind}）${formatJstShort(b.at).slice(-5)} ${b.result}${later(b) ? " → のちに公開" : ""}`);
       // 定時の回は「全院×投稿・写真（22件）のうち何件を公開したか」を事実として書く。足りなければ緑にしない
       const expected = GBP_STORES.length * GBP_KINDS.length;
-      const published = new Set(rows.filter((r) => r.result === "公開").map((r) => `${r.store}/${r.kind}`)).size;
+      const published = new Set(rows.filter((r) => r.result === "公開").map((r) => `${displayStoreName(r.store)}/${r.kind}`)).size;
       const partial = scheduled && published < expected;
       const head = scheduled
         ? `定時の回：${expected}件中 ${published}件を公開${bad.length ? `・失敗 ${bad.length}件` : ""}`
