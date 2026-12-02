@@ -1,0 +1,150 @@
+項目ID,画面,項目名,元データ,照合,取得,検知,継続
+D1,管理者 /diagnosis,広告費,Meta（広告セット名で集客分を院に割当）,×,×,×,×
+D2,管理者 /diagnosis,LINE登録,スプシ1z5JU タブlmessage,×,×,×,×
+D3,管理者 /diagnosis,登録単価（広告費÷LINE登録）,計算,×,×,×,×
+D4,管理者 /diagnosis,登録率（LINE登録÷リード）,計算,×,×,×,×
+D5,管理者 /diagnosis,リード,Meta,×,×,×,×
+D6,管理者 /diagnosis,空き枠（カット・2週間）,HPB各院ページ（fetch_hpb_slots.py）,×,×,×,×
+D7,管理者 /diagnosis,新規来店,スプシ1nR36 タブdaily_new,×,×,×,×
+D8,管理者 /diagnosis,LP95%到達,Clarity（ブラウザで目視）,×,×,×,×
+D9,管理者 /diagnosis,CTR,Meta（未取得で「確認中」表示）,×,×,×,×
+D10,管理者 /diagnosis,CPM,Meta（未取得で「確認中」表示）,×,×,×,×
+D11,管理者 /diagnosis,判定（旧基準 A/B/C）,判定ルール（旧：¥600・5枠・35%・40%）,×,×,×,×
+D12,管理者 /diagnosis,全店合計（広告費・リード・LINE登録・登録単価・登録率）,D1〜D5の合計,×,×,×,×
+A1,管理者 /ads 集客・店舗別一覧,1日予算,1z5JU monet/adset_meta（Meta→SyncWith）,×,×,×,×
+A2,管理者 /ads 集客・店舗別一覧,消化額,1z5JU monet（Meta→SyncWith）,×,◯,×,×
+A3,管理者 /ads 集客・店舗別一覧,"HPB費用（¥55,000×月数・按分）",コード内の定数（storeOpening.ts）,×,×,×,×
+A4,管理者 /ads 集客・店舗別一覧,LINE登録,1z5JU lmessage（L Message集計 2:00）,×,◯,×,×
+A5,管理者 /ads 集客・店舗別一覧,LINE単価,計算,×,◯,×,×
+A6,管理者 /ads 集客・店舗別一覧,リード,1z5JU monet（Meta→SyncWith）,×,◯,×,×
+A7,管理者 /ads 集客・店舗別一覧,新規数,1nR36 daily_new（salonboard-scraper）,×,◯,×,×
+A8,管理者 /ads 集客・店舗別一覧,CPA,計算（広告費＋HPB費用）÷新規,×,◯,×,×
+A9,管理者 /ads 集客・店舗別一覧,ROAS,計算 1nR36 store_newsales÷費用,×,◯,×,×
+A10,管理者 /ads 集客・店舗別一覧,CPL,計算,×,◯,×,×
+A11,管理者 /ads 集客・店舗別一覧,CTR,1z5JU monet,×,◯,×,×
+A12,管理者 /ads 集客・店舗別一覧,CPC,1z5JU monet,×,◯,×,×
+A13,管理者 /ads 集客・店舗別一覧,フリーク（日平均）,1z5JU monet,×,◯,×,×
+AK1,管理者 /ads 求人・エリア別一覧,1日予算,1z5JU monet/lmessage,×,◯,×,×
+AK2,管理者 /ads 求人・エリア別一覧,消化額,1z5JU monet/lmessage,×,◯,×,×
+AK3,管理者 /ads 求人・エリア別一覧,LINE登録,1z5JU monet/lmessage,×,◯,×,×
+AK4,管理者 /ads 求人・エリア別一覧,LINE単価,1z5JU monet/lmessage,×,◯,×,×
+AK5,管理者 /ads 求人・エリア別一覧,リード,1z5JU monet/lmessage,×,◯,×,×
+AK6,管理者 /ads 求人・エリア別一覧,CPL,1z5JU monet/lmessage,×,◯,×,×
+AK7,管理者 /ads 求人・エリア別一覧,CTR,1z5JU monet/lmessage,×,◯,×,×
+AK8,管理者 /ads 求人・エリア別一覧,CPC,1z5JU monet/lmessage,×,◯,×,×
+AK9,管理者 /ads 求人・エリア別一覧,フリーク（日平均）,1z5JU monet/lmessage,×,◯,×,×
+AC1,管理者 /ads キャンペーン別／広告セット別一覧,13列（集客）／9列（求人）,1z5JU monet/adset_meta,×,×,×,×
+AG1,管理者 /ads,日次リード推移（集客／求人）,1z5JU monet,×,◯,×,×
+AF1,管理者 /ads,データ最新日,1z5JU monet,×,◯,×,×
+AF2,管理者 /ads,LINE登録の急な落ち込み警告,1z5JU monet・lmessage（lineDropWarning.ts）,×,◯,×,×
+AF3,管理者 /ads,抜けている日の注記・その他（エリアなし）件数,1z5JU lmessage,×,◯,×,×
+H1,管理者 / 店舗一覧,店舗数,storeMaster.ts（Notion DB_monet店舗一覧、sync-tasks 11分・41分）,◯,◯,×,×
+H2,管理者 / 店舗一覧,全店総合売上,スプシ1nR36（サロンボード売上） store_official,×,◯,×,×
+H3,管理者 / 店舗一覧,全店総合技術売上,スプシ1nR36（サロンボード売上） store_official,×,◯,×,×
+H4,管理者 / 店舗一覧,全店総合店販売上,スプシ1nR36（サロンボード売上） store_official,×,◯,×,×
+H5,管理者 / 店舗一覧,全店売上単価,スプシ1nR36（サロンボード売上） store_official,×,◯,×,×
+H6,管理者 / 店舗一覧,NPSスコア（全店）,スプシ1xSm2 タブ全店舗,×,◯,×,×
+HC1,管理者 / 店舗カード,総売上,スプシ1nR36（サロンボード売上） store_official,×,◯,×,×
+HC2,管理者 / 店舗カード,総客数,スプシ1nR36（サロンボード売上） store_official,×,◯,×,×
+HC3,管理者 / 店舗カード,客単価,スプシ1nR36（サロンボード売上） store_official,×,◯,×,×
+HC4,管理者 / 店舗カード,新規数,スプシ1nR36（サロンボード売上） store_official,×,◯,×,×
+HC5,管理者 / 店舗カード,次回予約率,月末報告書 1DXAa（スタッフ自己申告・L Messageフォーム）,×,◯,×,×
+SD1,管理者 /store/:id 店舗詳細,総売上,スプシ1nR36（サロンボード売上） store_official,×,◯,×,×
+SD2,管理者 /store/:id 店舗詳細,総客数,スプシ1nR36（サロンボード売上） store_official,×,◯,×,×
+SD3,管理者 /store/:id 店舗詳細,客単価,計算,×,◯,×,×
+SD4,管理者 /store/:id 店舗詳細,次回予約率,月末報告書 1DXAa,×,◯,×,×
+SD5,管理者 /store/:id 店舗詳細,NPSスコア,1xSm2 全店舗,×,◯,×,×
+SD6,管理者 /store/:id 店舗詳細,NPS回答数,1xSm2,×,◯,×,×
+SD7,管理者 /store/:id 店舗詳細,回答者構成（推奨・中立・批判）,1xSm2,×,◯,×,×
+SD8,管理者 /store/:id 店舗詳細,スコア分布（0〜10）,1xSm2,×,◯,×,×
+SD9,管理者 /store/:id 店舗詳細,ファンくる 仕上がり,1bbQT,×,×,×,×
+SD10,管理者 /store/:id 店舗詳細,ファンくる スタッフ,1bbQT,×,×,×,×
+SD11,管理者 /store/:id 店舗詳細,ファンくる 空間,1bbQT,×,×,×,×
+SD12,管理者 /store/:id 店舗詳細,ファンくる 金額,1bbQT,×,×,×,×
+SD13,管理者 /store/:id 店舗詳細,店舗内の月間表彰,スプシ1nR36（サロンボード売上） stylist_flat ほか,×,◯,×,×
+SN1,管理者 /store/:id/nps,NPS（スタッフ別・クラス分類）,1xSm2,×,◯,×,×
+SN2,管理者 /store/:id/nps,回答者構成,1xSm2,×,◯,×,×
+SN3,管理者 /store/:id/nps,スコア分布,1xSm2,×,◯,×,×
+SL1,管理者 /staff スタッフ一覧,総売上,スプシ1nR36（サロンボード売上） stylist_flat,×,◯,×,×
+SL2,管理者 /staff スタッフ一覧,次回予約,月末報告書 1DXAa,×,◯,×,×
+SL3,管理者 /staff スタッフ一覧,稼働率,スプシ1nR36（サロンボード売上） stylist_flat＋月末報告書（雇用形態）＋utilizationRate.ts,×,◯,×,×
+SL4,管理者 /staff スタッフ一覧,NPSスコア,1xSm2（名寄せ staffNameAlias）,×,◯,×,×
+SL5,管理者 /staff スタッフ一覧,NPS件数,1xSm2（名寄せ staffNameAlias）,×,◯,×,×
+SL6,管理者 /staff スタッフ一覧,ファンくる,1bbQT,×,×,×,×
+SL7,管理者 /staff スタッフ一覧,総合点,計算（compositeScore.ts：NPS・ファンくる・次回予約など）,×,×,×,×
+SL8,管理者 /staff スタッフ一覧,月末報告書の提出状況,月末報告書 1DXAa,×,◯,×,×
+SLs1,スタッフ /staff スタッフ一覧,NPSスコア,1xSm2（名寄せ staffNameAlias）,×,◯,×,×
+SLs2,スタッフ /staff スタッフ一覧,NPS件数,1xSm2（名寄せ staffNameAlias）,×,◯,×,×
+SLs3,スタッフ /staff スタッフ一覧,ファンくる,1bbQT,×,×,×,×
+SDt1,管理者 /staff/:store/:staff スタッフ詳細,総売上,スプシ1nR36（サロンボード売上） stylist_flat,×,◯,×,×
+SDt2,管理者 /staff/:store/:staff スタッフ詳細,技術売上,スプシ1nR36（サロンボード売上） stylist_flat,×,◯,×,×
+SDt3,管理者 /staff/:store/:staff スタッフ詳細,店販売上,スプシ1nR36（サロンボード売上） stylist_flat,×,◯,×,×
+SDt4,管理者 /staff/:store/:staff スタッフ詳細,総客数,スプシ1nR36（サロンボード売上） stylist_flat,×,◯,×,×
+SDt5,管理者 /staff/:store/:staff スタッフ詳細,客単価,スプシ1nR36（サロンボード売上） stylist_flat,×,◯,×,×
+SDt6,管理者 /staff/:store/:staff スタッフ詳細,次回予約率,月末報告書 1DXAa,×,◯,×,×
+SDt7,管理者 /staff/:store/:staff スタッフ詳細,稼働率,stylist_flat＋月末報告書＋計算,×,◯,×,×
+SDt8,管理者 /staff/:store/:staff スタッフ詳細,NPSスコア,1xSm2／1bbQT,×,×,×,×
+SDt9,管理者 /staff/:store/:staff スタッフ詳細,回答者構成,1xSm2／1bbQT,×,×,×,×
+SDt10,管理者 /staff/:store/:staff スタッフ詳細,スコア分布,1xSm2／1bbQT,×,×,×,×
+SDt11,管理者 /staff/:store/:staff スタッフ詳細,ファンくる 4分類,1bbQT,×,×,×,×
+SDt12,管理者 /staff/:store/:staff スタッフ詳細,顧客満足度,1xSm2／1bbQT,×,×,×,×
+SDt13,管理者 /staff/:store/:staff スタッフ詳細,総合点,stylist_flat＋月末報告書＋計算,×,◯,×,×
+SDt14,管理者 /staff/:store/:staff スタッフ詳細,目標との差,月末報告書 1DXAa,×,◯,×,×
+SDs1,スタッフ /staff/:store/:staff スタッフ詳細,重要指標 NPSスコア,1xSm2／1bbQT,×,×,×,×
+SDs2,スタッフ /staff/:store/:staff スタッフ詳細,重要指標 次回予約,月末報告書 1DXAa,×,◯,×,×
+SDs3,スタッフ /staff/:store/:staff スタッフ詳細,重要指標 稼働率,stylist_flat＋月末報告書＋計算,×,◯,×,×
+SDs4,スタッフ /staff/:store/:staff スタッフ詳細,顧客満足度（NPS・ファンくる）,1bbQT,×,×,×,×
+SDs5,スタッフ /staff/:store/:staff スタッフ詳細,回答件数,1xSm2／1bbQT,×,×,×,×
+SDs6,スタッフ /staff/:store/:staff スタッフ詳細,個人売上（総売上・技術・店販・客数・客単価）,スプシ1nR36（サロンボード売上） stylist_flat,×,◯,×,×
+SV1,管理者 /survey アンケート一覧,NPSスコア（店舗別）,1xSm2 全店舗,×,◯,×,×
+SVs1,スタッフ /survey アンケート一覧,NPSスコア（店舗別）,1xSm2 全店舗,×,◯,×,×
+SVD1,管理者 /survey/:storeId,NPSスコア,1xSm2／1bbQT,×,×,×,×
+SVD2,管理者 /survey/:storeId,回答者構成,1xSm2／1bbQT,×,×,×,×
+SVD3,管理者 /survey/:storeId,スコア分布,1xSm2／1bbQT,×,×,×,×
+SVD4,管理者 /survey/:storeId,ファンくる 4分類,1xSm2／1bbQT,×,×,×,×
+CO1,管理者 /counseling,回答者数,スプシ1nR36（サロンボード売上） counseling,×,×,×,×
+CO2,管理者 /counseling,分類ごとの件数（16問・79選択肢）,スプシ1nR36（サロンボード売上） counseling,×,×,×,×
+COs1,スタッフ /counseling,回答者数,スプシ1nR36（サロンボード売上） counseling,×,×,×,×
+COs2,スタッフ /counseling,分類ごとの件数（16問・79選択肢）,スプシ1nR36（サロンボード売上） counseling,×,×,×,×
+E1,管理者 /employment 雇用形態別売上,1人あたり月間平均売上,stylist_flat＋月末報告書（雇用形態）,×,◯,×,×
+E2,管理者 /employment 雇用形態別売上,期間合計,stylist_flat＋月末報告書（雇用形態）,×,◯,×,×
+E3,管理者 /employment 雇用形態別売上,順位,stylist_flat＋月末報告書（雇用形態）,×,◯,×,×
+N1,管理者 /next-reservation（＋個人ページ）,次回予約率,月末報告書 1DXAa,×,◯,×,×
+N2,管理者 /next-reservation（＋個人ページ）,連続月数（70%以下）,月末報告書 1DXAa,×,◯,×,×
+N3,管理者 /next-reservation（＋個人ページ）,面談対象,月末報告書 1DXAa,×,◯,×,×
+N4,管理者 /next-reservation（＋個人ページ）,強化シート提出状況,強化シート 1CZPT gid355423816（L Messageフォーム244191）,×,◯,×,×
+N5,管理者 /next-reservation（＋個人ページ）,「2・1」の人数,強化シート 1CZPT gid355423816（L Messageフォーム244191）,×,◯,×,×
+N6,管理者 /next-reservation（＋個人ページ）,17問の項目別平均,強化シート 1CZPT gid355423816（L Messageフォーム244191）,×,◯,×,×
+N7,管理者 /next-reservation（＋個人ページ）,未照合の回答数,強化シート 1CZPT gid355423816（L Messageフォーム244191）,×,◯,×,×
+G1,管理者 /google-map,投稿数,gbpHistory.ts（Notion DB_monet GBP公開履歴の写し）,×,◯,×,×
+G2,管理者 /google-map,写真数,gbpHistory.ts（Notion DB_monet GBP公開履歴の写し）,×,◯,×,×
+G3,管理者 /google-map,最後の投稿,gbpHistory.ts（Notion DB_monet GBP公開履歴の写し）,×,◯,×,×
+G4,管理者 /google-map,最後の写真,gbpHistory.ts（Notion DB_monet GBP公開履歴の写し）,×,◯,×,×
+G5,管理者 /google-map,状態,gbpHistory.ts（Notion DB_monet GBP公開履歴の写し）,×,◯,×,×
+T1,管理者 /auto-tasks,最後の記録（時刻）,taskLog.ts（Notion DB_monet 自動タスク実行記録の写し）,×,◯,×,×
+T2,管理者 /auto-tasks,状態（成功／要確認／失敗）,taskLog.ts（Notion DB_monet 自動タスク実行記録の写し）,×,◯,×,×
+T3,管理者 /auto-tasks,件数・理由,taskLog.ts（Notion DB_monet 自動タスク実行記録の写し）,×,◯,×,×
+T4,管理者 /auto-tasks,次の予定,taskLog.ts（Notion DB_monet 自動タスク実行記録の写し）,×,◯,×,×
+T5,管理者 /auto-tasks,取り込み時刻,taskLog.ts,×,◯,×,×
+K1,管理者 上部 データ点検パネル,データの新しさ・名寄せ漏れ・同名別人など,月末報告書・stylist_flat・NPS,×,◯,×,×
+R1,管理者 /recruit 採用,在籍（社員・パート・未設定）,Notion 全スタッフ一覧,◯,◯,×,×
+R2,管理者 /recruit 採用,採用予定（入社前・仮入社・内定済み契約完了／社員・パート・未設定）,Notion 全スタッフ一覧,◯,◯,×,×
+R3,管理者 /recruit 採用,選考中（事前ヒアリング待ち・済み・見学待ち・面接予定・空き待ち・内定済み未契約）,Notion 全スタッフ一覧,◯,◯,×,×
+R4,管理者 /recruit 採用,内定済み未契約（採用・在籍か旧列採用ステータス）,Notion 全スタッフ一覧,◯,◯,×,×
+R5,管理者 /recruit 採用,数えていない人（辞退・お断り・退職・自然辞退・入社前・内定済み契約完了・空・未分類）と、採用・在籍の全選択肢の件数（2026-11-30 見出し変更：入社前と内定済み契約完了は在籍・採用予定・選考中に数えない）,Notion 全スタッフ一覧,◯,◯,×,×
+R6,管理者 /recruit 採用,全行数（区分の合計＝Notionの行数）,Notion 全スタッフ一覧,◯,◯,×,×
+R7,管理者 /recruit 採用,スタッフ一覧（ダッシュボード対象）との差,Notion 全スタッフ一覧,◯,◯,×,×
+R8,管理者 /recruit 採用,席数,Notion DB_monet店舗一覧の「席数」,◯,◯,×,×
+R9,管理者 /recruit 採用,理想（社員・パート）と出どころ（自動／手入力）,Notion 店舗一覧の「理想社員」「理想パート」。空なら席数× client/src/data/recruitHeadcount.json の係数（1席あたり社員1・パート0.5）を切り上げ,◯,◯,×,×
+R10,管理者 /recruit 採用,残り枠（社員・パート）＝理想−在籍−採用予定,計算（理想と Notion 全スタッフ一覧の在籍・採用予定）。雇用形態が未設定の人は引かない,◯,◯,×,×
+R11,管理者 /recruit 採用,TimeRex登録後2か月・確認待ち,Notion 全スタッフ一覧の「採用・在籍」と「事前ヒアリング日時」。待ち／済みで日時があり、その日の Asia/Tokyo の日付＋2暦月を迎えた人。申込日だけの人（①）は数えない,◯,◯,×,×
+R12,管理者 /recruit 採用,そろい具合％（店ごと）＝（理想−あと）÷理想（社員＋パート合算）,計算（R8 理想と R10 残り枠から）。理想未設定の店には％を出さない,×,◯,×,×
+R13,管理者 開店タイムライン（新ページ）,開店までの日数,計算（店舗マスタ openedOn と今日 Asia/Tokyo）。開店日が月だけのときは1日で入れ「◯月予定（日付は仮）」と表示,×,◯,×,×
+R14,管理者 開店タイムライン（新ページ）,開店日,Notion 店舗一覧の開店日（storeMaster.ts openedOn）,×,◯,×,×
+NPS-L1,管理者 /staff スタッフ一覧,NPSの件数・スコア（人ごと・全期間と各月）,スプシ1xSm2 全店舗（NPS回答・gviz）＋月末報告書（1DXAa… gid 505478524：回答日時・氏名・所属店舗、報告月＝前月）＋Notion 全スタッフ一覧のダッシュボード対象（名簿）,×,×,×,×
+NPS-L2,スタッフ /staff スタッフ一覧,NPSの件数・スコア（人ごと・全期間と各月）,スプシ1xSm2 全店舗（NPS回答・gviz）＋月末報告書（1DXAa… gid 505478524：回答日時・氏名・所属店舗、報告月＝前月）＋Notion 全スタッフ一覧のダッシュボード対象（名簿）,×,×,×,×
+NPS-S1,管理者・スタッフ /survey アンケート一覧,NPSの件数・スコア（人ごとの行・全期間と各月）,スプシ1xSm2 全店舗（NPS回答・gviz）＋月末報告書（1DXAa… gid 505478524：回答日時・氏名・所属店舗、報告月＝前月）＋Notion 全スタッフ一覧のダッシュボード対象（名簿）,×,×,×,×
+R15,管理者 /recruit 採用（店の窓）,選考中・採用予定のフェーズ別人数（うち社員／パート／未設定、選考中の計を含む）,Notion 全スタッフ一覧の店舗・希望店舗・雇用形態・採用・在籍,◯(条件付),◯,×,×
+R16,管理者 /recruit 採用（店の窓）,在籍の内訳（正社員・時短・日短・パート・未設定、社員の計）,Notion 全スタッフ一覧の店舗・希望店舗・雇用形態・採用・在籍,◯(条件付),◯,×,×
+R17,管理者 /recruit 採用（店の窓）,終了・数えていない人の内訳（値ごと：入社前・内定済み契約完了・空・お断り・辞退・自然辞退・退職 など）,Notion 全スタッフ一覧の店舗・希望店舗・雇用形態・採用・在籍,◯(条件付),◯,×,×
+R18,管理者 /recruit 採用（店の窓）,席数・理想社員・理想パート（理想人数の保存記録）,保存記録の最後の saved と Notion店舗一覧の今の値（GAS doGet 未実装のため取得・照合は未確認＝×）,×,×,×,×
