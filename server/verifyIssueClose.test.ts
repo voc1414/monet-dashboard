@@ -89,8 +89,8 @@ afterEach(() => {
 });
 
 describe("ずれIssueの自動クローズ：閉じてよい条件", () => {
-  it("期待件数の出どころは VERIFY_ROW_IDS（今は99件）", () => {
-    expect(VERIFY_ROW_IDS.length).toBe(99);
+  it("期待件数の出どころは VERIFY_ROW_IDS（今は100件）", () => {
+    expect(VERIFY_ROW_IDS.length).toBe(100);
     expect(closeDecision(input())).toEqual({ ok: true });
   });
 
@@ -105,8 +105,8 @@ describe("ずれIssueの自動クローズ：閉じてよい条件", () => {
     expect(reasons({ unreadable: true })).toBe("unreadable");
     expect(reasons({ checkedAt: "not-a-date" })).toBe("unreadable");
     expect(reasons({ now: new Date("2026-12-04T23:25:00.000Z") })).toBe("not-today"); // 前日の結果
-    expect(reasons({ items: allMatch().slice(1) })).toBe("count"); // 98件
-    expect(reasons({ items: [...allMatch(), { id: "H1", status: "match" as const }] })).toBe("count"); // 100件
+    expect(reasons({ items: allMatch().slice(1) })).toBe("count"); // 99件
+    expect(reasons({ items: [...allMatch(), { id: "H1", status: "match" as const }] })).toBe("count"); // 101件
     expect(reasons({ items: allMatch().map((i, n) => (n === 0 ? { id: "NPS-X1", status: "match" as const } : i)) })).toBe("ids");
     expect(reasons({ items: withStatus({ H1: "mismatch" }) })).toBe("mismatch");
     expect(reasons({ items: withStatus({ "G1.01": "nodata" }) })).toBe("nodata");
@@ -155,7 +155,7 @@ describe("ずれIssueの自動クローズ：閉じる対象（ボットが作�
     expect(closed.comments[0]).toContain("実行ID: 46800000001");
     expect(closed.comments[0]).toContain("2026-12-04 08:23 JST");
     expect(closed.comments[0]).toContain(CHECKED_AT);
-    expect(closed.comments[0]).toContain("99項目中 99一致・不一致0・データなし0");
+    expect(closed.comments[0]).toContain("100項目中 100一致・不一致0・データなし0");
     expect(closeComment(input())).toBe(closed.comments[0]);
   });
 
@@ -330,7 +330,7 @@ describe("ずれIssueの自動クローズ：push のあと公開結果を確か
     ...patch,
   });
 
-  it("push 成功・公開 raw が今回の結果（checkedAt 一致・99件すべて match・ID集合一致）のときだけ閉じる", async () => {
+  it("push 成功・公開 raw が今回の結果（checkedAt 一致・100件すべて match・ID集合一致）のときだけ閉じる", async () => {
     await withLocal(publicFile(), async (path) => {
       const gh = fakeGh([botIssue(77, NPS_BAD)]);
       const captured: string[] = [];
@@ -343,7 +343,7 @@ describe("ずれIssueの自動クローズ：push のあと公開結果を確か
       expect(gh.issues[0].state).toBe("closed");
       expect(captured).toEqual([`https://raw.githubusercontent.com/${REPO}/${SHA}/client/public/verify/latest.json`]);
       expect(gh.issues[0].comments[0]).toContain("実行ID: 46800000001");
-      expect(gh.issues[0].comments[0]).toContain("99項目中 99一致");
+      expect(gh.issues[0].comments[0]).toContain("100項目中 100一致");
     });
   });
 

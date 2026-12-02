@@ -4,6 +4,7 @@
  */
 
 import type { GbpRow, StoreRow, TaskRow } from "./evaluate";
+import { readIdealSaveLog, type IdealSaveRow } from "./idealSync";
 import type { RecruitRow, RecruitSource } from "./recruit";
 import type { RosterPerson } from "./nps";
 
@@ -13,7 +14,7 @@ const STORE_DB = "354ab44d3cb98068ad2ac3a3aa2e2af2";
 const TASK_DS = process.env.NOTION_TASK_LOG_DS || "424ab44d-3cb9-8195-b5be-000b7cc75cb3";
 const GBP_DS = process.env.NOTION_GBP_HISTORY_DS || "424ab44d-3cb9-81af-aafe-000b3282c1f8";
 
-type Page = { properties?: Record<string, Prop> };
+type Page = { properties?: Record<string, Prop>; last_edited_time?: string };
 type Prop = {
   type?: string;
   title?: { plain_text?: string }[];
@@ -88,6 +89,7 @@ function toStore(page: Page): StoreRow | null {
     seats: numberOf(props["席数"]),
     idealStaff: numberOf(props["理想社員"]),
     idealPart: numberOf(props["理想パート"]),
+    editedAt: page.last_edited_time ?? null,
   };
 }
 
@@ -167,13 +169,13 @@ export async function readRecruit(token: string): Promise<RecruitSource | null> 
   return { rows: pages.map(toRecruit), stageOptions };
 }
 
-export async function readSources(): Promise<{ stores: StoreRow[] | null; tasks: TaskRow[] | null; gbp: GbpRow[] | null; recruit: RecruitSource | null }> {
+export async function readSources(): Promise<{ stores: StoreRow[] | null; tasks: TaskRow[] | null; gbp: GbpRow[] | null; recruit: RecruitSource | null; idealLog: IdealSaveRow[] | null }> {
   const token = process.env.NOTION_TOKEN;
   if (!token) {
     console.log("notion-read-failed token");
-    return { stores: null, tasks: null, gbp: null, recruit: null };
+    return { stores: null, tasks: null, gbp: null, recruit: null, idealLog: await readIdealSaveLog() };
   }
-  const [storePages, taskPages, gbpPages, recruit] = await Promise.all([
+  const [storePages, taskPages, gbpPages, recruit, idealLog] = await Promise.all([
     queryAll(`https://api.notion.com/v1/databases/${STORE_DB}/query`, "2022-06-28", token, {}, "stores"),
     queryAll(
       `https://api.notion.com/v1/data_sources/${TASK_DS}/query`,
@@ -190,6 +192,7 @@ export async function readSources(): Promise<{ stores: StoreRow[] | null; tasks:
       "gbp",
     ),
     readRecruit(token),
+    readIdealSaveLog(),
   ]);
   const stores = storePages ? storePages.map(toStore).filter((s): s is StoreRow => s !== null) : null;
   return {
@@ -197,6 +200,7 @@ export async function readSources(): Promise<{ stores: StoreRow[] | null; tasks:
     tasks: taskPages ? taskPages.map(toTask).filter((s): s is TaskRow => s !== null) : null,
     gbp: gbpPages ? gbpPages.map(toGbp).filter((s): s is GbpRow => s !== null) : null,
     recruit,
+    idealLog,
   };
 }
 

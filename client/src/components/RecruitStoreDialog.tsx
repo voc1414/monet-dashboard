@@ -11,8 +11,10 @@
  */
 import type { ReactNode } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { RecruitIdealEditor } from "@/components/RecruitIdealEditor";
 import { formatRemaining, HEADCOUNT_RATES, type StoreSlots } from "@/lib/recruitHeadcount";
-import { STAGE_GROUP, type RecruitPerson, type StoreRow } from "@/lib/recruitSummary";
+import type { IdealValues } from "@/lib/idealSync";
+import { STAGE_GROUP, UNDECIDED, type RecruitPerson, type StoreRow } from "@/lib/recruitSummary";
 
 /** 選考中のフェーズ（選考の進む順。STAGE_GROUP の並びのまま） */
 const SELECTING_STAGES = Object.keys(STAGE_GROUP).filter((k) => STAGE_GROUP[k] === "selecting");
@@ -65,6 +67,15 @@ export function idealText(value: number | null, source: StoreSlots["idealSource"
   return `${value}名（席数${seats ?? "未設定"}×${rate}${ceil}）`;
 }
 
+/** 編集欄の初期値。自動・未設定は null（見た目の人数はそのまま） */
+export function idealEditorValues(slots: StoreSlots): IdealValues {
+  return {
+    seats: slots.seats,
+    idealStaff: slots.idealSource.社員 === "manual" ? slots.ideal.社員 : null,
+    idealPart: slots.idealSource.パート === "manual" ? slots.ideal.パート : null,
+  };
+}
+
 function afterLine(slots: StoreSlots): string {
   return `あと 社員${formatRemaining(slots.remaining.社員)}・パート${formatRemaining(slots.remaining.パート)}`;
 }
@@ -115,10 +126,16 @@ export function RecruitStoreDetail({
         <Line label="席数" value={slots.seats === null ? "未設定" : `${slots.seats}席`} />
       </Section>
 
-      <Section title="理想">
-        <Line label="社員" value={idealText(slots.ideal.社員, slots.idealSource.社員, slots.seats, HEADCOUNT_RATES.社員)} />
-        <Line label="パート" value={idealText(slots.ideal.パート, slots.idealSource.パート, slots.seats, HEADCOUNT_RATES.パート)} />
-      </Section>
+      <section className="space-y-1.5" aria-label="理想">
+        <Heading>理想</Heading>
+        <ul className="space-y-1 px-1">
+          <Line label="社員" value={idealText(slots.ideal.社員, slots.idealSource.社員, slots.seats, HEADCOUNT_RATES.社員)} />
+          <Line label="パート" value={idealText(slots.ideal.パート, slots.idealSource.パート, slots.seats, HEADCOUNT_RATES.パート)} />
+        </ul>
+        {row.store !== UNDECIDED && (
+          <RecruitIdealEditor store={row.store} values={idealEditorValues(slots)} />
+        )}
+      </section>
 
       {activeLines.length > 0 && (
         <Section title="在籍の内訳">

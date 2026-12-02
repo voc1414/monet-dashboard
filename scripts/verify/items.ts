@@ -19,6 +19,7 @@
  *
  * R15〜R17 採用画面の店の窓の内訳（フェーズ別・在籍の内訳・終了と数えていない人）。一致のルールは recruitDetail.ts 冒頭。
  * NPS-L1 / NPS-L2 / NPS-S1: NPS回答シート・名簿・月末報告書と、管理者・スタッフのスタッフ一覧、アンケート一覧。一致のルールは nps.ts 冒頭。
+ * R18 席数・理想の保存記録。記録が無い・URL 未設定は nodata。記録 0 行は match。最後の saved と Notion の今の値。保存後に Notion で直した列は比べない。店名・値は出さない。一致のルールは idealSync.ts 冒頭。
  *
  * 画面の院一覧は11院、実行記録のタスクは6本。G は11行、T は6行。
  * 公開してよいのは、このIDと match / mismatch / nodata と時刻だけ。
@@ -71,9 +72,10 @@ export const VERIFY_ROW_IDS = [
   ...RECRUIT_IDS,
   ...RECRUIT_DETAIL_IDS,
   ...NPS_IDS,
+  "R18",
 ];
 
-export const VERIFY_GROUPS = ["H1", "G1", "G2", "G3", "G4", "G5", "T1", "T2", "T3", "T4", SYNC_TASK_SNAPSHOT, SYNC_GBP_SNAPSHOT, ...RECRUIT_IDS, ...RECRUIT_DETAIL_IDS, ...NPS_IDS] as const;
+export const VERIFY_GROUPS = ["H1", "G1", "G2", "G3", "G4", "G5", "T1", "T2", "T3", "T4", SYNC_TASK_SNAPSHOT, SYNC_GBP_SNAPSHOT, ...RECRUIT_IDS, ...RECRUIT_DETAIL_IDS, ...NPS_IDS, "R18"] as const;
 
 export function groupOf(id: string): string {
   if (id.startsWith("sync.")) return id;

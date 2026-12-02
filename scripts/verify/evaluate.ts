@@ -11,9 +11,10 @@ import ratesJson from "../../client/src/data/recruitHeadcount.json";
 import { evaluateRecruit, type RecruitScreen, type RecruitSource } from "./recruit";
 import { evaluateNps, type NpsScreen, type NpsSource } from "./nps";
 import { evaluateRecruitDetail, type RecruitDetailScreen } from "./recruitDetail";
+import { evaluateIdealSaved, type IdealSaveRow } from "./idealSync";
 import { GBP_SLOTS, LOG_TASKS, SNAPSHOT_LAG_MS, SYNC_GBP_SNAPSHOT, SYNC_TASK_SNAPSHOT, TASK_SLOTS, VERIFY_ROW_IDS, groupOf } from "./items";
 
-export type StoreRow = { name: string; area: string; openedOn: string | null; seats?: number | null; idealStaff?: number | null; idealPart?: number | null };
+export type StoreRow = { name: string; area: string; openedOn: string | null; seats?: number | null; idealStaff?: number | null; idealPart?: number | null; editedAt?: string | null };
 export type TaskRow = { at: string; task: string; result: string; count: number | null; reason: string };
 export type GbpRow = { at: string; store: string; kind: string; result: string };
 
@@ -29,6 +30,7 @@ export type SourceData = {
   gbp: GbpRow[] | null;
   recruit?: RecruitSource | null;
   nps?: NpsSource | null;
+  idealLog?: IdealSaveRow[] | null;
 };
 
 export type ScreenData = {
@@ -230,6 +232,18 @@ export function evaluate(source: SourceData, screen: ScreenData, now: Date): Ite
 
   items.push(...evaluateRecruitDetail(source.recruit ?? null, screen.recruitDetail ?? null).items);
   items.push(...evaluateNps(source.nps ?? null, screen.nps ?? null).items);
+  items.push(evaluateIdealSaved(
+    source.idealLog === undefined ? null : source.idealLog,
+    source.stores
+      ? source.stores.map((s) => ({
+          name: s.name,
+          seats: s.seats ?? null,
+          idealStaff: s.idealStaff ?? null,
+          idealPart: s.idealPart ?? null,
+          editedAt: s.editedAt ?? null,
+        }))
+      : null,
+  ));
 
   if (items.length !== VERIFY_ROW_IDS.length) {
     const have = new Set(items.map((item) => item.id));

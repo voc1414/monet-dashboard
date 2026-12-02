@@ -130,6 +130,7 @@ describe("照合ジョブ", () => {
         ],
         stageOptions: ["入社済", "事前ヒアリング待ち"],
       },
+      idealLog: [],
     };
   }
 
