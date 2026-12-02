@@ -19,6 +19,7 @@ import { useNextReservationBoostSheet } from "@/hooks/useNextReservationBoostShe
 import { BOOST_THRESHOLD, INTERVIEW_STREAK, QUESTION_COUNT, buildPersonBoostView } from "@/lib/nextReservationBoost";
 import { normalizeStaffKey } from "@/lib/staffNameAlias";
 import { resolveStaffDisplayName } from "@/lib/staffDisplayName";
+import { displayStoreName } from "@/lib/recruitSummary";
 import { ScoreCell, StreakBadge, formatMonth, useBoostReports } from "./NextReservationBoost";
 
 export default function NextReservationBoostPerson() {
@@ -56,7 +57,7 @@ export default function NextReservationBoostPerson() {
           </Link>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h1 className="text-xl font-bold text-foreground">{displayName}</h1>
-            <span className="text-sm text-muted-foreground">{store}</span>
+            <span className="text-sm text-muted-foreground">{displayStoreName(store)}</span>
             {latest && latest.isTarget && latest.streak >= INTERVIEW_STREAK && (
               <span className="rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">面談対象</span>
             )}

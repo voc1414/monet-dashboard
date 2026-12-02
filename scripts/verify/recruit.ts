@@ -74,7 +74,7 @@ const SELECTING = ["事前ヒアリング待ち", "事前ヒアリング済み",
 // 入社前・内定済み契約完了は在籍・採用予定・選考中に数えない。画面と同じく終了へ置く（新しい区分は作らない）
 const ENDED = ["辞退", "お断り", "退職", "自然辞退", "入社前", "内定済み契約完了"];
 /** 画面の STORE_ALIAS と同じ（照合は画面コードを使わないので、ここにも持つ） */
-const RENAME: Record<string, string> = { 本通り院: "本通院", 群馬: "高崎院" };
+const RENAME: Record<string, string> = { 本通院: "本通り院", 群馬: "高崎院" };
 
 export function storeKey(r: RecruitRow): string {
   const hope = r.hope === "その他" ? "" : r.hope;
@@ -139,7 +139,7 @@ export function expectedSlots(
 ): Record<string, { seats: string; ideal: string; idealSource: string; remaining: string }> {
   const out: Record<string, { seats: string; ideal: string; idealSource: string; remaining: string }> = {};
   if (!master || !rates) return out;
-  const by = new Map(master.map((s) => [s.name, s]));
+  const by = new Map(master.map((s) => [masterStoreName(s.name), s]));
   const parse = (s: string) => s.split("/").map((x) => Number(x) || 0);
   let sumSeats: number | null = null;
   let sumIdealS: number | null = null;

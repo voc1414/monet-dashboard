@@ -3,7 +3,7 @@
  * 今日は Asia/Tokyo の暦日。あとがマイナスでも画面は 0（超過は出さない）。
  */
 import { slotsForStore, type StoreSlots } from "@/lib/recruitHeadcount";
-import { UNDECIDED, type StoreRow } from "@/lib/recruitSummary";
+import { displayStoreName, UNDECIDED, type StoreRow } from "@/lib/recruitSummary";
 import type { StoreMasterEntry } from "@/data/storeMaster";
 
 /** Asia/Tokyo の暦日。scripts/lib/hearingReviewPending.ts の tokyoYmd と同じ規則 */
@@ -64,8 +64,8 @@ export function buildOpenTimeline(
   recruitRows: StoreRow[],
   today: string,
 ): OpenTimeline {
-  const byRecruit = new Map(recruitRows.filter((r) => !SKIP.has(r.store)).map((r) => [r.store, r]));
-  const byMaster = new Map(master.map((s) => [s.name, s]));
+  const byRecruit = new Map(recruitRows.filter((r) => !SKIP.has(r.store)).map((r) => [displayStoreName(r.store), r]));
+  const byMaster = new Map(master.map((s) => [displayStoreName(s.name), s]));
   const names = new Set<string>([...byMaster.keys(), ...byRecruit.keys()]);
   const entries: TimelineEntry[] = [];
   for (const store of names) {

@@ -6,6 +6,7 @@
  * 2026-11-27 の姪浜院は 11/24〜26 がリード11・登録0。当日（11/27）の登録3を入れると警告が消える。
  */
 import { getCampaignType, resolveLineWindow, type LmsgRow, type MonetRow } from "@/hooks/useAdsData";
+import { displayStoreName } from "@/lib/recruitSummary";
 
 /** 広告ページの店舗照合と同じ接頭辞（Ads.tsx の lookupStoreLine） */
 const AREA_PREFIX = /^(大阪|広島|福岡|兵庫|岡山|京都|東京|北海道|帯広|神戸|名古屋|横浜)/;
@@ -50,7 +51,7 @@ function pct(n: number | null): string {
 
 export function formatLineDrop(w: LineDropWarning): string {
   return [
-    `${w.store}：直近3日 リード${w.leads3}・登録${w.regs3}`,
+    `${displayStoreName(w.store)}：直近3日 リード${w.leads3}・登録${w.regs3}`,
     `直近7日 ${pct(w.rate7)}（登録${w.regs7}/リード${w.leads7}）`,
     `その前21日 ${pct(w.ratePrev21)}（登録${w.regsPrev21}/リード${w.leadsPrev21}）`,
   ].join("、");

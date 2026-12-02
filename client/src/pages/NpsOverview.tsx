@@ -18,6 +18,7 @@ import type { PeriodSelection } from "@/components/PeriodSelector";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ScoreDetailModal from "@/components/ScoreDetailModal";
 import DashboardLayout from "@/components/DashboardLayout";
+import { displayStoreName } from "@/lib/recruitSummary";
 import { useNpsData, calculateStoreStats, filterByMonth, getAvailableMonths } from "@/hooks/useNpsData";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { NpsRecord, StoreStats } from "@/hooks/useNpsData";
@@ -382,7 +383,7 @@ export default function NpsOverview() {
   return (
     <DashboardLayout
       breadcrumbs={[
-        { label: storeId, href: `/store/${encodeURIComponent(storeId)}` },
+        { label: displayStoreName(storeId), href: `/store/${encodeURIComponent(storeId)}` },
         { label: "NPS調査結果" },
       ]}
       lastUpdated={lastUpdated}
@@ -397,7 +398,7 @@ export default function NpsOverview() {
           </h1>
           <p className="text-sm text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
-              {storeId}
+              {displayStoreName(storeId)}
               {isNewStore(storeId) && (
                 <span className="text-[10px] font-bold text-orange-600 bg-orange-50 border border-orange-200 rounded px-1 py-0.5 leading-none">NEW</span>
               )}

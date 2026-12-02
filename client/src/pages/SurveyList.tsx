@@ -21,6 +21,7 @@ import type { FankuruPdf } from "@/hooks/useFankuruData";
 import { getNpsClass } from "@/lib/npsClass";
 import { isNewStaff, isRetiredStaff, isRetiredInRoster } from "@/lib/newBadge";
 import { resolveStaffDisplayName } from "@/lib/staffDisplayName";
+import { displayStoreName } from "@/lib/recruitSummary";
 import { useStores } from "@/hooks/useStores";
 import { useIsEffectiveAdmin } from "@/contexts/ViewRole";
 import { PeriodSelector, PeriodMonthLabel, getDefaultPeriodSelection, getFilterMonths, getPeriodLabel } from "@/components/PeriodSelector";
@@ -364,7 +365,8 @@ export default function SurveyList() {
         if (
           !shown.includes(q) &&
           !s.name.toLowerCase().includes(q) &&
-          !s.store.toLowerCase().includes(q)
+          !s.store.toLowerCase().includes(q) &&
+          !displayStoreName(s.store).toLowerCase().includes(q)
         )
           return false;
       }
@@ -420,7 +422,7 @@ export default function SurveyList() {
             <SelectContent>
               <SelectItem value="all">全店舗</SelectItem>
               {storeList.map((store) => (
-                <SelectItem key={store} value={store}>{store}</SelectItem>
+                <SelectItem key={store} value={store}>{displayStoreName(store)}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -586,7 +588,7 @@ export default function SurveyList() {
                           <div className="flex items-center gap-3 mt-1 flex-wrap">
                             <span className="text-xs text-muted-foreground flex items-center gap-1">
                               <MapPin className="w-3 h-3" />
-                              {staff.store}
+                              {displayStoreName(staff.store)}
                             </span>
                             {npsInfo && npsInfo.total > 0 && (
                               <span className="text-xs text-muted-foreground flex items-center gap-1">

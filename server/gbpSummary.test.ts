@@ -72,11 +72,11 @@ describe("Googleマップ 院ごとの状況（予定日からの遅れで色）
     return gbpTaskStatus(s, summarize(entries, at(now)), at(now));
   };
   it("翌日に1院だけやり直して公開できたら、全院公開済みとして緑・成功（20件の記録なしにしない）", () => {
-    const entries = [...all("2026-11-30T01:05:00Z", ["本通院"]), e("本通院", "投稿", "公開", "2026-12-01T02:00:00Z"), e("本通院", "写真", "公開", "2026-12-01T02:01:00Z")];
+    const entries = [...all("2026-11-30T01:05:00Z", ["本通り院"]), e("本通院", "投稿", "公開", "2026-12-01T02:00:00Z"), e("本通院", "写真", "公開", "2026-12-01T02:01:00Z")];
     const r = row(entries, "2026-12-03T08:30:00+09:00");
     expect(r.lamp).toBe("green");
     expect(r.label).toBe("成功");
-    // 最近の記録の12/1（予定日でない）も、記録のある本通院だけで判定して成功
+    // 最近の記録の12/1（予定日でない）も、記録のある本通り院だけで判定して成功
     const runs = gbpRuns(entries);
     expect(runs.find((x) => x.at.startsWith("2026-12-01"))?.result).toBe("公開");
   });
@@ -115,28 +115,28 @@ describe("Googleマップ 院ごとの状況（予定日からの遅れで色）
   });
   it("公開の最中で失敗が無ければ「待っています」。前の古い遅れの文言を残さない", () => {
     const entries = [...all("2026-12-03T01:03:00Z"), e("春日院", "投稿", "停止", "2026-12-03T10:00:00Z")];
-    const r = row([...entries, ...all("2026-12-07T01:05:00Z")].filter((x) => !(x.store === "本通院" && x.at.startsWith("2026-12-07"))), "2026-12-07T10:40:00+09:00");
+    const r = row([...entries, ...all("2026-12-07T01:05:00Z")].filter((x) => !(x.store === "本通り院" && x.at.startsWith("2026-12-07"))), "2026-12-07T10:40:00+09:00");
     expect(r.label).not.toContain("遅れ");
   });
   it("遅れている院と、別の院の失敗を、行に両方出す", () => {
     const entries = [
-      ...all("2026-12-03T01:03:00Z").filter((x) => !(x.store === "本通院" && x.kind === "写真")),
+      ...all("2026-12-03T01:03:00Z").filter((x) => !(x.store === "本通り院" && x.kind === "写真")),
       e("春日院", "投稿", "エラー", "2026-12-03T06:00:00Z"),
     ];
     const r = row(entries, "2026-12-04T21:30:00+09:00");
-    expect(r.label).toContain("本通院");
+    expect(r.label).toContain("本通り院");
     expect(r.label).toContain("春日院");
     expect(r.label).toContain("エラー");
     expect(r.latest?.reason).toContain("春日院");
   });
   it("公開し直して解決済みの古い失敗は、今の遅れの原因として出さない", () => {
     const entries = [
-      ...all("2026-11-30T01:05:00Z", ["本通院"]),
+      ...all("2026-11-30T01:05:00Z", ["本通り院"]),
       e("本通院", "投稿", "公開", "2026-11-30T06:00:00Z"),
       e("本通院", "写真", "公開", "2026-11-30T06:01:00Z"),
-      ...all("2026-12-03T01:05:00Z").filter((x) => x.store !== "本通院"),
+      ...all("2026-12-03T01:05:00Z").filter((x) => x.store !== "本通り院"),
     ];
-    const [st] = summarize(entries, at("2026-12-04T21:30:00+09:00"), ["本通院"]);
+    const [st] = summarize(entries, at("2026-12-04T21:30:00+09:00"), ["本通り院"]);
     expect(st.lateDays).toBe(1);
     expect(st.problem).toBeUndefined();
   });

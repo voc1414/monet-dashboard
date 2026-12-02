@@ -43,8 +43,8 @@ describe("開店タイムラインの並び", () => {
 
   it("今日以降は日付の昇順。過去はこれからの一覧に入れない。未定は未定へ", () => {
     const tl = buildOpenTimeline(master, [row("本通院", 2), row("岡山新店", 1, 1, 0), row("店舗未定", 3)], TODAY);
-    expect(tl.upcoming.map((e) => e.store)).toEqual(["本通院"]);
-    expect(tl.next?.store).toBe("本通院");
+    expect(tl.upcoming.map((e) => e.store)).toEqual(["本通り院"]);
+    expect(tl.next?.store).toBe("本通り院");
     expect(tl.next?.days).toBe(22);
     expect(tl.past.map((e) => e.store)).toEqual(["春日院"]);
     expect(tl.undated.map((e) => e.store)).toEqual(["芦屋院", "岡山新店", "高崎院"]);
