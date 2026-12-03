@@ -11,6 +11,7 @@ import ratesJson from "../../client/src/data/recruitHeadcount.json";
 import { evaluateRecruit, type RecruitScreen, type RecruitSource } from "./recruit";
 import { evaluateNps, type NpsScreen, type NpsSource } from "./nps";
 import { evaluateRecruitDetail, type RecruitDetailScreen } from "./recruitDetail";
+import { evaluateIndependentDailyGbpTasks } from "./independentDailyGbpTasks";
 import { GBP_SLOTS, LOG_TASKS, SNAPSHOT_LAG_MS, SYNC_GBP_SNAPSHOT, SYNC_TASK_SNAPSHOT, TASK_SLOTS, VERIFY_ROW_IDS, groupOf } from "./items";
 
 export type StoreRow = { name: string; area: string; openedOn: string | null; seats?: number | null; idealStaff?: number | null; idealPart?: number | null };
@@ -69,10 +70,6 @@ export function minuteKey(iso: string): string {
   const d = new Date(t + 9 * 60 * 60 * 1000);
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
-}
-
-function textKey(value: string): string {
-  return value.normalize("NFC").trim();
 }
 
 function asTask(rows: TaskRow[]): TaskLogEntry[] {
@@ -166,16 +163,6 @@ export function snapshotItem(id: string, rows: { at: string }[] | null, syncedAt
   return { id, status: newestAfter - cutoff > SNAPSHOT_LAG_MS ? "mismatch" : "match" };
 }
 
-function byMinute(id: string, expected: string, actual: string | undefined): ItemResult {
-  if (actual === undefined) return nodata(id);
-  return { id, status: minuteKey(expected) === minuteKey(actual) ? "match" : "mismatch" };
-}
-
-function byText(id: string, expected: string, actual: string | undefined): ItemResult {
-  if (actual === undefined) return nodata(id);
-  return { id, status: textKey(expected) === textKey(actual) ? "match" : "mismatch" };
-}
-
 export function evaluate(source: SourceData, screen: ScreenData, now: Date): ItemResult[] {
   const items: ItemResult[] = [];
 
@@ -184,41 +171,7 @@ export function evaluate(source: SourceData, screen: ScreenData, now: Date): Ite
 
   const syncedMs = screen.syncedAt ? Date.parse(screen.syncedAt) : Number.NaN;
   const synced = Number.isNaN(syncedMs) ? null : new Date(syncedMs);
-  const gbpAsOf = source.gbp && synced ? rowsAtOrBefore(source.gbp, synced) : null;
-  const gbpRows = gbpAsOf && synced ? summarize(asGbp(gbpAsOf), synced) : null;
-  for (const [index, n] of GBP_SLOTS.entries()) {
-    const row = gbpRows?.[index];
-    const seen = screen.gbp?.[n];
-    if (!row || !seen) {
-      items.push(nodata(`G1.${n}`), nodata(`G2.${n}`), nodata(`G3.${n}`), nodata(`G4.${n}`), nodata(`G5.${n}`));
-      continue;
-    }
-    items.push({ id: `G1.${n}`, status: String(row.posts) === seen.posts ? "match" : "mismatch" });
-    items.push({ id: `G2.${n}`, status: String(row.photos) === seen.photos ? "match" : "mismatch" });
-    items.push(byMinute(`G3.${n}`, row.lastPost ?? "", seen.lastPost));
-    items.push(byMinute(`G4.${n}`, row.lastPhoto ?? "", seen.lastPhoto));
-    items.push(byText(`G5.${n}`, row.label, seen.state));
-  }
-
-  const tasksAsOf = source.tasks && synced ? rowsAtOrBefore(source.tasks, synced) : null;
-  const taskRows = tasksAsOf && synced ? summarizeTasks(asTask(tasksAsOf), [], synced) : null;
-  const byName = new Map(taskRows?.map((s) => [s.def.name, s]));
-  for (const [index, task] of LOG_TASKS.entries()) {
-    const n = TASK_SLOTS[index];
-    const row = byName.get(task.name);
-    const seen = screen.tasks?.[n];
-    if (!row || !seen) {
-      items.push(nodata(`T1.${n}`), nodata(`T2.${n}`), nodata(`T3.${n}`), nodata(`T4.${n}`));
-      continue;
-    }
-    items.push(byMinute(`T1.${n}`, row.latest?.at ?? "", seen.at));
-    items.push(byText(`T2.${n}`, row.label, seen.state));
-    const countOk = shownCount(row) === seen.count;
-    const reasonOk = textKey(shownReason(row)) === textKey(seen.reason);
-    items.push({ id: `T3.${n}`, status: countOk && reasonOk ? "match" : "mismatch" });
-    items.push(byMinute(`T4.${n}`, row.next ?? "", seen.next));
-  }
-
+  items.push(...evaluateIndependentDailyGbpTasks(source, screen));
   items.push(snapshotItem(SYNC_TASK_SNAPSHOT, source.tasks, synced));
   items.push(snapshotItem(SYNC_GBP_SNAPSHOT, source.gbp, synced));
   items.push(...evaluateRecruit(
