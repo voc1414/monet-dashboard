@@ -3,6 +3,39 @@ import type { GbpEntry } from "@/lib/gbpSummary";
 
 export const GBP_HISTORY: GbpEntry[] = [
   {
+    "at": "2026-12-03T02:59:00.000+00:00",
+    "store": "岡本院",
+    "kind": "写真",
+    "result": "公開",
+    "theme": "",
+    "text": "共通_ig01.jpg",
+    "photoUrl": "https://storage.googleapis.com/monet-gbp-photos/shared/ig01.jpg",
+    "link": "https://lh3.googleusercontent.com/gpu-csl/AHDneQx1Q4gdATISYPISPqyTQh-suVHwVfdCE10Vz5cxHTWt_BLVNQ7hsgBK9Fug_vDXU9WRf4fKS0l6m8vjGxRmJJk8nZbAbbiLP-eE6B5xIQfE_eir9Pf92Mub1Q9nhlY4lZ2ssopo7o0p4Lo",
+    "reason": ""
+  },
+  {
+    "at": "2026-12-03T02:59:00.000+00:00",
+    "store": "本通院",
+    "kind": "写真",
+    "result": "公開",
+    "theme": "",
+    "text": "共通_ig02.jpg",
+    "photoUrl": "https://storage.googleapis.com/monet-gbp-photos/shared/ig02.jpg",
+    "link": "https://lh3.googleusercontent.com/gpu-csl/AHDneQwWNaLGXHRQ4v4enDI4zPB4LX_luaZlgX5xlVFDTAVFPK0P2uNfycc2Rd7PAgvHudAzQunryiabIHaZK5HwasT-zOQHQJYfkAiEVJWzV5YbG8llUSUUiUTrwBTUB1dNeTaJv5Y68oanV0g",
+    "reason": ""
+  },
+  {
+    "at": "2026-12-03T02:58:00.000+00:00",
+    "store": "春日院",
+    "kind": "投稿",
+    "result": "公開",
+    "theme": "白髪染めのよくある悩み（伸びてくる・明るくしたい・傷みが気になる）と当院での向き合い方",
+    "text": "福岡の博多にある白髪染めと髪質改善の美容室monet [モネ]です。\n冬になると、白髪が気になって染めるタイミングを迷う方が増えます。根元だけ白く伸びてきた、いつもより明るく仕上げたい、染めるたびに髪がきしむ気がする。そんなお悩みは、どれも「もっと心地よい髪で過ごしたい」という気持ちの表れだと感じています。\n\nmonet 春日院では、白髪をただ隠すだけでなく、今の髪の状態を見ながら無理のない染め方を一緒に考えることを大切にしています。根元の伸びが目立つ方には、ご希望の明るさや色味に合わせて、自然になじむ仕上がりをご提案します。傷みが気になる方には、髪質改善の視点も取り入れながら、染めた後も指通りや手触りを楽しんでいただけるよう丁寧に施術します。\n\n年末年始は人と会う機会も増えるので、髪も気持ちも整えて新しい年を迎えたい方におすすめです。どんなお悩みでも構いません。まずはお気軽にご相談ください。\nご予約・ご相談はボタンからどうぞ。",
+    "photoUrl": "https://storage.googleapis.com/monet-gbp-photos/shared/ig01.jpg",
+    "link": "https://local.google.com/place?id=13287208093526985510&use=posts&lpsid=CAIQACoeChxtc3BfaDozLWJvMnVQTm5zRVA3WUJoalozNlh3",
+    "reason": ""
+  },
+  {
     "at": "2026-12-03T01:02:00.000+00:00",
     "store": "堀江院",
     "kind": "写真",
