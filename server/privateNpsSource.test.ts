@@ -23,7 +23,7 @@ describe("private Sheets read-only pilot",()=>{
     const [url,opts]=request.mock.calls[0]!;
     const u=new URL(String(url));
     expect(u.origin).toBe("https://sheets.googleapis.com");
-    expect(u.searchParams.getAll("ranges")).toEqual(["'回答'!A1:D20002","'回答'!H1:H20002"]);
+    expect(u.searchParams.getAll("ranges")).toEqual(["'回答'!A:D","'回答'!H:H"]);
     expect(opts).toMatchObject({redirect:"error",cache:"no-store",headers:{Authorization:"Bearer inert-test-token"}});
     expect(opts?.method).toBeUndefined();
   });

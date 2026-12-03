@@ -1,7 +1,7 @@
 import { planNpsCutover, type SheetCell } from "./npsCutover";
 
 const MAX_ROWS = 20_000;
-const SCOPED_RANGES = ["'回答'!A1:D20002", "'回答'!H1:H20002"];
+const SCOPED_RANGES = ["'回答'!A:D", "'回答'!H:H"];
 
 class PrivateNpsError extends Error {
   constructor(readonly kind: "configuration" | "access" | "unreachable" | "shape" | "limit") {
