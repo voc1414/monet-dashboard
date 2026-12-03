@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-02T23:23:24.028Z",
+  "checkedAt": "2026-12-03T22:10:05.893Z",
   "items": [
     {
       "id": "H1",
@@ -323,7 +323,7 @@
     },
     {
       "id": "sync.task-snapshot",
-      "status": "mismatch"
+      "status": "match"
     },
     {
       "id": "sync.gbp-snapshot",
@@ -387,15 +387,15 @@
     },
     {
       "id": "NPS-L1",
-      "status": "match"
+      "status": "mismatch"
     },
     {
       "id": "NPS-L2",
-      "status": "match"
+      "status": "mismatch"
     },
     {
       "id": "NPS-S1",
-      "status": "match"
+      "status": "mismatch"
     }
   ]
 }
