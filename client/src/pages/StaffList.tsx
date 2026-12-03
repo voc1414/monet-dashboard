@@ -127,9 +127,12 @@ function StaffNpsBadge({ npsInfo }: { npsInfo: StaffNpsInfo | undefined }) {
   }
   if (!isAdmin) {
     return (
-      <span className={`font-mono-data text-sm font-bold whitespace-nowrap ${staffNpsClass(npsInfo.npsScore)}`}>
-        {npsInfo.npsScore > 0 ? "+" : ""}{npsInfo.npsScore}
-      </span>
+      <div className="flex flex-col items-end gap-0.5 whitespace-nowrap">
+        <span className={`font-mono-data text-sm font-bold ${staffNpsClass(npsInfo.npsScore)}`}>
+          {npsInfo.npsScore > 0 ? "+" : ""}{npsInfo.npsScore}
+        </span>
+        <span className="text-[10px] leading-none text-muted-foreground">{npsInfo.totalResponses}件</span>
+      </div>
     );
   }
   const npsClass = getNpsClass(npsInfo.npsScore);
@@ -908,7 +911,6 @@ export default function StaffList() {
                       {/* Mobile Layout（スタッフ向け）: 1行リスト。氏名・店舗・点数・売上を左に、数字3つを右に並べ、どれも改行させない */}
                       {!isAdmin && (() => {
                         const scoreResult = compositeScoreMap.get(`${staff.name}__${staff.storeNormalized}`);
-                        const hasNps = !!npsInfo && npsInfo.totalResponses > 0;
                         return (
                           <div className={`md:hidden grid ${STAFF_MOBILE_GRID_COLS} gap-2 items-center px-3 py-2.5`}>
                             <div className="min-w-0">
@@ -929,9 +931,7 @@ export default function StaffList() {
                             <span className={`text-right font-mono-data text-sm font-bold whitespace-nowrap ${staffNextResClass(staff.nextReservationRate)}`}>
                               {staff.nextReservationRate}%
                             </span>
-                            <span className={`text-right font-mono-data text-sm font-bold whitespace-nowrap ${hasNps ? staffNpsClass(npsInfo!.npsScore) : "text-muted-foreground"}`}>
-                              {hasNps ? `${npsInfo!.npsScore > 0 ? "+" : ""}${npsInfo!.npsScore}` : "—"}
-                            </span>
+                            <div className="text-right"><StaffNpsBadge npsInfo={npsInfo} /></div>
                           </div>
                         );
                       })()}

@@ -1,3 +1,4 @@
+import { parseStoreHistory, type StoreSpan } from "../../client/src/lib/staffStoreHistory";
 /**
  * NPS の照合（NPS-L1 / NPS-L2 / NPS-S1）。2026-11-30 林さん「自動照合まだなの?」（21:34）。
  *
@@ -178,32 +179,7 @@ type Ctx = {
   reports: ReportRow[];
 };
 
-export type StoreSpan = { store: string; from: string | null; to: string | null };
-
-/**
- * 「店舗の履歴」を読む。空なら []。読めなければ null。
- * 例: 「福島院 〜2026-09 / 堀江院 2026-10〜」「土橋院 〜2026-11 / 本通り院 2026-12〜」
- */
-export function parseStoreHistory(text: string | undefined | null): StoreSpan[] | null {
-  const t = (text ?? "").trim();
-  if (!t) return [];
-  const spans: StoreSpan[] = [];
-  for (const part of t.split(/\s*[/／]\s*/)) {
-    const m = part.trim().match(/^(\S+)\s+(\d{4}-\d{2})?\s*[〜~]\s*(\d{4}-\d{2})?$/);
-    if (!m || (!m[2] && !m[3])) return null; // 開始月も終了月も無い区間は書き方の誤り
-    const [, store, from, to] = m;
-    if (from && to && from > to) return null;
-    spans.push({ store: sk(store), from: from ?? null, to: to ?? null });
-  }
-  const sorted = [...spans].sort((a, b) => (a.from ?? "").localeCompare(b.from ?? ""));
-  for (let i = 1; i < sorted.length; i++) {
-    const prevEnd = sorted[i - 1].to ?? "9999-12";
-    const curStart = sorted[i].from ?? "0000-01";
-    if (curStart <= prevEnd) return null; // 区間が重なる（終わりのない区間のあとにさらに区間がある、も含む）
-  }
-  return sorted;
-}
-
+export { parseStoreHistory } from "../../client/src/lib/staffStoreHistory";
 /** その月にその人がいた店（名寄せキー） */
 function storeAt(ctx: Ctx, p: RosterPerson, month: string): Set<string> {
   for (const span of ctx.historyOf.get(p) ?? []) {

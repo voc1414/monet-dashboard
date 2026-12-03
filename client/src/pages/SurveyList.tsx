@@ -13,7 +13,7 @@ import { trpc } from "@/lib/trpc";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import DashboardLayout from "@/components/DashboardLayout";
-import { useNpsData, getAvailableMonths } from "@/hooks/useNpsData";
+import { useNpsData, getAvailableMonths, calculateStoreStats } from "@/hooks/useNpsData";
 import { useMonthlyReport } from "@/hooks/useMonthlyReport";
 import { normalizeStaffKey } from "@/lib/staffNameAlias";
 import { fetchPdfData, matchesStylist, normalizeStylistName, fankuruRowName } from "@/hooks/useFankuruData";
@@ -85,6 +85,13 @@ export default function SurveyList() {
   // 検索・フィルタ
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStore, setFilterStore] = useState("all");
+
+  // 店舗全体はスタッフ名の有無で絞らない。選択中の期間と店舗だけを適用する。
+  const storeNpsStats = useMemo(() => calculateStoreStats(npsRecords.filter(r => {
+    const ym = r.date.slice(0, 7).replace(/\//g, "-");
+    return r.storeShort.trim() && (filterStore === "all" || r.storeShort === filterStore)
+      && (filterMonths === "all" || filterMonths.includes(ym));
+  })).sort((a,b) => a.shortName.localeCompare(b.shortName, "ja")), [npsRecords, filterStore, filterMonths]);
 
   // スタッフ名正規化（スペース除去）
   const normalizeName = (name: string) => name.replace(/\s+/g, "").trim();
@@ -425,6 +432,26 @@ export default function SurveyList() {
             </SelectContent>
           </Select>
         </div>
+
+        {!loading && (
+          <section aria-label="店舗別NPS" className="rounded-xl border bg-card p-4">
+            <h2 className="font-semibold text-sm mb-2">店舗別NPS</h2>
+            {storeNpsStats.length ? (
+              <ul className="grid gap-x-4 sm:grid-cols-2 divide-y sm:divide-y-0">
+                {storeNpsStats.map(row => (
+                  <li key={row.shortName} className="flex items-center justify-between gap-3 py-2 text-sm">
+                    <span>{row.shortName}</span>
+                    <span className="whitespace-nowrap">
+                      <strong>{row.npsScore > 0 ? "+" : ""}{row.npsScore}</strong>
+                      <span className="ml-2 text-muted-foreground">{row.totalResponses}件</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="text-sm text-muted-foreground">この条件のNPS回答はありません。</p>}
+            <p className="text-xs text-muted-foreground mt-2">担当者が未選択の回答も含む店舗全体の集計です。</p>
+          </section>
+        )}
 
         {/* 未マッチアラート（スタッフが直せる内容ではないので、管理者向けビルドだけに出す） */}
         {isAdmin && !loading && unmatchedStylists.length > 0 && showUnmatchedAlert && (

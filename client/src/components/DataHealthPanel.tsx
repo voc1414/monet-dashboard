@@ -12,9 +12,11 @@ import { ChevronDown, AlertTriangle } from "lucide-react";
 import { useMonthlyReport } from "@/hooks/useMonthlyReport";
 import { useSalonBoardStylistData, stylistKey } from "@/hooks/useSalonBoardStylistData";
 import { useNpsData } from "@/hooks/useNpsData";
-import { canonicalizeStaffName, normalizeStaffKey } from "@/lib/staffNameAlias";
+import { canonicalizeStaffName, useStaffAliasVersion } from "@/lib/staffNameAlias";
 import { isRetiredStaff } from "@/lib/newBadge";
 import { STAFF_MASTER } from "@/data/staffMaster";
+import { unmatchedNpsRoster } from "@/lib/npsRosterCoverage";
+import { useStores } from "@/hooks/useStores";
 
 /** 日次で入るデータの許容遅れ（日）。これを超えたら赤。 */
 const STALE_DAYS = 14;
@@ -51,7 +53,9 @@ export default function DataHealthPanel({ hideWhenOk: _hideWhenOk = false }: Dat
   const [notesOpen, setNotesOpen] = useState(false);
   const { rawData: reports, loading: l1, columnIssues } = useMonthlyReport();
   const { data: stylistRows, loading: l2 } = useSalonBoardStylistData();
-  const { records: npsRecords, loading: l3 } = useNpsData();
+  const { npsAliasMap } = useStores();
+  const { records: npsRecords, loading: l3 } = useNpsData(npsAliasMap);
+  const aliasVersion = useStaffAliasVersion();
   const loading = l1 || l2 || l3;
 
   const { freshness, issues, notes, columnNotes, npsNotes } = useMemo(() => {
@@ -136,33 +140,11 @@ export default function DataHealthPanel({ hideWhenOk: _hideWhenOk = false }: Dat
       }
     }
 
-    // ---- 整合: NPSの担当名が名簿に着地するか ----
-    // 照合先は2つ。月末報告書に出てくる名前と、スタッフ名簿（Notion「全スタッフ一覧」）。
-    // 報告書だけを見ていると、新店のように「名簿には居るが最初の月末報告書がまだ無い」人の
-    // 口コミが全員「紐づかない」と出る（2026-09-13 下伊福院の3名で発生）。名簿も見る。
-    const roster = new Set(reports.map((r) => normalizeStaffKey(canonicalizeStaffName(r.name))));
-    for (const s of STAFF_MASTER) {
-      if (s.status !== "active") continue;
-      // 氏名と表示名の両方。NPSフォームはどちらの表記でも入ってくる。
-      if (s.name) roster.add(normalizeStaffKey(s.name));
-      if (s.displayName) roster.add(normalizeStaffKey(s.displayName));
-    }
-    const npsSeen = new Set<string>();
-    for (const r of npsRecords) {
-      const staff = (r.staff || "").trim();
-      if (!staff || staff === "選択しない") continue;
-      const k = normalizeStaffKey(staff);
-      if (roster.has(k)) continue;
-      const id = `${k}__${r.storeShort}`;
-      if (npsSeen.has(id)) continue;
-      npsSeen.add(id);
-      // 直すものには入れない。店舗のNPSスコアにはこの口コミも入っており、
-      // 効いてくるのは「担当者の個人ページに出ない」ことだけ。毎日警告を出す実害ではない。
-      npsNotes.push(`${r.storeShort} / ${staff}`);
-    }
+    // 名前の同じ別店舗には着地させない。対象月の報告・在籍履歴で照合する。
+    npsNotes.push(...unmatchedNpsRoster(npsRecords, reports, STAFF_MASTER).map(({ store, name }) => `${store} / ${name}`));
 
     return { freshness: fresh, issues: found, notes, columnNotes, npsNotes };
-  }, [reports, stylistRows, npsRecords, columnIssues]);
+  }, [reports, stylistRows, npsRecords, columnIssues, aliasVersion]);
 
   if (loading) return null;
 
@@ -220,9 +202,9 @@ export default function DataHealthPanel({ hideWhenOk: _hideWhenOk = false }: Dat
                 <div className="mt-2 space-y-3">
                   {npsNotes.length > 0 && (
                     <div>
-                      <div className="text-foreground mb-1">口コミの担当名が名簿に無い（{npsNotes.length}件）</div>
+                      <div className="text-foreground mb-1">口コミの担当名を回答月の店舗で確認できない（{npsNotes.length}件）</div>
                       <p className="text-xs text-muted-foreground mb-1">
-                        店舗のNPSスコアには入っています。担当者の個人ページに出ないだけです。
+                        店舗の集計は変わりません。担当者の紐づけを確認するための候補です。
                       </p>
                       <ul className="space-y-0.5 text-muted-foreground">
                         {npsNotes.map((n, i) => (
