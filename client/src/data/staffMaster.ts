@@ -38,6 +38,8 @@ export type StaffMasterEntry = {
   storeHistory?: string;
 };
 
+export const STAFF_STATUS_REVIEW_COUNT = 0;
+
 export const STAFF_MASTER: StaffMasterEntry[] = [
   { name: "小笠原理歩", store: "岡本院", displayName: "Riho", kana: "おがさわら りほ", status: "active", retiredMonth: null },
   { name: "松田さつき", store: "岡本院", displayName: "Satsuki", kana: "まつだ さつき", status: "active", retiredMonth: null },

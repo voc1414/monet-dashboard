@@ -25,7 +25,7 @@ export function unmatchedNpsRoster(records: readonly Answer[], reports: readonly
     if (!keys) {
       keys = new Set();
       for (const p of roster) {
-        if (p.status === "retired" && (!p.retiredMonth || p.retiredMonth <= month)) continue;
+        if (p.status === "retired" && p.retiredMonth && p.retiredMonth <= month) continue;
         const at = staffStoreAtMonth(p, month);
         if (!at) continue;
         for (const n of [p.name,p.displayName]) if (n.trim()) keys.add(npsStaffKey(n, at));

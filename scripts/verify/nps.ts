@@ -157,7 +157,7 @@ function npsScore(scores: number[]): string {
 function retiredIn(p: RosterPerson, period: string): boolean {
   if (!p.retired) return false;
   if (period === "all") return true;
-  return !p.retiredMonth || period >= p.retiredMonth;
+  return !!p.retiredMonth && period >= p.retiredMonth;
 }
 
 /**
@@ -272,9 +272,9 @@ export function checkView(id: NpsId, view: string, rowsByPeriod: NpsScreenView |
         problems.push({ id, view, period, check: "a", who, detail: `件数 画面${row.count}/元${scores.length}・スコア 画面${shownScore || "-"}/元${expScore || "-"}` });
       }
       // (e)
+      const report = hasReport(ctx, period, row.name, row.store, person);
       if (person && retiredIn(person, period)) problems.push({ id, view, period, check: "e", who, detail: `退職者（退職月${person.retiredMonth ?? "空欄"}）` });
       // (c)
-      const report = hasReport(ctx, period, row.name, row.store, person);
       if (!person && !report) problems.push({ id, view, period, check: "c", who, detail: "名簿にいない・月末報告書もない行" });
       else if (scores.length === 0 && !report && !((row.fankuru ?? 0) > 0)) problems.push({ id, view, period, check: "c", who, detail: "回答も報告書もない行" });
     }

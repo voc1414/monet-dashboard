@@ -13,7 +13,6 @@ import {
   UserMinus,
   Loader2,
   RefreshCw,
-  Database,
   History,
   ChevronDown,
   ArrowRight,
@@ -25,19 +24,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import AdminLayout from "@/components/AdminLayout";
-import { isNewStaff } from "@/lib/newBadge";
-import { toast } from "sonner";
+import { findStaffInRoster, isNewStaff } from "@/lib/newBadge";
+import { STAFF_MASTER } from "@/data/staffMaster";
 import { trpc } from "@/lib/trpc";
 import { useMonthlyReport } from "@/hooks/useMonthlyReport";
 import {
@@ -86,11 +76,6 @@ function normalizeForMatching(name: string): string {
     .replace(/\u3000/g, " ")
     .replace(/\s+/g, "")
     .toLowerCase();
-}
-
-function getCurrentYearMonth(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 }
 
 function formatDateTime(date: Date | string): string {
@@ -143,15 +128,6 @@ export default function AdminStaff() {
   const [showRetired, setShowRetired] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [periodSelection, setPeriodSelection] = useState<PeriodSelection>(getDefaultPeriodSelection());
-
-  // Dialog state for status toggle confirmation
-  const [confirmDialog, setConfirmDialog] = useState<{
-    open: boolean;
-    staff: StaffWithStatus | null;
-    targetStatus: "active" | "retired";
-    retiredMonth: string;
-    note: string;
-  }>({ open: false, staff: null, targetStatus: "active", retiredMonth: getCurrentYearMonth(), note: "" });
 
   // ─── スプレッドシートからスタッフ一覧を動的取得 ───
   const { rawData, loading: reportLoading } = useMonthlyReport();
@@ -224,81 +200,22 @@ export default function AdminStaff() {
     }
   );
 
-  const updateStatusMutation = trpc.admin.updateStaffStatus.useMutation({
-    onSuccess: () => {
-      statusQuery.refetch();
-      statsQuery.refetch();
-      if (showHistory) historyQuery.refetch();
-      toast.success("ステータスを更新しました");
-      setConfirmDialog({ open: false, staff: null, targetStatus: "active", retiredMonth: getCurrentYearMonth(), note: "" });
-    },
-    onError: (err) => {
-      toast.error("ステータスの更新に失敗しました", { description: err.message });
-    },
-  });
-
-  const bulkInitMutation = trpc.admin.bulkInitStaffStatuses.useMutation({
-    onSuccess: (data) => {
-      statusQuery.refetch();
-      statsQuery.refetch();
-      toast.success(`${data.count}名のステータスを初期化しました`);
-    },
-    onError: (err) => {
-      toast.error("初期化に失敗しました", { description: err.message });
-    },
-  });
-
-  // ─── DBステータスとのマージ（正規化マッチング） ───
+  // The roster saved from Notion is authoritative; reports only give historical appearances.
   const staffList: StaffWithStatus[] = useMemo(() => {
-    const dbStatuses = statusQuery.data || [];
-
-    const exactMap = new Map<string, { status: "active" | "retired"; retiredMonth: string | null }>();
-    const normalizedMap = new Map<string, { status: "active" | "retired"; retiredMonth: string | null }>();
-
-    for (const s of dbStatuses) {
-      const exactKey = `${s.staffName}|${s.storeName}`;
-      exactMap.set(exactKey, { status: s.status, retiredMonth: s.retiredMonth });
-
-      const normKey = `${normalizeForMatching(s.staffName)}|${s.storeName}`;
-      normalizedMap.set(normKey, { status: s.status, retiredMonth: s.retiredMonth });
-    }
-
-    const result: StaffWithStatus[] = dynamicStaffData.map((staff) => {
-      const exactKey = `${staff.name}|${staff.store}`;
-      let dbStatus = exactMap.get(exactKey);
-
-      if (!dbStatus) {
-        const normKey = `${normalizeForMatching(staff.name)}|${staff.store}`;
-        dbStatus = normalizedMap.get(normKey);
-      }
-
-      return {
-        name: staff.name,
-        store: staff.store,
-        status: dbStatus?.status || "active",
-        retiredMonth: dbStatus?.retiredMonth || null,
-        firstReportMonth: staff.firstMonth,
-      };
+    const byPerson = new Map<string, StaffWithStatus>();
+    const keyOf = (name: string, store: string) => `${normalizeForMatching(name)}|${store}`;
+    for (const person of STAFF_MASTER) byPerson.set(keyOf(person.name, person.store), {
+      name: person.name, store: person.store, status: person.status, retiredMonth: person.retiredMonth, firstReportMonth: null,
     });
-
-    const dynamicKeys = new Set(dynamicStaffData.map((s) => `${normalizeForMatching(s.name)}|${s.store}`));
-    for (const s of dbStatuses) {
-      const normKey = `${normalizeForMatching(s.staffName)}|${s.storeName}`;
-      if (!dynamicKeys.has(normKey)) {
-        result.push({
-          name: s.staffName,
-          store: s.storeName,
-          status: s.status,
-          retiredMonth: s.retiredMonth,
-          firstReportMonth: null,
-        });
-      }
+    for (const report of dynamicStaffData) {
+      const person = findStaffInRoster(report.name, report.store);
+      const sameStore = person?.store === report.store;
+      const key = keyOf(sameStore ? person.name : report.name, report.store);
+      const entry = byPerson.get(key);
+      if (entry && report.firstMonth && (!entry.firstReportMonth || report.firstMonth < entry.firstReportMonth)) entry.firstReportMonth = report.firstMonth;
     }
-
-    return result;
-  }, [dynamicStaffData, statusQuery.data]);
-
-  const isDbInitialized = (statusQuery.data?.length || 0) > 0;
+    return [...byPerson.values()];
+  }, [dynamicStaffData]);
 
   // ─── 期間フィルタリング ───
   const filterMonthsResult = getFilterMonths(periodSelection, allMonths);
@@ -350,48 +267,8 @@ export default function AdminStaff() {
   const activeCount = staffList.filter((s) => s.status === "active").length;
   const retiredCount = staffList.filter((s) => s.status === "retired").length;
   // 退社数・復帰数はDB変更履歴から取得（期間フィルタ対応）
-  const periodRetirements = statsQuery.data?.periodRetirements ?? 0;
+  const periodRetirements = staffList.filter(s => s.status === "retired" && (filterMonthsResult === "all" || (s.retiredMonth !== null && filterMonthsResult.includes(s.retiredMonth)))).length;
   const periodReactivations = statsQuery.data?.periodReactivations ?? 0;
-
-  // Open confirm dialog
-  const openToggleDialog = (staff: StaffWithStatus) => {
-    const targetStatus = staff.status === "active" ? "retired" : "active";
-    setConfirmDialog({
-      open: true,
-      staff,
-      targetStatus,
-      retiredMonth: staff.retiredMonth || getCurrentYearMonth(),
-      note: "",
-    });
-  };
-
-  // Execute status toggle (now includes note)
-  const executeToggle = () => {
-    if (!confirmDialog.staff) return;
-    updateStatusMutation.mutate({
-      staffName: confirmDialog.staff.name,
-      storeName: confirmDialog.staff.store,
-      status: confirmDialog.targetStatus,
-      retiredMonth: confirmDialog.targetStatus === "retired" ? confirmDialog.retiredMonth : null,
-      note: confirmDialog.note.trim() || null,
-    });
-  };
-
-  // Bulk initialize from dynamic spreadsheet data
-  const handleBulkInit = () => {
-    if (dynamicStaffData.length === 0) {
-      toast.error("スプレッドシートのデータがまだ読み込まれていません");
-      return;
-    }
-
-    const initList = dynamicStaffData.map((s) => ({
-      staffName: s.name,
-      storeName: s.store,
-      status: (s.name === "Hitomi" && s.store === "福島院" ? "retired" : "active") as "active" | "retired",
-      retiredMonth: s.name === "Hitomi" && s.store === "福島院" ? "2026-04" : null,
-    }));
-    bulkInitMutation.mutate({ staffList: initList });
-  };
 
   const loading = reportLoading || statusQuery.isLoading;
   const periodLabel = getPeriodLabel(periodSelection);
@@ -402,10 +279,10 @@ export default function AdminStaff() {
       breadcrumbs={[{ label: "スタッフ情報" }]}
     >
       <p className="text-sm text-muted-foreground mb-4">
-        スタッフの在籍・退社ステータスを管理します。ステータスの変更は全ページに即時反映されます。
+        在籍・退職の変更は <a className="underline" href="https://app.notion.com/p/2dfab44d3cb98031a890e8de4ed0d1ff" target="_blank" rel="noreferrer">Notionの人事台帳</a> だけで行います。
         <br />
         <span className="text-xs text-muted-foreground/70">
-          スタッフ一覧は月末報告書スプレッドシートから自動取得されます。新しいスタッフが報告書を提出すると自動的に表示されます。
+          名簿はNotionの通常同期で更新します。退職月が空欄でも現役名簿から外し、過去の月別実績は保持します。
         </span>
       </p>
 
@@ -457,7 +334,7 @@ export default function AdminStaff() {
             sub: periodLabel,
           },
           {
-            label: "復帰",
+            label: "復帰（旧管理履歴）",
             value: periodReactivations,
             icon: Sparkles,
             color: "text-amber-600",
@@ -490,37 +367,6 @@ export default function AdminStaff() {
           </motion.div>
         ))}
       </div>
-
-      {/* DB initialization prompt */}
-      {!statusQuery.isLoading && !isDbInitialized && !reportLoading && dynamicStaffData.length > 0 && (
-        <Card className="border-amber-200 bg-amber-50/50 mb-6">
-          <CardContent className="p-4 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <Database className="w-5 h-5 text-amber-600 shrink-0" />
-              <div>
-                <p className="text-sm font-medium text-amber-800">
-                  スタッフステータスが未初期化です
-                </p>
-                <p className="text-xs text-amber-600 mt-0.5">
-                  初回のみ、スプレッドシートのスタッフデータ（{dynamicStaffData.length}名）をデータベースに登録する必要があります。
-                </p>
-              </div>
-            </div>
-            <Button
-              onClick={handleBulkInit}
-              disabled={bulkInitMutation.isPending}
-              className="shrink-0"
-            >
-              {bulkInitMutation.isPending ? (
-                <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
-              ) : (
-                <Database className="w-4 h-4 mr-1.5" />
-              )}
-              初期化する
-            </Button>
-          </CardContent>
-        </Card>
-      )}
 
       {/* ─── スタッフ一覧セクション ─── */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
@@ -633,33 +479,13 @@ export default function AdminStaff() {
                                   {isRetired && (
                                     <span className="text-[10px] font-bold text-red-600 bg-red-50 border border-red-200 rounded px-1 py-0.5 leading-none flex items-center gap-0.5">
                                       <LogOutIcon className="w-2.5 h-2.5" />
-                                      退社 ({staff.retiredMonth})
+                                      退職 ({staff.retiredMonth ?? "月未確認"})
                                     </span>
                                   )}
                                 </div>
                               </div>
                             </div>
-                            <Button
-                              variant={isRetired ? "outline" : "ghost"}
-                              size="sm"
-                              onClick={() => openToggleDialog(staff)}
-                              className={isRetired
-                                ? "text-green-600 hover:text-green-700 hover:bg-green-50 border-green-200"
-                                : "text-muted-foreground hover:text-red-600 hover:bg-red-50"
-                              }
-                            >
-                              {isRetired ? (
-                                <>
-                                  <UserCheck className="w-3.5 h-3.5 mr-1" />
-                                  <span className="text-xs">復帰</span>
-                                </>
-                              ) : (
-                                <>
-                                  <UserX className="w-3.5 h-3.5 mr-1" />
-                                  <span className="text-xs">退社</span>
-                                </>
-                              )}
-                            </Button>
+
                           </div>
                         </div>
                       );
@@ -783,91 +609,6 @@ export default function AdminStaff() {
         )}
       </div>
 
-      {/* Confirm Dialog */}
-      <Dialog open={confirmDialog.open} onOpenChange={(open) => {
-        if (!open) setConfirmDialog({ ...confirmDialog, open: false });
-      }}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>
-              {confirmDialog.targetStatus === "retired" ? "退社に変更" : "在籍に復帰"}
-            </DialogTitle>
-            <DialogDescription>
-              {confirmDialog.staff && (
-                <>
-                  <span className="font-medium text-foreground">{confirmDialog.staff.name}</span>
-                  <span className="text-muted-foreground">（{confirmDialog.staff.store}）</span>
-                  のステータスを
-                  {confirmDialog.targetStatus === "retired" ? (
-                    <span className="font-medium text-red-600">「退社」</span>
-                  ) : (
-                    <span className="font-medium text-green-600">「在籍」</span>
-                  )}
-                  に変更します。この操作は変更履歴に記録されます。
-                </>
-              )}
-            </DialogDescription>
-          </DialogHeader>
-
-          {confirmDialog.targetStatus === "retired" && (
-            <div className="space-y-2 py-2">
-              <label className="text-sm font-medium text-foreground">退社月</label>
-              <Input
-                type="month"
-                value={confirmDialog.retiredMonth}
-                onChange={(e) => setConfirmDialog({ ...confirmDialog, retiredMonth: e.target.value })}
-                className="max-w-[200px]"
-              />
-              <p className="text-xs text-muted-foreground">
-                この月以降、ダッシュボード上でこのスタッフのデータが非表示になります。
-              </p>
-            </div>
-          )}
-
-          {/* メモ入力欄 */}
-          <div className="space-y-2 py-1">
-            <label className="text-sm font-medium text-foreground">メモ（任意）</label>
-            <Textarea
-              placeholder={
-                confirmDialog.targetStatus === "retired"
-                  ? "例: 自己都合退社、転居のため等"
-                  : "例: 復帰理由等"
-              }
-              value={confirmDialog.note}
-              onChange={(e) => setConfirmDialog({ ...confirmDialog, note: e.target.value })}
-              rows={2}
-              className="resize-none"
-            />
-            <p className="text-xs text-muted-foreground">
-              変更履歴に記録されます。
-            </p>
-          </div>
-
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button
-              variant="outline"
-              onClick={() => setConfirmDialog({ ...confirmDialog, open: false })}
-              disabled={updateStatusMutation.isPending}
-            >
-              キャンセル
-            </Button>
-            <Button
-              onClick={executeToggle}
-              disabled={updateStatusMutation.isPending}
-              variant={confirmDialog.targetStatus === "retired" ? "destructive" : "default"}
-            >
-              {updateStatusMutation.isPending ? (
-                <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
-              ) : confirmDialog.targetStatus === "retired" ? (
-                <UserX className="w-4 h-4 mr-1.5" />
-              ) : (
-                <UserCheck className="w-4 h-4 mr-1.5" />
-              )}
-              {confirmDialog.targetStatus === "retired" ? "退社にする" : "在籍に戻す"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </AdminLayout>
   );
 }

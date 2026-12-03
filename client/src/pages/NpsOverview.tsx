@@ -26,7 +26,7 @@ import type { NpsAdvice } from "@/lib/npsAdvice";
 import { getNpsClass, NPS_INDUSTRY_AVERAGE, getAllNpsClasses } from "@/lib/npsClass";
 import { useStores } from "@/hooks/useStores";
 import { rankNpsStaff } from "@/lib/npsStaffRanking";
-import { isRetiredInRoster } from "@/lib/newBadge";
+import { isRetiredInRoster, isRetiredStaff } from "@/lib/newBadge";
 import { resolveStaffDisplayName } from "@/lib/staffDisplayName";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -303,8 +303,10 @@ export default function NpsOverview() {
   }, [storeRecords, storeId]);
 
   const staffRanking = useMemo(
-    () => rankNpsStaff(storeRecords.filter(r => !isRetiredInRoster(r.staff, r.storeShort))),
-    [storeRecords],
+    () => rankNpsStaff(storeRecords.filter(r => periodSelection.mode === "all"
+      ? !isRetiredInRoster(r.staff, r.storeShort)
+      : !isRetiredStaff(r.staff, r.storeShort, r.date.slice(0, 7).replace(/\//g, "-")))),
+    [storeRecords, periodSelection.mode],
   );
 
   // Monthly trend data

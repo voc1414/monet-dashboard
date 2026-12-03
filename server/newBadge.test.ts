@@ -38,16 +38,13 @@ describe("スタッフマスタ（Notion由来）からの退社判定", () => {
 describe("isRetiredStaff（DB退社判定の名寄せ）", () => {
   afterEach(() => setRetiredStaffMap(null));
 
-  it("DB登録名と報告書名のスペース種別（半角/全角）が違っても退社判定される", () => {
-    // 検体は「石橋 茜」。以前は「佐々木 淳」を使っていたが、同氏は
-    // EXCLUDED_STAFF（常時除外）に移ったため検体として使えない（2026-08-18）。
+  it("名簿外の旧DB記録も、店舗と空白を正規化して月別判定する", () => {
     setRetiredStaffMap(new Map([
-      ["石橋 茜|姪浜院", { status: "retired" as const, retiredMonth: "2026-07" }],
+      ["架空花子|姪浜院", { status: "retired" as const, retiredMonth: "2026-07" }],
     ]));
-    // 月末報告書側は全角スペース「石橋　茜」
-    expect(isRetiredStaff("石橋　茜", "姪浜院", "2026-07")).toBe(true);
-    // 退社月より前のデータは表示される（在籍していた月）
-    expect(isRetiredStaff("石橋　茜", "姪浜院", "2026-06")).toBe(false);
+    expect(isRetiredStaff("架空　花子", "姪浜院", "2026-07")).toBe(true);
+    expect(isRetiredStaff("架空 花子", "姪浜院", "2026-06")).toBe(false);
+    expect(isRetiredStaff("架空 花子", "福島院", "2026-07")).toBe(false);
   });
 
   it("集計対象外スタッフは店舗・月・DB連携に関係なく常に除外される", () => {
@@ -62,11 +59,11 @@ describe("isRetiredStaff（DB退社判定の名寄せ）", () => {
     expect(isRetiredStaff("佐々木　淳", "楽々園院", "2026-05")).toBe(true);
   });
 
-  it("エイリアス表記（坂手=坂手芳）でも退社判定が通る", () => {
+  it("Notionの名簿を優先し、旧DBの退職月で上書きしない", () => {
     setRetiredStaffMap(new Map([
-      ["坂手芳|堀江院2nd", { status: "retired" as const, retiredMonth: "2026-05" }],
+      ["西本美華|堀江院", { status: "retired" as const, retiredMonth: "2026-05" }],
     ]));
-    expect(isRetiredStaff("坂手", "堀江院2nd", "2026-06")).toBe(true);
+    expect(isRetiredStaff("Mika", "堀江院", "2026-06")).toBe(false);
   });
 
   it("activeステータスは退社扱いしない", () => {
