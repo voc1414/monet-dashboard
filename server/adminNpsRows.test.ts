@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { buildNoReportRows, npsKeysOf, isCurrentYearMonth } from "../client/src/lib/adminNpsRows";
 import { npsStaffKey } from "../client/src/lib/npsStaffMatch";
 
@@ -6,25 +6,30 @@ import { npsStaffKey } from "../client/src/lib/npsStaffMatch";
 const nps = (staff: string, storeShort: string) => ({ staff, storeShort });
 const rep = (name: string, storeNormalized: string) => ({ name, storeNormalized });
 
+// These tests verify list composition, independent of live staff changes.
+vi.mock("@/lib/newBadge", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/newBadge")>();
+  const retired = new Set(["退職テストA|堀江院2nd", "退職テストB|堀江院2nd", "同名テスト|堀江院"]);
+  return { ...actual, isRetiredInRoster: (name: string, store: string) => retired.has(name + "|" + store) };
+});
+
 describe("buildNoReportRows", () => {
   it("報告書の行に当たらないNPS名だけを1人1行で返す（同じ人の複数回答は1行）", () => {
     const rows = buildNoReportRows(
-      [nps("Minaho", "堀江院2nd"), nps("Minaho", "堀江院2nd"), nps("Mimi", "堀江院2nd"), nps("坂手", "堀江院2nd")],
-      [rep("Mimi", "堀江院2nd")]
+      [nps("退職テストA", "堀江院2nd"), nps("退職テストA", "堀江院2nd"), nps("在籍テストB", "堀江院2nd"), nps("在籍テストA", "堀江院2nd")],
+      [rep("在籍テストB", "堀江院2nd")]
     );
-    // Minaho は名簿で退職（退職月は空欄）なので出さない（2026-11-30 林さん「退職した人は全期間でも隠して」）
-    expect(rows).toEqual([{ name: "坂手", store: "堀江院2nd" }]);
+    expect(rows).toEqual([{ name: "在籍テストA", store: "堀江院2nd" }]);
   });
 
   it("退職者は出さない：退職月が空欄でも、退職月がある人でも（どの期間でも同じ判定）", () => {
     const rows = buildNoReportRows(
-      [nps("Minaho", "堀江院2nd"), nps("Hiromi", "堀江院2nd"), nps("Mika", "堀江院"), nps("Mika", "福島院"), nps("Mimi", "堀江院2nd")],
+      [nps("退職テストA", "堀江院2nd"), nps("退職テストB", "堀江院2nd"), nps("同名テスト", "堀江院"), nps("同名テスト", "福島院"), nps("在籍テストB", "堀江院2nd")],
       []
     );
-    // 堀江院 Mika（西本 美華）は退職・退職月空欄、福島院 Mika（松野 美香）は在籍＝店舗で区別する
     expect(rows).toEqual([
-      { name: "Mika", store: "福島院" },
-      { name: "Mimi", store: "堀江院2nd" },
+      { name: "同名テスト", store: "福島院" },
+      { name: "在籍テストB", store: "堀江院2nd" },
     ]);
   });
 
@@ -59,11 +64,10 @@ describe("buildNoReportRows", () => {
 
 describe("報告書が後から入ったとき（2026-11-30 林さん「報告書なしのときはそのまま出して報告書提出時に同期」）", () => {
   it("報告書なしの行は、その人の報告書の行が入ると消える（＝普通の行に置き換わる）", () => {
-    const records = [nps("坂手", "堀江院2nd"), nps("Mimi", "堀江院2nd")];
-    const before = buildNoReportRows(records, [rep("Mimi", "堀江院2nd")]);
-    expect(before).toEqual([{ name: "坂手", store: "堀江院2nd" }]);
-    // 報告書シートに 坂手（表記は「坂手」→正準化で「坂手芳」）の行が入った後
-    const after = buildNoReportRows(records, [rep("Mimi", "堀江院2nd"), rep("坂手芳", "堀江院2nd")]);
+    const records = [nps("在籍テストA", "堀江院2nd"), nps("在籍テストB", "堀江院2nd")];
+    const before = buildNoReportRows(records, [rep("在籍テストB", "堀江院2nd")]);
+    expect(before).toEqual([{ name: "在籍テストA", store: "堀江院2nd" }]);
+    const after = buildNoReportRows(records, [rep("在籍テストB", "堀江院2nd"), rep("在籍テストA", "堀江院2nd")]);
     expect(after).toEqual([]);
   });
 });
