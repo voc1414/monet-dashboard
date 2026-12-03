@@ -46,47 +46,8 @@ export function useStaffStatus() {
     return map;
   }, [query.data]);
 
-  /**
-   * Check if a staff member is retired.
-   * Falls back to the hardcoded RETIRED_STAFF if DB has no data.
-   * @param staffName Staff display name
-   * @param storeName Store name (optional, for disambiguation)
-   * @param month Target month "YYYY-MM" (optional, defaults to current month)
-   */
-  function isRetired(staffName: string, storeName?: string, month?: string): boolean {
-    const targetMonth = month || getCurrentYearMonth();
-
-    // If DB has data, use it
-    if (statusMap.size > 0) {
-      // Try exact match first
-      if (storeName) {
-        const key = `${staffName}|${storeName}`;
-        const record = statusMap.get(key);
-        if (record) {
-          if (record.status !== "retired") return false;
-          if (record.retiredMonth) return targetMonth >= record.retiredMonth;
-          return true;
-        }
-      }
-
-      // Try name-only match (case-insensitive)
-      const nameLower = staffName.trim().toLowerCase();
-      for (const [, record] of Array.from(statusMap.entries())) {
-        if (record.staffName.trim().toLowerCase() === nameLower) {
-          if (storeName && record.storeName !== storeName) continue;
-          if (record.status !== "retired") return false;
-          if (record.retiredMonth) return targetMonth >= record.retiredMonth;
-          return true;
-        }
-      }
-
-      // Not found in DB = not retired (active by default)
-      return false;
-    }
-
-    // Fallback to hardcoded data if DB is empty/unavailable
-    return hardcodedIsRetired(staffName, storeName, month);
-  }
+  // The single display rule lives in newBadge; legacy DB rows are only a fallback.
+  const isRetired = isRetiredStaff;
 
   // Sync DB status to the global newBadge.ts isRetiredStaff function
   useEffect(() => {
@@ -120,20 +81,4 @@ export function useStaffStatus() {
 export function StaffStatusProvider() {
   useStaffStatus(); // This triggers the useEffect that syncs to newBadge.ts
   return null;
-}
-
-// ─── Hardcoded fallback (same as original newBadge.ts) ───
-
-function getCurrentYearMonth(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-}
-
-/**
- * 退社スタッフの内蔵表は newBadge.ts の RETIRED_STAFF に一本化した（2026-08-18）。
- * 以前はここにも別表があり、実際に中身がズレていた（池内・満川・佐々木が欠落）。
- * DB が空のときだけ呼ばれるので、newBadge 側もフォールバック経路に入る（循環しない）。
- */
-function hardcodedIsRetired(staffName: string, storeName?: string, month?: string): boolean {
-  return isRetiredStaff(staffName, storeName, month);
 }

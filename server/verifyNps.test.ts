@@ -89,7 +89,7 @@ describe("NPS照合（NPS-L1/L2/S1）", () => {
     expect(r.problems.some((p) => p.check === "d")).toBe(true);
   });
 
-  it("(e) 退職者：退職月が空欄ならどの月も、全期間も不一致。退職月の前の月は出てよい", () => {
+  it("(e) 退職者：全期間では退職者を除外。月別は退職月の前や退職月が不明なら出てよい", () => {
     const v = goodView();
     v["2026-09"] = [row("Shiki", "福島院", 1, "100")];
     expect(evaluateNps(source, { ...screenOf(goodView()), adminStaff: v }).problems).toEqual([]);
@@ -98,7 +98,10 @@ describe("NPS照合（NPS-L1/L2/S1）", () => {
     expect(evaluateNps(source, { ...screenOf(goodView()), adminStaff: w }).problems.some((p) => p.check === "e")).toBe(true);
     const x = goodView();
     x["2026-10"].push(row("Mitsu", "福島院", 0, ""));
+    expect(evaluateNps(source, { ...screenOf(goodView()), adminStaff: x }).problems.some((p) => p.check === "e")).toBe(false);
+    x.all.push(row("Mitsu", "福島院", 0, ""));
     expect(evaluateNps(source, { ...screenOf(goodView()), adminStaff: x }).problems.some((p) => p.check === "e")).toBe(true);
+
   });
 
   it("期間を選べなかった・画面を読めなかったら一致にしない", () => {

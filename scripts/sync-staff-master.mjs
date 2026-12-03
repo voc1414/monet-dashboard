@@ -24,7 +24,7 @@
  *
  * 読み取る列は名前・店舗・サロンボード表示名・かな・退職月・採用・在籍・進捗。
  * 写しとして出す列は従来どおり（name / store / displayName / kana / status / retiredMonth）。
- * 退職の判定は「採用・在籍＝退職」。採用・在籍が空のときだけ「進捗」を予備として使う。
+ * 採用・在籍（空欄のみ進捗で補完）と進捗の退職判定が矛盾するときは前回の確定表示を維持する。
  * 履歴書・労働契約書・雇用形態は人事の正本なので取得しない。
  * ニックネームも取らない。呼び名の正本は月末報告書スプレッドシートのニックネーム列
  * （2026-10-02 林さん決定。client/src/lib/staffDisplayName.ts）。
@@ -33,7 +33,8 @@
  * 機械生成するので、別名を手で並べる表はもう増やさない（client/src/lib/stylistAlias.ts）。
  * 空のままでもクラッシュはしないが、その人はローマ字・かな表記で当たらなくなる。
  */
-import { writeFileSync, readFileSync } from "node:fs";
+import { writeFileSync, readFileSync, existsSync } from "node:fs";
+import { indexPublishedStaff, publishedStaffFromMirror, resolveStaffEmployment, staffIdentityKey } from "./lib/staffEmployment.mjs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
@@ -131,6 +132,10 @@ async function readRows() {
 }
 
 const rows = await readRows();
+const dest = outPath || OUT;
+const previous = indexPublishedStaff(existsSync(dest) ? publishedStaffFromMirror(readFileSync(dest, "utf8")) : []);
+let conflicts = 0;
+
 
 const staff = rows
   .map((r) => {
@@ -139,22 +144,24 @@ const staff = rows
     const displayName = (r["サロンボード表示名"] ?? "").trim() || name;
     // 表記ゆれ照合の材料。"せい めい"（半角スペース区切り）。全角スペースも受ける
     const kana = (r["かな"] ?? "").replace(/[\s　]+/g, " ").trim();
-    const retiredMonth = (r["退職月"] ?? "").trim() || null;
-    // 退職判定は「採用・在籍」。空のときだけ従来の「進捗」を予備に使う
-    const employment = (r["採用・在籍"] ?? "").trim() || (r["進捗"] ?? "").trim();
-    const status = employment === "退職" ? "retired" : "active";
+    const { status, retiredMonth, conflict } = resolveStaffEmployment(
+      r["採用・在籍"], r["進捗"], r["退職月"], previous.get(staffIdentityKey(name, store)),
+    );
+    if (conflict) conflicts++;
+    if (!name || !status) return null;
     // 店舗を移った人だけ。例「土橋院 〜2026-11 / 本通り院 2026-12〜」（空なら書き出さない）
     const storeHistory = (r["店舗の履歴"] ?? "").replace(/[\s　]+/g, " ").trim();
     return { name, store, displayName, kana, status, retiredMonth, storeHistory };
   })
-  .filter((s) => s.name)
+  .filter(Boolean)
   .sort((a, b) => a.store.localeCompare(b.store, "ja") || a.name.localeCompare(b.name, "ja"));
 
-// 取りこぼしの検知: 退社なのに退社月が空だと、その人は在籍扱いのまま出続ける
+if (conflicts) console.warn(`::warning::退職状態が矛盾する人事台帳 ${conflicts}件。確認できるまで判定を更新しません。`);
+// 退職月が不明でも現役から外す。月別の過去実績は保持する。
 const missing = staff.filter((s) => s.status === "retired" && !s.retiredMonth);
 if (missing.length) {
-  console.warn(`⚠ 退社月が空の退職者 ${missing.length}名: ${missing.map((s) => s.name).join(", ")}`);
-  console.warn("  → Notion で退職月(YYYY-MM)を入れてください。空のままだと在籍扱いで表示され続けます。");
+  console.warn(`::warning::退職月が空欄または形式外 ${missing.length}件。月別の除外判定は保留します。`);
+
 }
 // 書き方の検知: 店舗の履歴は「店舗 開始月〜終了月」を「/」でつなぐ。読めない行は警告だけ（写しには書き出す。照合が不一致で知らせる）
 const HISTORY_PART = /^\S+ (\d{4}-\d{2})? ?[〜~] ?(\d{4}-\d{2})?$/;
@@ -218,6 +225,8 @@ export type StaffMasterEntry = {
   storeHistory?: string;
 };
 
+export const STAFF_STATUS_REVIEW_COUNT = ${conflicts};
+
 export const STAFF_MASTER: StaffMasterEntry[] = [
 ${staff
   .map(
@@ -240,7 +249,6 @@ export const RETIRED_FROM_MASTER = STAFF_MASTER.filter(
 );
 `;
 
-const dest = outPath || OUT;
 const summary = `${staff.length}名（在籍 ${
   staff.filter((s) => s.status === "active").length
 } / 退社 ${staff.filter((s) => s.status === "retired").length}）`;

@@ -13,22 +13,9 @@
  */
 
 import { normalizeStaffKey as aliasStaffKey } from "@/lib/staffNameAlias";
-import { RETIRED_FROM_MASTER, STAFF_MASTER } from "@/data/staffMaster";
+import { STAFF_MASTER } from "@/data/staffMaster";
 import { storeScopedStaffName } from "@/lib/stylistAlias";
-
-// 退社スタッフ管理（DB連携が無いときのフォールバック）
-//
-// 中身は Notion「全スタッフ一覧」から生成した client/src/data/staffMaster.ts。
-// ここに直接書き足さないこと。退社・在籍を直すときは Notion を編集して
-// `npm run sync:staff` で再生成する。
-//
-// 表示名（Akiko / Mika / Yu ...）は複数店舗に重複するので、必ず store とセットで照合する。
-const RETIRED_STAFF: { name: string; store: string; retiredMonth: string }[] =
-  RETIRED_FROM_MASTER.map((s) => ({
-    name: s.displayName,
-    store: s.store,
-    retiredMonth: s.retiredMonth,
-  }));
+import { normalizeStoreKey } from "@/lib/storeKey";
 
 /**
  * 集計対象外スタッフ（退社とは別概念・店舗を問わず常に除外）。
@@ -49,20 +36,6 @@ const OFF_ROSTER_RETIRED: { name: string; store: string }[] = [
   { name: "藤田", store: "姪浜院" },
   { name: "ふじたみほ", store: "姪浜院" },
 ];
-
-/**
- * 退職者を本名・かなでも照合する（呼び名だけだと、ファンくるに本名で載る人がすり抜ける）。
- * 本名・かなは人ごとにほぼ一意なので店舗は問わない（異動前の店舗で調査が残る例: 尾﨑仁美）。
- */
-function retiredByFullName(staffName: string, targetMonth: string): boolean | null {
-  const key = aliasStaffKey(staffName);
-  for (const s of RETIRED_FROM_MASTER) {
-    if (aliasStaffKey(s.name) === key || aliasStaffKey(s.kana) === key) {
-      return targetMonth >= s.retiredMonth;
-    }
-  }
-  return null;
-}
 
 /** 集計対象外スタッフかどうか（店舗・月に関係なく判定） */
 export function isExcludedStaff(staffName: string): boolean {
@@ -93,78 +66,57 @@ export function hasRetiredStaffMap(): boolean {
   return dbRetiredStaffMap !== null && dbRetiredStaffMap.size > 0;
 }
 
-/**
- * スタッフが退社済みかどうか判定
- * DB連携マップが設定されている場合はDBデータを優先し、
- * 未設定の場合はハードコードのフォールバックを使用する。
- * @param staffName スタッフ名
- * @param storeName 店舗名（省略可）
- * @param month 対象月 "YYYY-MM"（省略時は現在月）
- * @returns 退社済みなら true
- */
-export function isRetiredStaff(staffName: string, storeName?: string, month?: string): boolean {
-  // 集計対象外スタッフは店舗・月・DB連携の有無に関係なく常に除外する
-  if (isExcludedStaff(staffName)) return true;
-
-  const targetMonth = month || getCurrentYearMonth();
-
-  if (storeName) {
-    const key = aliasStaffKey(staffName);
-    if (OFF_ROSTER_RETIRED.some((e) => e.store === storeName.trim() && aliasStaffKey(e.name) === key)) return true;
-  }
-  const byFullName = retiredByFullName(staffName, targetMonth);
-  if (byFullName !== null) return byFullName;
-
-  // DB連携マップが設定されている場合はDBデータを使用
-  if (dbRetiredStaffMap && dbRetiredStaffMap.size > 0) {
-    // 名前は normalizeStaffKey で比較（全角/半角スペース・大小文字・エイリアスを吸収。
-    // 例: DB登録「佐々木 淳」と月末報告書「佐々木　淳」のスペース違いで退社判定を
-    // すり抜けていたバグへの対策 2026-07-10）
-    const nameKey = aliasStaffKey(staffName);
-    for (const [mapKey, entry] of Array.from(dbRetiredStaffMap.entries())) {
-      const sep = mapKey.lastIndexOf("|");
-      const mapName = mapKey.slice(0, sep);
-      const mapStore = mapKey.slice(sep + 1);
-      if (aliasStaffKey(mapName) !== nameKey) continue;
-      if (storeName && mapStore.trim() !== storeName.trim()) continue;
-      if (entry.status !== "retired") return false;
-      if (entry.retiredMonth) return targetMonth >= entry.retiredMonth;
-      return true;
-    }
-
-    // DBに登録されていない = 退社ではない
-    return false;
-  }
-
-  // フォールバック: スタッフマスタを使用（比較はDB経路と同じ名寄せキー）
+/** Notion の写しを優先し、表示名は必ず店舗で限定する。 */
+export function findStaffInRoster(staffName: string, storeName?: string) {
   const key = aliasStaffKey(staffName);
-  const info = RETIRED_STAFF.find(
-    (e) => aliasStaffKey(e.name) === key && (!storeName || e.store === storeName)
-  );
-  if (!info) return false;
-  return targetMonth >= info.retiredMonth;
+  if (!key) return undefined;
+  const store = normalizeStoreKey(storeName ?? "");
+  const scoped = storeName ? storeScopedStaffName(storeName, staffName) : undefined;
+  if (scoped) {
+    const match = STAFF_MASTER.find(s => s.name === scoped && normalizeStoreKey(s.store) === store);
+    if (match) return match;
+  }
+  const choose = (list: typeof STAFF_MASTER) => list.length === 1 ? list[0] : undefined;
+  const identity = (s: (typeof STAFF_MASTER)[number]) => aliasStaffKey(s.name) === key || aliasStaffKey(s.kana) === key;
+  if (store) {
+    const local = STAFF_MASTER.filter(s => normalizeStoreKey(s.store) === store);
+    const matches = local.filter(s => identity(s) || aliasStaffKey(s.displayName) === key);
+    if (matches.length) return choose(matches);
+  }
+  // 本名またはかななら異動前の記録も照合する。店舗の異なる表示名だけでは判定しない。
+  return choose(STAFF_MASTER.filter(identity));
 }
 
-/**
- * 退職者かどうか（月を見ない）。名簿（Notion「全スタッフ一覧」の写し）で「退職」なら、
- * 退職月が空欄でも退職とみなす。管理者向けスタッフ一覧の「月末報告書なし」の行に使う
- * （2026-11-30 林さん指示「退職した人は全期間でも隠して」）。
- * 照合は isRetiredStaff と同じ：呼び名は店舗とセット、本名・かなは店舗を問わない。名簿外の退職者・DB連携も見る。
- */
-export function isRetiredInRoster(staffName: string, storeName: string): boolean {
-  if (isRetiredStaff(staffName, storeName, "9999-12")) return true;
+function retirementRecord(staffName: string, storeName?: string): RetiredStaffEntry | null {
+  const fromNotion = findStaffInRoster(staffName, storeName);
+  if (fromNotion) return fromNotion;
   const key = aliasStaffKey(staffName);
-  const store = storeName.trim();
-  // 店舗を限った呼び名（lib/stylistAlias.ts STORE_SCOPED_EXCEPTIONS。例: 堀江院2nd「Akiko」＝池内 亜希子）。その店舗の名簿の人が退職なら退職
-  const scoped = storeScopedStaffName(store, staffName);
-  if (scoped && STAFF_MASTER.some((s) => s.name === scoped && s.store === store && s.status === "retired")) return true;
-  return STAFF_MASTER.some(
-    (s) =>
-      s.status === "retired" &&
-      ((aliasStaffKey(s.displayName) === key && s.store === store) ||
-        aliasStaffKey(s.name) === key ||
-        aliasStaffKey(s.kana) === key)
-  );
+  const store = normalizeStoreKey(storeName ?? "");
+  const old = Array.from(dbRetiredStaffMap ?? []).filter(([mapKey]) => {
+    const sep = mapKey.lastIndexOf("|");
+    return aliasStaffKey(mapKey.slice(0, sep)) === key && (!store || normalizeStoreKey(mapKey.slice(sep + 1)) === store);
+  });
+  return old.length === 1 ? old[0][1] : null;
+}
+
+function alwaysExcluded(staffName: string, storeName?: string): boolean {
+  const key = aliasStaffKey(staffName);
+  return isExcludedStaff(staffName) || OFF_ROSTER_RETIRED.some(e =>
+    normalizeStoreKey(e.store) === normalizeStoreKey(storeName ?? "") && aliasStaffKey(e.name) === key);
+}
+
+/** 月別の集計では退職月が不明なら保留し、過去の数値を落とさない。 */
+export function isRetiredStaff(staffName: string, storeName?: string, month?: string): boolean {
+  if (alwaysExcluded(staffName, storeName)) return true;
+  const record = retirementRecord(staffName, storeName);
+  if (record?.status !== "retired") return false;
+  const target = month || getCurrentYearMonth();
+  return !!record.retiredMonth && /^\d{4}-(0[1-9]|1[0-2])$/.test(record.retiredMonth) && target >= record.retiredMonth;
+}
+
+/** 現役名簿・全期間のスタッフ一覧は退職月を待たず、確定した退職者を外す。 */
+export function isRetiredInRoster(staffName: string, storeName: string): boolean {
+  return alwaysExcluded(staffName, storeName) || retirementRecord(staffName, storeName)?.status === "retired";
 }
 
 /**

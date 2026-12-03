@@ -14,7 +14,7 @@ import { useSalonBoardStylistData, stylistKey } from "@/hooks/useSalonBoardStyli
 import { useNpsData } from "@/hooks/useNpsData";
 import { canonicalizeStaffName, useStaffAliasVersion } from "@/lib/staffNameAlias";
 import { isRetiredStaff } from "@/lib/newBadge";
-import { STAFF_MASTER } from "@/data/staffMaster";
+import { STAFF_MASTER, STAFF_STATUS_REVIEW_COUNT } from "@/data/staffMaster";
 import { unmatchedNpsRoster } from "@/lib/npsRosterCoverage";
 import { useStores } from "@/hooks/useStores";
 
@@ -66,6 +66,11 @@ export default function DataHealthPanel({ hideWhenOk: _hideWhenOk = false }: Dat
     const notes: string[] = []; // 直すものではないが知っておく情報
     const columnNotes: string[] = []; // 月末報告書の列解決の参考情報
     const npsNotes: string[] = []; // NPSの担当名が名簿に無い（＝個人ページに出ない）参考情報
+
+    if (STAFF_STATUS_REVIEW_COUNT > 0) found.push({
+      kind: "退職ステータスの確認待ち",
+      detail: `人事台帳の2つの欄が ${STAFF_STATUS_REVIEW_COUNT} 件で食い違っています。判定は更新していません。`,
+    });
 
     // ---- 月末報告書の列が読めているか（M3）----
     // 設問を1つ増減すると以降の列が全部ズレる。ズレたまま 0 で集計すると
