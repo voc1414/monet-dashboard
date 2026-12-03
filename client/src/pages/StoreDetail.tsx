@@ -32,15 +32,12 @@ import { useFankuruData } from "@/hooks/useFankuruData";
 import { isNewStaff, isHiddenRetiredReportRow } from "@/lib/newBadge";
 import { useStores } from "@/hooks/useStores";
 import { calculateUtilizationRate } from "@/lib/utilizationRate";
-import { calculateCompositeScore, getCompositeRank } from "@/lib/compositeScore";
-import type { CompositeScoreResult } from "@/lib/compositeScore";
 import type { FankuruPdf } from "@/hooks/useFankuruData";
 import { useMonthlyReport } from "@/hooks/useMonthlyReport";
 import { useSalonBoardData } from "@/hooks/useSalonBoardData";
 import { groupStaffReportsByStaff } from "@/lib/staffReportMetrics";
 import { validateStoreReport, getAlertSummary } from "@/lib/reportValidation";
 import type { ReportAlert } from "@/lib/reportValidation";
-import { normalizeStaffKey } from "@/lib/staffNameAlias";
 import { resolveStaffDisplayName } from "@/lib/staffDisplayName";
 
 
@@ -341,8 +338,6 @@ export default function StoreDetail() {
    * 計算ルールの本体は lib/staffReportMetrics.ts。
    *
    * ここでまとめ直す理由（従来の不具合）:
-   *  ・月間表彰と総合点ランキングは「各スタッフの最新1月」しか見ておらず、
-   *    複数月・年間・全期間を選んでも単月の数字で順位を付けていた
    *  ・reportStats.staffReports は報告書の生の行なので、全期間では同じ人が
    *    提出月数ぶん重複して並び、スタッフ数も水増しされていた
    *  ・スタッフ個人実績カードだけサロンボード優先になっていた（記録の無い変更）
@@ -358,27 +353,6 @@ export default function StoreDetail() {
       (a, b) => b.metrics.totalSales - a.metrics.totalSales
     );
   }, [rawData, storeId, activeFilterMonths]);
-
-  /**
-   * スタッフ1人ぶんのNPS。storeRecords はこの店舗ぶんに絞ってあるので
-   * 店舗内での名前一致で足りる（別店舗の同名スタッフは混ざらない）。
-   */
-  const npsOfStaff = useMemo(() => {
-    return (name: string): { npsScore: number | null; npsResponseCount: number } => {
-      const normName = normalizeStaffKey(name);
-      const hits = storeRecords.filter((r: any) => {
-        const s = r.staff?.trim();
-        return s && normalizeStaffKey(s) === normName;
-      });
-      if (hits.length === 0) return { npsScore: null, npsResponseCount: 0 };
-      const promoters = hits.filter((r: any) => r.npsScore >= 9).length;
-      const detractors = hits.filter((r: any) => r.npsScore <= 6).length;
-      return {
-        npsScore: Math.round(((promoters - detractors) / hits.length) * 100),
-        npsResponseCount: hits.length,
-      };
-    };
-  }, [storeRecords]);
 
   // 異常値検出
   const reportAlerts = useMemo(() => validateStoreReport(reportStats), [reportStats]);
@@ -498,150 +472,6 @@ export default function StoreDetail() {
           )}
         </section>
       )}
-
-      {/* 店舗内月間表彰セクション — 総合点ランキング */}
-      {(() => {
-        if (storeStaffMetrics.length === 0 || loading) return null;
-
-        // 総合点は期間合算の実績で計算する（次回予約率・稼働率とも合算ベース）
-        const staffScores = storeStaffMetrics
-          .map(({ rep, metrics }) => {
-            const scoreResult = calculateCompositeScore({
-              ...npsOfStaff(rep.name),
-              nextReservationRate: metrics.nextReservationRate,
-              utilizationRate: calculateUtilizationRate(metrics.avgMonthlyCustomers, metrics.employmentType),
-            });
-            return {
-              name: rep.name,
-              store: rep.storeNormalized,
-              score: scoreResult.total,
-              rank: scoreResult.rank,
-            };
-          })
-          .sort((a, b) => b.score - a.score)
-          .slice(0, 5);
-
-        if (staffScores.length === 0) return null;
-
-        return (
-          <section className="mb-6">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="w-6 h-6 rounded-full bg-gradient-to-br from-amber-400 to-yellow-500 flex items-center justify-center shadow-sm">
-                <Trophy className="w-3 h-3 text-white" />
-              </div>
-              <h2 className="text-base font-bold text-foreground">月間表彰</h2>
-              <span className="text-[10px] text-muted-foreground">総合点TOP5（{getPeriodLabel(periodSelection)}）</span>
-            </div>
-
-            <div className="relative">
-              <div className="absolute inset-0 bg-gradient-to-br from-amber-50/40 via-yellow-50/20 to-amber-50/40 rounded-xl" />
-              <div className="relative border border-amber-200/50 rounded-xl p-3">
-                <div className="flex items-center gap-1.5 mb-2">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                  <span className="font-bold text-xs text-foreground">総合点ランキング</span>
-                </div>
-                <div className="space-y-0.5">
-                  {staffScores.map((staff, i) => (
-                    <Link key={`award-${staff.name}`} href={`/staff/${encodeURIComponent(staff.store)}/${encodeURIComponent(staff.name)}`}>
-                      <div className="flex items-center gap-1.5 py-1 px-1.5 rounded-md hover:bg-amber-100/40 transition-colors cursor-pointer group">
-                        <span className={`w-4 text-[10px] font-bold text-center shrink-0 ${i === 0 ? "text-amber-500" : i === 1 ? "text-gray-400" : i === 2 ? "text-amber-700" : "text-muted-foreground"}`}>{i + 1}</span>
-                        <span className="text-xs font-medium text-foreground group-hover:text-primary transition-colors truncate flex-1">{resolveStaffDisplayName(staff.name, staff.store)}</span>
-                        <span className="inline-flex items-center gap-0.5 text-[9px] font-bold text-amber-600 bg-gradient-to-r from-amber-50 to-yellow-50 border border-amber-300/80 rounded-full px-1.5 py-px shadow-sm shrink-0">
-                          {i === 0 && <Trophy className="w-2 h-2 text-amber-500" />}
-                          {staff.score}点
-                        </span>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </section>
-        );
-      })()}
-
-      {/* スタッフ総合点ランキング */}
-      {storeStaffMetrics.length > 0 && (() => {
-        const rankings = storeStaffMetrics
-          .map(({ rep, metrics }) => {
-            const scoreResult = calculateCompositeScore({
-              ...npsOfStaff(rep.name),
-              nextReservationRate: metrics.nextReservationRate,
-              utilizationRate: calculateUtilizationRate(metrics.avgMonthlyCustomers, metrics.employmentType),
-            });
-            return { staff: rep, metrics, scoreResult };
-          })
-          .sort((a, b) => b.scoreResult.total - a.scoreResult.total);
-
-        if (rankings.length === 0) return null;
-
-        return (
-          <section className="mb-8 pt-6 border-t-2 border-primary/20">
-            <h2 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-amber-500" />
-              スタッフ総合点ランキング
-            </h2>
-            <div className="space-y-2">
-              {rankings.map(({ staff: sr, metrics, scoreResult }, i) => (
-                <motion.div key={`${sr.storeNormalized}-${sr.name}`} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.05 * i }}>
-                  <Link href={`/staff/${encodeURIComponent(storeId)}/${encodeURIComponent(sr.name)}`}>
-                    <Card className="border-border/50 shadow-sm hover:shadow-md hover:border-primary/30 transition-all cursor-pointer group">
-                      <CardContent className="p-3 sm:p-4">
-                        <div className="flex items-center gap-3">
-                          {/* ランク番号 */}
-                          <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 font-bold text-sm ${
-                            i === 0 ? "bg-amber-100 text-amber-700 border border-amber-300" :
-                            i === 1 ? "bg-gray-100 text-gray-600 border border-gray-300" :
-                            i === 2 ? "bg-orange-50 text-orange-600 border border-orange-200" :
-                            "bg-muted text-muted-foreground"
-                          }`}>
-                            {i + 1}
-                          </div>
-                          {/* アバター */}
-                          <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                            <span className="text-primary font-bold text-sm">{resolveStaffDisplayName(sr.name, storeId).charAt(0)}</span>
-                          </div>
-                          {/* 名前 */}
-                          <div className="flex-1 min-w-0">
-                            <span className="font-bold text-sm text-foreground group-hover:text-primary transition-colors">{resolveStaffDisplayName(sr.name, storeId)}</span>
-                            <div className="text-[10px] text-muted-foreground">{metrics.employmentType}</div>
-                          </div>
-                          {/* スコアバッジ */}
-                          <div className="flex flex-col items-end gap-0.5 shrink-0">
-                            <span
-                              className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-mono-data font-bold border"
-                              style={{ backgroundColor: scoreResult.rank.bgColor, color: scoreResult.rank.color, borderColor: scoreResult.rank.borderColor }}
-                            >
-                              {scoreResult.total}点
-                            </span>
-                            <span className="text-[9px] font-medium" style={{ color: scoreResult.rank.color }}>
-                              {scoreResult.rank.label}
-                            </span>
-                          </div>
-                          {/* アロー */}
-                          <ChevronDown className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity -rotate-90 shrink-0" />
-                        </div>
-                        {/* スコア内訳（コンパクト） */}
-                        <div className="flex items-center gap-2 mt-2 ml-10 flex-wrap">
-                          {scoreResult.available.nps && (
-                            <span className="text-[9px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">NPS {scoreResult.rawValues.npsScore! > 0 ? "+" : ""}{scoreResult.rawValues.npsScore}</span>
-                          )}
-                          {scoreResult.available.reservation && (
-                            <span className="text-[9px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">予約率 {scoreResult.rawValues.nextReservationRate!.toFixed(1)}%</span>
-                          )}
-                          {scoreResult.available.utilization && (
-                            <span className="text-[9px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">稼働率 {scoreResult.rawValues.utilizationRate!.toFixed(1)}%</span>
-                          )}
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </Link>
-                </motion.div>
-              ))}
-            </div>
-          </section>
-        );
-      })()}
 
       {/* スタッフ個人実績 */}
       <section className="mb-8 pt-6 border-t-2 border-primary/20">
