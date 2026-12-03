@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { fankuruRowName } from "../client/src/hooks/useFankuruData";
 import { storeScopedDisplayName } from "../client/src/lib/stylistAlias";
 import { addFankuruSurveyOnlyRows, type SurveyOnlyRow } from "../client/src/lib/surveyOnlyFankuru";
@@ -61,29 +61,47 @@ describe("スタッフ表示「月末報告書 未提出」欄のファンくる
 
 // 2026-11-30 林さん「退職した人は全期間でも隠して」：未提出欄でも名簿で退職の人は（退職月が空欄でも）出さない
 import { hideRetiredSurveyOnlyRows } from "../client/src/lib/surveyOnlyFankuru";
+vi.mock("@/data/staffMaster", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/data/staffMaster")>();
+  const make = (name: string, store: string, status: "active" | "retired", retiredMonth: string | null = null) =>
+    ({ name, store, displayName: name, kana: "", status, retiredMonth });
+  const STAFF_MASTER = [
+    make("退職テストA", "堀江院2nd", "retired"),
+    make("同名テスト", "堀江院", "retired"),
+    make("同名テスト", "福島院", "active"),
+    make("退職テストB", "堀江院2nd", "retired", "2026-08"),
+    make("退職テストC", "福島院", "retired", "2026-10"),
+    make("在籍テストA", "高槻院", "active"),
+    make("在籍テストB", "堀江院2nd", "active"),
+    make("在籍テストC", "堀江院2nd", "active"),
+    // Fixture for the explicitly configured alias in stylistAlias.ts.
+    ...actual.STAFF_MASTER.filter(s => s.store === "福島院" && s.displayName === "Mika"),
+  ];
+  return { ...actual, STAFF_MASTER, RETIRED_FROM_MASTER: STAFF_MASTER.filter(s => s.status === "retired" && s.retiredMonth) };
+});
+
 import { STAFF_MASTER as MASTER } from "../client/src/data/staffMaster";
 
 describe("「月末報告書 未提出」欄の退職者", () => {
-  it("退職月が空欄の退職者（堀江院2nd Minaho・堀江院 Mika）を外す", () => {
+  it("退職月が空欄の退職者を外す", () => {
     const rows = [
-      { name: "Minaho", store: "堀江院2nd", fankuruCount: 1 },
-      { name: "Mika", store: "堀江院", fankuruCount: 0 },
+      { name: "退職テストA", store: "堀江院2nd", fankuruCount: 1 },
+      { name: "同名テスト", store: "堀江院", fankuruCount: 0 },
     ];
     expect(hideRetiredSurveyOnlyRows(rows)).toEqual([]);
   });
   it("退職月がある退職者も外す（期間を問わない）", () => {
-    expect(hideRetiredSurveyOnlyRows([{ name: "Sayuri", store: "堀江院2nd" }, { name: "Hitomi", store: "福島院" }])).toEqual([]);
+    expect(hideRetiredSurveyOnlyRows([{ name: "退職テストB", store: "堀江院2nd" }, { name: "退職テストC", store: "福島院" }])).toEqual([]);
   });
   it("名簿外の退職者（姪浜院 藤田）も外す", () => {
     expect(hideRetiredSurveyOnlyRows([{ name: "藤田", store: "姪浜院" }])).toEqual([]);
   });
-  it("在籍者は残す（同じ呼び名の別店舗の在籍者も：福島院 Mika・高槻院 Hiromi）", () => {
+  it("在籍者は残す（同じ呼び名の別店舗の在籍者も）", () => {
     const rows = [
-      { name: "Mika", store: "福島院" },
-      { name: "Hiromi", store: "高槻院" },
-      { name: "坂手", store: "堀江院2nd" },
-      { name: "Mimi", store: "堀江院2nd" },
-      { name: "ミミ", store: "堀江院2nd" },
+      { name: "同名テスト", store: "福島院" },
+      { name: "在籍テストA", store: "高槻院" },
+      { name: "在籍テストB", store: "堀江院2nd" },
+      { name: "在籍テストC", store: "堀江院2nd" },
     ];
     expect(hideRetiredSurveyOnlyRows(rows)).toEqual(rows);
   });
