@@ -50,12 +50,23 @@ export function isBeforeAuto(e: GbpEntry, def = GBP_DEF): boolean {
   return new Date(e.at).getTime() < new Date(def.since).getTime();
 }
 
+/** 同時刻に種別ごとの記録がある場合、公開成功がもう一方の失敗を隠さない。 */
+function compareGbpNewest(a: GbpEntry, b: GbpEntry): number {
+  const timeOrder = Date.parse(b.at) - Date.parse(a.at);
+  if (timeOrder) return timeOrder;
+  const priority = (result: string) => result === "エラー" ? 0 : result === "停止" ? 1 : result === "公開" ? 3 : 2;
+  const difference = priority(a.result) - priority(b.result);
+  if (difference) return difference;
+  if (a.kind !== b.kind) return a.kind < b.kind ? -1 : 1;
+  return a.result < b.result ? -1 : a.result > b.result ? 1 : 0;
+}
+
 export function summarize(entries: GbpEntry[], now: Date, stores = GBP_STORES, def = GBP_DEF): StoreStatus[] {
   const times = scheduledTimes(def, now, 40, 0);
   const since = new Date(def.since).getTime();
   const t = now.getTime();
   return stores.map((store) => {
-    const mine = entries.filter((e) => e.store === store).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)); // 日時の書式（+09:00／UTC）が混ざるので時刻で並べる
+    const mine = entries.filter((e) => e.store === store).sort(compareGbpNewest);
     // 件数・最後の公開は自動公開が始まってからの分だけ（開始前の手動テストは数えない）
     const auto = mine.filter((e) => !isBeforeAuto(e, def));
     const ok = auto.filter((e) => e.result === "公開");
