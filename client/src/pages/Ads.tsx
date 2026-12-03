@@ -20,6 +20,8 @@ import {
   Legend,
 } from "recharts";
 import DashboardLayout from "@/components/DashboardLayout";
+import { lineSnapshotGaps } from "@/lib/lineSnapshotGaps";
+import { jstToday } from "@/lib/lineDropWarning";
 import { useAdsData, getDashboardData, normalizeRegion, missingDatesInSpan, formatLineWindowNote, lineRegistrationTotal, kyujinOtherSummary, kyujinOtherTotal, ADS_PERIOD_OPTIONS, DEFAULT_ADS_PERIOD } from "@/hooks/useAdsData";
 import type { Bucket, StoreRow, RegionRow, NamedRow, KyujinOtherLine } from "@/hooks/useAdsData";
 import { useSalonBoardStylistData, normalizeSalonBoardStore } from "@/hooks/useSalonBoardStylistData";
@@ -728,6 +730,8 @@ export default function Ads() {
     };
   }, [raw, D]);
   // 合計がずれるのは端（開始前日・終了日）の欠損だけ。途中の欠けは詳しい欄へ。
+  const partialLineGaps = useMemo(() => raw && D
+    ? lineSnapshotGaps(raw.lmessage, D.period.since, D.period.until, jstToday()) : [], [raw, D]);
   const lineEdges = D?.lmessage.window.missingEdges ?? [];
   const lineMiddle = missingDates.lmessage.filter((d) => !lineEdges.includes(d));
   const lineWindowNote = D ? formatLineWindowNote(D.lmessage.window) : null;
@@ -776,6 +780,13 @@ export default function Ads() {
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5">
               <AlertTriangle className="w-3 h-3" />
               LINE登録データが抜けている日: {fmtMissing(lineEdges)}
+            </span>
+          )}
+          {partialLineGaps.length > 0 && (
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5" data-testid="line-partial-snapshot-gap">
+              <AlertTriangle className="w-3 h-3" />
+              LINEの一部タグが未取得: {partialLineGaps.slice(0, 5).map((g) => `${g.date.slice(5).replace("-", "/")}（${g.missingTags}件）`).join("・")}
+              {partialLineGaps.length > 5 && ` ほか${partialLineGaps.length - 5}日`}
             </span>
           )}
           {visitCoverage.stale && (
