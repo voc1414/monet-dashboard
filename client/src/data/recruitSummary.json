@@ -1,5 +1,5 @@
 {
- "syncedAt": "2026-12-02T23:34:16.284Z",
+ "syncedAt": "2026-12-03T01:04:12.154Z",
  "rowCount": 114,
  "options": {
   "stage": [
@@ -350,15 +350,6 @@
    "oldStatus": "内定済み契約完了",
    "dashboardTarget": true,
    "count": 2
-  },
-  {
-   "store": "堀江院2nd",
-   "hope": "",
-   "employment": "パート",
-   "stage": "入社済",
-   "oldStatus": "",
-   "dashboardTarget": true,
-   "count": 1
   },
   {
    "store": "堀江院2nd",
@@ -734,6 +725,15 @@
    "hope": "",
    "employment": "パート",
    "stage": "退職",
+   "oldStatus": "",
+   "dashboardTarget": true,
+   "count": 1
+  },
+  {
+   "store": "堀江院2nd",
+   "hope": "",
+   "employment": "パート",
+   "stage": "退職",
    "oldStatus": "内定済み契約完了",
    "dashboardTarget": true,
    "count": 1
@@ -844,13 +844,6 @@
    "store": "堀江院",
    "hope": "",
    "employment": "正社員",
-   "stage": "入社済"
-  },
-  {
-   "name": "坂手 芳",
-   "store": "堀江院2nd",
-   "hope": "",
-   "employment": "パート",
    "stage": "入社済"
   },
   {
