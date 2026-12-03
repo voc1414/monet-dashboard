@@ -25,6 +25,9 @@ import { generateStoreAdvice } from "@/lib/npsAdvice";
 import type { NpsAdvice } from "@/lib/npsAdvice";
 import { getNpsClass, NPS_INDUSTRY_AVERAGE, getAllNpsClasses } from "@/lib/npsClass";
 import { useStores } from "@/hooks/useStores";
+import { rankNpsStaff } from "@/lib/npsStaffRanking";
+import { isRetiredInRoster } from "@/lib/newBadge";
+import { resolveStaffDisplayName } from "@/lib/staffDisplayName";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend, LineChart, Line, AreaChart, Area
@@ -299,6 +302,11 @@ export default function NpsOverview() {
     return stats.find((s) => s.shortName === storeId) || null;
   }, [storeRecords, storeId]);
 
+  const staffRanking = useMemo(
+    () => rankNpsStaff(storeRecords.filter(r => !isRetiredInRoster(r.staff, r.storeShort))),
+    [storeRecords],
+  );
+
   // Monthly trend data
   const monthlyTrend = useMemo(() => {
     const storeAll = records.filter((r) => r.storeShort === storeId);
@@ -454,6 +462,35 @@ export default function NpsOverview() {
           <div className="mb-8">
             <NpsClassLegend />
           </div>
+
+          <Card className="border-border/50 shadow-sm mb-8">
+            <CardHeader><CardTitle className="text-base">スタッフ別NPS順位</CardTitle></CardHeader>
+            <CardContent>
+              {staffRanking.length === 0 ? (
+                <p className="text-sm text-muted-foreground">この期間に担当者付きの対象回答はありません。</p>
+              ) : (
+                <table className="w-full text-sm">
+                  <thead><tr className="text-muted-foreground border-b">
+                    <th scope="col" className="text-left px-1 py-2">順位</th>
+                    <th scope="col" className="text-left px-1 py-2">スタッフ</th>
+                    <th scope="col" className="text-right px-1 py-2">NPS</th>
+                    <th scope="col" className="text-right px-1 py-2">回答数</th>
+                    <th scope="col" className="text-right px-1 py-2">クラス</th>
+                  </tr></thead>
+                  <tbody>{staffRanking.map(row => (
+                    <tr key={row.name} className="border-b last:border-0">
+                      <td className="px-1 py-2">{row.rank}位</td>
+                      <td className="px-1 py-2">{resolveStaffDisplayName(row.name, row.store)}</td>
+                      <td className="text-right px-1 py-2">{row.score > 0 ? "+" : ""}{row.score}</td>
+                      <td className="text-right px-1 py-2">{row.count}件</td>
+                      <td className="text-right px-1 py-2" style={{ color: getNpsClass(row.score).color }}>{getNpsClass(row.score).label}</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              )}
+              <p className="mt-2 text-xs text-muted-foreground">担当者が未選択の回答は店舗全体のNPSには含まれますが、この順位には含まれません。回答が少ない場合は件数も合わせてご覧ください。</p>
+            </CardContent>
+          </Card>
 
           {/* Charts Section */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-8">
