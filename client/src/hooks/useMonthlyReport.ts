@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { storeNameFromMaster } from "@/lib/storeNameFromMaster";
 import { registerNewStoresFromReports, isRetiredStaff } from "@/lib/newBadge";
 import { canonicalizeStaffName, useStaffAliasVersion } from "@/lib/staffNameAlias";
+import { resolveReportRosterName } from "@/lib/stylistAlias";
 import { isTestReportRow } from "@/lib/testDataFilter";
 import { setReportNicknames, parseReportNickname } from "@/lib/staffDisplayName";
 import { resolveReportColumns, cellOf, type ReportColumnIssue, type ReportColumnKey } from "@/lib/reportColumns";
@@ -313,7 +314,7 @@ function deduplicateReports(reports: StaffReport[]): StaffReport[] {
 }
 
 export function useMonthlyReport() {
-  const [parsedReports, setParsedReports] = useState<StaffReport[]>([]);
+  const [parsedReports, setParsedReports] = useState<Array<StaffReport & { sourceLineName: string }>>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // ヘッダ行から列を解決できなかったときの警告。データ点検パネルがそのまま表示する。
@@ -324,9 +325,11 @@ export function useMonthlyReport() {
   const aliasVersion = useStaffAliasVersion();
   const rawData = useMemo(() => {
     void aliasVersion; // 依存: エイリアスマップ更新で再計算
-    const canonicalized = parsedReports.map((r) => {
-      const c = canonicalizeStaffName(r.name);
-      return c === r.name ? r : { ...r, name: c };
+    const canonicalized = parsedReports.map(({ sourceLineName, ...report }) => {
+      const alias = canonicalizeStaffName(report.name);
+      const name = alias !== report.name ? alias
+        : resolveReportRosterName(report.name, sourceLineName, report.storeNormalized) ?? report.name;
+      return name === report.name ? report : { ...report, name };
     });
     const deduped = deduplicateReports(canonicalized);
 
@@ -390,7 +393,7 @@ export function useMonthlyReport() {
           (r) => r.length > columns.maxRequiredIndex && cell(r, "store").trim()
         );
 
-        const reports: StaffReport[] = dataRows
+        const reports = dataRows
           .filter((r) => isAfterStartDate(cell(r, "answerDate")))
           // テスト回答を除外（スプシから行を消せないため・ルールは testDataFilter.ts）
           // 判定する列も解決済みの index から渡す（列番号を直書きすると設問増減でズレる）
@@ -415,6 +418,7 @@ export function useMonthlyReport() {
             reportMonthLabel: monthNum > 0 ? `${monthNum}月` : "",
             lineUserId: cell(r, "lineUserId"),
             name: cell(r, "name"),
+            sourceLineName: cell(r, "lineName"),
             systemName: cell(r, "systemName").trim(),
             nickname: parseReportNickname(cell(r, "nickname")),
             store: cell(r, "store").trim(),
