@@ -108,6 +108,7 @@ export function planNpsCutover(input: {
   if (!start) blockers.push("cutover-day-unconfirmed");
   if (!oldLatest || !historyCount) blockers.push("no-old-history");
   if (!accepted.length) blockers.push("no-verified-live-response");
+  if (pendingCount) blockers.push("unverified-live-rows");
   if (invalidRows || unmappedStores || conflicts.size) blockers.push("source-row-needs-check");
   if (start && oldLatest) {
     if (oldLatest >= start) blockers.push("source-period-overlap");

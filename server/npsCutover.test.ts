@@ -30,3 +30,15 @@ it("refuses ambiguous headers and mismatched store codes", () => {
   const p = planNpsCutover({...settings,newRows:[head,["2026-12-01 00:00:00","new:1","horie","福島院",10]]});
   expect(p.unmappedStores).toBe(1); expect(p.combined).toBeNull();
 });
+
+it("blocks a partial launch even when one of several new responses is verified", () => {
+  const pending = ["2026-12-01 12:00:00", "new:2", "horie", "堀江院", 9];
+  const p = planNpsCutover({...settings,newRows:[head,verified,pending]});
+  expect(p.pendingCount).toBe(1);
+  expect(p.blockers).toContain("unverified-live-rows");
+  expect(p.combined).toBeNull();
+  expect(p.historyCount).toBe(1);
+  const ready = planNpsCutover({...settings,approvedNewIds:new Set(["new:1","new:2"]),newRows:[head,verified,pending]});
+  expect(ready.blockers).toEqual([]);
+  expect(ready.combined?.get("2026-12|堀江院")).toEqual({count:2,balance:0});
+});
