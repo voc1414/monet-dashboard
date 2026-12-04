@@ -1,5 +1,5 @@
 {
- "syncedAt": "2026-12-04T02:34:12.858Z",
+ "syncedAt": "2026-12-04T03:04:16.283Z",
  "rowCount": 117,
  "options": {
   "stage": [
@@ -145,18 +145,18 @@
    "count": 2
   },
   {
-   "store": "群馬",
-   "hope": "",
-   "employment": "パート",
-   "stage": "事前ヒアリング待ち",
+   "store": "",
+   "hope": "その他",
+   "employment": "",
+   "stage": "事前ヒアリング済み",
    "oldStatus": "",
    "dashboardTarget": false,
    "count": 1
   },
   {
-   "store": "",
-   "hope": "その他",
-   "employment": "",
+   "store": "群馬",
+   "hope": "",
+   "employment": "パート",
    "stage": "事前ヒアリング済み",
    "oldStatus": "",
    "dashboardTarget": false,
