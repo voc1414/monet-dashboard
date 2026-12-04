@@ -2,7 +2,6 @@ name: Salon Board store-day coverage
 on:
   schedule:
     - cron: "45 23 * * *" # 08:45 JST: give the 07:30 extractor time to finish.
-    - cron: "13 12 4 12 *" # Temporary 21:13 JST acceptance run; date-guarded below.
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,11 +19,4 @@ jobs:
           node-version: 22
           package-manager-cache: false
       - name: Check store-day coverage without writing to sources
-        env:
-          COVERAGE_SCHEDULE: ${{ github.event.schedule }}
-        run: |
-          if [ "$COVERAGE_SCHEDULE" = "13 12 4 12 *" ] && [ "$(date -u +%F)" != "2026-12-04" ]; then
-            echo "Temporary acceptance window expired; read skipped."
-            exit 0
-          fi
-          node --experimental-strip-types scripts/ops/salonboard_coverage_run.mjs
+        run: node --experimental-strip-types scripts/ops/salonboard_coverage_run.mjs
