@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+          package-manager-cache: false
+
       - name: Detect Notion change without publication
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
