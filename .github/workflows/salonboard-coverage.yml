@@ -17,5 +17,6 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+          package-manager-cache: false
       - name: Check store-day coverage without writing to sources
         run: node --experimental-strip-types scripts/ops/salonboard_coverage_run.mjs
