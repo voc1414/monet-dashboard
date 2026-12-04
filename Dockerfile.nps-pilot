@@ -1,0 +1,12 @@
+FROM node:22-slim AS builder
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --legacy-peer-deps
+COPY scripts/lib/npsCutover.ts scripts/lib/privateNpsSource.ts scripts/lib/privateNpsHttp.ts ./scripts/lib/
+COPY scripts/verify/privateNpsPilot.ts ./scripts/verify/
+RUN node_modules/.bin/esbuild scripts/verify/privateNpsPilot.ts --bundle --platform=node --format=esm --outfile=/app/pilot.mjs
+FROM node:22-slim
+WORKDIR /app
+COPY --from=builder /app/pilot.mjs ./
+USER node
+CMD ["node","/app/pilot.mjs"]
