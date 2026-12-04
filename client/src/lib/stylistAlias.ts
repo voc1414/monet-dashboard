@@ -112,6 +112,37 @@ function toRomajiVariants(kana: string): string[] {
   return Array.from(withContractions).slice(0, MAX_VARIANTS);
 }
 
+/**
+ * 月末報告書がローマ字の姓・名の片方だけの場合、同じ行のLINE名が名簿の
+ * 姓名の両方に完全一致し、同じ店舗に候補が1人だけいるときだけ氏名に寄せる。
+ * 名・姓の片方だけや、別店舗の情報では紐づけない。
+ */
+export function resolveReportRosterName(
+  reportName: string,
+  lineName: string,
+  store: string,
+  roster: readonly { name: string; store: string; displayName: string; kana: string; status: string }[] = STAFF_MASTER,
+): string | undefined {
+  const input = reportName.normalize("NFKC").trim().toLowerCase();
+  const full = lineName.normalize("NFKC").trim().toLowerCase().split(/\s+/);
+  if (!store || !/^[a-z]{3,}$/.test(input) || full.length !== 2
+      || !full.every((v) => /^[a-z]{2,}$/.test(v)) || full[0] === full[1] || !full.includes(input)) return;
+  const local = roster.filter((entry) => entry.store === store);
+  const matches = local.filter((entry) => {
+    const kana = (entry.kana || "").trim().split(/[\s　]+/);
+    if (kana.length !== 2 || !kana.every((k) => /^[ぁ-ゖー]+$/.test(k))) return false;
+    const [family, given] = kana.map(toRomajiVariants);
+    return (family.includes(full[0]) && given.includes(full[1]))
+      || (family.includes(full[1]) && given.includes(full[0]));
+  });
+  if (matches.length !== 1 || matches[0].status !== "active") return;
+  // 既に登録済みの表示名（例: サロンボードで使うローマ字）は変えない。
+  // 自分の登録済み表示名を氏名に変えると、NPS等の既存の連携を切ってしまう。
+  if (local.some((entry) =>
+      [entry.name, entry.displayName].some((name) => aliasKey(name) === input))) return;
+  return matches[0].name;
+}
+
 /** 照合キー: 空白（半角/全角）除去＋小文字化。他の名寄せ層と同じ規則 */
 export function aliasKey(s: string): string {
   return (s || "").replace(/[\s　]/g, "").toLowerCase();
