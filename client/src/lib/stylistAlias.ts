@@ -143,6 +143,55 @@ export function resolveReportRosterName(
   return matches[0].name;
 }
 
+export type ReportIdentityHistoryRow = {
+  name: string;
+  storeNormalized: string;
+  reportMonth: string;
+  lineUserId: string;
+  sourceAnswererId: string;
+};
+
+function reportIdentityKey(row: ReportIdentityHistoryRow): string {
+  const user = row.lineUserId.trim();
+  const answerer = row.sourceAnswererId.trim();
+  return /^U[0-9a-f]{32}$/i.test(user) && /^\d{4,}$/.test(answerer) ? JSON.stringify([user, answerer]) : "";
+}
+
+/** 以前の2か月以上の実名提出を根拠に、移籍後の姓だけの報告を現所属内で名寄せする。 */
+export function buildReportTransferNameResolver(
+  rows: readonly ReportIdentityHistoryRow[],
+  roster: readonly { name: string; store: string; displayName: string; kana: string; status: string }[] = STAFF_MASTER,
+) {
+  const history = new Map<string, ReportIdentityHistoryRow[]>();
+  for (const r of rows) {
+    const key = reportIdentityKey(r);
+    if (!key || !/^\d{4}-\d{2}$/.test(r.reportMonth)) continue;
+    const group = history.get(key) ?? [];
+    group.push(r);
+    history.set(key,group);
+  }
+  return (row: ReportIdentityHistoryRow): string | undefined => {
+    const typed = row.name.normalize("NFKC").trim().toLowerCase();
+    if (!/^[a-z]{3,}$/.test(typed) || !/^\d{4}-\d{2}$/.test(row.reportMonth)) return;
+    const local = roster.filter((entry) => entry.store === row.storeNormalized);
+    if (local.some((entry) => [entry.name, entry.displayName].some((n) => aliasKey(n) === typed))) return;
+    const candidates = local.filter((entry) => {
+      const [family = "", given = ""] = entry.kana.trim().split(/\s+/);
+      return given && /^[ぁ-ゖー]+$/.test(family) && toRomajiVariants(family).includes(typed);
+    });
+    if (candidates.length !== 1 || candidates[0].status !== "active") return;
+    const person = candidates[0];
+    const confirmed = new Set([person.name, person.displayName].map(aliasKey).filter(Boolean));
+    const fullNames = (history.get(reportIdentityKey(row)) ?? []).filter((old) =>
+      old.reportMonth < row.reportMonth && /^[一-龯々ぁ-ゖァ-ヶー]{3,}$/.test(aliasKey(old.name)));
+    if (fullNames.some((old) => !confirmed.has(aliasKey(old.name)))) return;
+    const transferred = fullNames.filter((old) => old.storeNormalized && old.storeNormalized !== row.storeNormalized);
+    if (new Set(transferred.map((old) => old.reportMonth)).size < 2) return;
+    // アンケート側の名前キーと合わせる。過去の店舗・月・成績には書き込まない。
+    return person.displayName || person.name;
+  };
+}
+
 /** 照合キー: 空白（半角/全角）除去＋小文字化。他の名寄せ層と同じ規則 */
 export function aliasKey(s: string): string {
   return (s || "").replace(/[\s　]/g, "").toLowerCase();

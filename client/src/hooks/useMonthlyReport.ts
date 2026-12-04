@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { storeNameFromMaster } from "@/lib/storeNameFromMaster";
 import { registerNewStoresFromReports, isRetiredStaff } from "@/lib/newBadge";
 import { canonicalizeStaffName, useStaffAliasVersion } from "@/lib/staffNameAlias";
-import { resolveReportRosterName } from "@/lib/stylistAlias";
+import { buildReportTransferNameResolver, resolveReportRosterName } from "@/lib/stylistAlias";
 import { isTestReportRow } from "@/lib/testDataFilter";
 import { setReportNicknames, parseReportNickname } from "@/lib/staffDisplayName";
 import { resolveReportColumns, cellOf, type ReportColumnIssue, type ReportColumnKey } from "@/lib/reportColumns";
@@ -314,7 +314,7 @@ function deduplicateReports(reports: StaffReport[]): StaffReport[] {
 }
 
 export function useMonthlyReport() {
-  const [parsedReports, setParsedReports] = useState<Array<StaffReport & { sourceLineName: string }>>([]);
+  const [parsedReports, setParsedReports] = useState<Array<StaffReport & { sourceLineName: string; sourceAnswererId: string }>>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // ヘッダ行から列を解決できなかったときの警告。データ点検パネルがそのまま表示する。
@@ -325,10 +325,13 @@ export function useMonthlyReport() {
   const aliasVersion = useStaffAliasVersion();
   const rawData = useMemo(() => {
     void aliasVersion; // 依存: エイリアスマップ更新で再計算
-    const canonicalized = parsedReports.map(({ sourceLineName, ...report }) => {
+    const resolveTransfer = buildReportTransferNameResolver(parsedReports);
+    const canonicalized = parsedReports.map((row) => {
+      const { sourceLineName, sourceAnswererId: _sourceAnswererId, ...report } = row;
       const alias = canonicalizeStaffName(report.name);
       const name = alias !== report.name ? alias
-        : resolveReportRosterName(report.name, sourceLineName, report.storeNormalized) ?? report.name;
+        : resolveReportRosterName(report.name, sourceLineName, report.storeNormalized)
+          ?? resolveTransfer(row) ?? report.name;
       return name === report.name ? report : { ...report, name };
     });
     const deduped = deduplicateReports(canonicalized);
@@ -419,6 +422,7 @@ export function useMonthlyReport() {
             lineUserId: cell(r, "lineUserId"),
             name: cell(r, "name"),
             sourceLineName: cell(r, "lineName"),
+            sourceAnswererId: cell(r, "answererId"),
             systemName: cell(r, "systemName").trim(),
             nickname: parseReportNickname(cell(r, "nickname")),
             store: cell(r, "store").trim(),
