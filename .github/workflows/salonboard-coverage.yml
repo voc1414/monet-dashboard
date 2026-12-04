@@ -1,0 +1,21 @@
+name: Salon Board store-day coverage
+on:
+  schedule:
+    - cron: "45 23 * * *" # 08:45 JST: give the 07:30 extractor time to finish.
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: salonboard-store-day-coverage
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Check store-day coverage without writing to sources
+        run: node --experimental-strip-types scripts/ops/salonboard_coverage_run.mjs
