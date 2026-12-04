@@ -1,6 +1,6 @@
 {
- "syncedAt": "2026-12-04T01:04:10.461Z",
- "rowCount": 116,
+ "syncedAt": "2026-12-04T02:04:12.639Z",
+ "rowCount": 117,
  "options": {
   "stage": [
    "事前ヒアリング待ち",
@@ -143,6 +143,15 @@
    "oldStatus": "",
    "dashboardTarget": false,
    "count": 2
+  },
+  {
+   "store": "群馬",
+   "hope": "",
+   "employment": "パート",
+   "stage": "事前ヒアリング待ち",
+   "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 1
   },
   {
    "store": "堀江院2nd",
