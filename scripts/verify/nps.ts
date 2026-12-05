@@ -34,9 +34,12 @@ import { parseStoreHistory, type StoreSpan } from "../../client/src/lib/staffSto
  */
 
 import { parseStaffChoice, parseStoreName } from "@/hooks/useNpsData";
-import { normalizeStaffKey } from "@/lib/staffNameAlias";
+import { canonicalizeStaffName, normalizeStaffKey } from "@/lib/staffNameAlias";
 import { normalizeStoreKey } from "@/lib/storeKey";
-import { normalizeStoreName } from "@/hooks/useMonthlyReport";
+import { getReportMonth, isAfterStartDate, normalizeStoreName } from "@/hooks/useMonthlyReport";
+import { cellOf, resolveReportColumns } from "@/lib/reportColumns";
+import { isTestReportRow } from "@/lib/testDataFilter";
+import { buildReportTransferNameResolver, resolveReportRosterName } from "@/lib/stylistAlias";
 import type { ItemResult } from "./compare";
 
 export const NPS_IDS = ["NPS-L1", "NPS-L2", "NPS-S1"] as const;
@@ -87,11 +90,6 @@ function ymOf(date: string): string | null {
   return m ? `${m[1]}-${m[2].padStart(2, "0")}` : null;
 }
 
-function prevMonth(ym: string): string {
-  const [y, m] = ym.split("-").map(Number);
-  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
-}
-
 export function npsAnswersFromCsv(text: string): NpsAnswer[] {
   const rows = parseCsv(text);
   const out: NpsAnswer[] = [];
@@ -108,19 +106,31 @@ export function npsAnswersFromCsv(text: string): NpsAnswer[] {
 export function reportsFromCsv(text: string, shortStore: (raw: string) => string): ReportRow[] {
   const rows = parseCsv(text);
   if (rows.length < 2) return [];
-  const head = rows[0].map((h) => h.trim());
-  const at = head.indexOf("回答日時");
-  const name = head.indexOf("氏名");
-  const store = head.indexOf("所属店舗");
-  if (at < 0 || name < 0 || store < 0) return [];
-  const out: ReportRow[] = [];
-  for (const cols of rows.slice(1)) {
-    const ym = ymOf(cols[at] || "");
-    const n = (cols[name] || "").trim();
-    if (!ym || !n) continue;
-    out.push({ month: prevMonth(ym), store: shortStore(cols[store] || ""), name: n });
-  }
-  return out;
+  const { index } = resolveReportColumns(rows[0], rows.slice(1));
+  if (index.answerDate < 0 || index.name < 0 || index.store < 0) return [];
+  const raw = rows.slice(1).flatMap((cols) => {
+    const submittedAt = cellOf(cols, index, "answerDate");
+    if (!isAfterStartDate(submittedAt) || isTestReportRow(cols, index)) return [];
+    const reportMonth = getReportMonth(submittedAt);
+    const name = cellOf(cols, index, "name").trim();
+    if (!reportMonth || !name) return [];
+    return [{
+      reportMonth,
+      name,
+      storeNormalized: shortStore(cellOf(cols, index, "store")),
+      lineUserId: cellOf(cols, index, "lineUserId"),
+      sourceAnswererId: cellOf(cols, index, "answererId"),
+      lineName: cellOf(cols, index, "lineName"),
+    }];
+  });
+  // Identifiers stay in memory solely to resolve verified prior submissions.
+  const resolveTransfer = buildReportTransferNameResolver(raw);
+  return raw.map((row) => {
+    const alias = canonicalizeStaffName(row.name);
+    const name = alias !== row.name ? alias :
+      resolveReportRosterName(row.name, row.lineName, row.storeNormalized) ?? resolveTransfer(row) ?? row.name;
+    return { month: row.reportMonth, store: row.storeNormalized, name };
+  });
 }
 
 export async function readNpsCsvs(): Promise<{ nps: string | null; report: string | null }> {

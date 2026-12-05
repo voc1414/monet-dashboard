@@ -21,7 +21,7 @@ const CSV_URL = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export
 // テストデータ除外(2): 名前が「テスト」の回答を除外 → @/lib/testDataFilter
 const DATA_START_DATE = "2026-04-01";
 
-function isAfterStartDate(answerDateStr: string): boolean {
+export function isAfterStartDate(answerDateStr: string): boolean {
   if (!answerDateStr) return false;
   // "2026-03-31 11:41:04 pm" → "2026-03-31" を抽出
   const dateMatch = answerDateStr.trim().match(/(\d{4}-\d{2}-\d{2})/);
