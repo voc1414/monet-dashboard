@@ -26,9 +26,6 @@ import {
 } from "@/lib/recruitMeter";
 import {
   GROUP_LABEL,
-  NAME_STAGES,
-  peopleByStore,
-  peopleMismatch,
   summarizeRecruit,
   UNDECIDED,
   verifyKeys,
@@ -99,8 +96,6 @@ function MeterButton({
 
 export default function Recruit() {
   const s = useMemo(() => summarizeRecruit(SNAPSHOT, STORE_MASTER.map((m) => m.name)), []);
-  const people = useMemo(() => peopleByStore(SNAPSHOT), []);
-  const mismatch = peopleMismatch(SNAPSHOT);
   const slotMap = useMemo(() => attachSlots(s.stores, STORE_MASTER), [s]);
   const totalSlots = useMemo(() => sumSlots(s.stores.map((r) => slotMap.get(r.store)!)), [s, slotMap]);
   const groups = useMemo(
@@ -129,7 +124,6 @@ export default function Recruit() {
         data-verify-ended={[s.byGroup.ended, s.byGroup.blank, s.byGroup.unknown].join("/")}
         data-verify-stages={s.byStage.map((x) => `${x.stage || "空"}:${x.count}`).join(",")}
         data-verify-gap={String(gap)}
-        data-verify-people={mismatch === null ? "" : String(mismatch)}
         data-verify-review-pending={String(SNAPSHOT.reviewPending ?? 0)}
       >
         <div>
@@ -148,11 +142,6 @@ export default function Recruit() {
           </p>
         </div>
 
-        {mismatch !== null && mismatch !== 0 && (
-          <p className="text-xs text-red-700" data-testid="recruit-people-mismatch">
-            名前の人数が件数と {mismatch > 0 ? `${mismatch}人多い` : `${-mismatch}人少ない`}です（写しを確認してください）
-          </p>
-        )}
         {gap > 0 && (
           <p className="text-xs text-amber-800" data-testid="recruit-gap">
             スタッフ一覧（ダッシュボード対象）との差 {gap}人（理由を確認中）
@@ -227,7 +216,7 @@ export default function Recruit() {
           <div className="space-y-2 pb-4 pl-5 text-xs">
             <p>
               Notion「全スタッフ一覧」の{s.rowCount}行を、どれか1つの区分に1回ずつ数えています（合計 {s.counted}
-              {s.counted === s.rowCount ? "・一致" : "・不一致"}）。名前は {NAME_STAGES.join("・")} の人だけ、店の窓を開いたときに出します。
+              {s.counted === s.rowCount ? "・一致" : "・不一致"}）。公開配信には個人名を含めず、店舗別の集計のみ表示します。
             </p>
             <p>そろい具合は（理想−あと）÷理想。あとは残りと同じで、マイナスは 0。100%の店は1行にまとめます。理想が無い店には%を付けません。</p>
             <p>在籍＝入社済。採用予定＝仮入社。選考中＝事前ヒアリング待ち・済み・見学待ち・面接予定・空き待ち・内定済み未契約。数えていない人＝辞退・お断り・退職・自然辞退・入社前など。入社前と内定済み契約完了は在籍・採用予定・選考中に数えない。</p>
@@ -248,7 +237,6 @@ export default function Recruit() {
           open={modal.open}
           row={selected}
           slots={selectedSlots}
-          people={selected ? people.get(selected.store) : undefined}
           onClose={() => dispatch({ type: "close" })}
           onEscape={() => dispatch({ type: "escape" })}
           onBackdrop={() => dispatch({ type: "backdrop" })}

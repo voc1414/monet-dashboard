@@ -10,19 +10,14 @@
  * 「事前ヒアリング日時」は確認待ち件数（②）のためにだけ読む。写しには件数 reviewPending だけ書く
  * （日付・ページID・名前は書かない）。申込日だけの人（①）は数えない。
  *
- * 名前（2026-11-29 林さん「ダッシュボードの店舗トグルで固有名詞まで出して欲しい」）:
- *   client/src/data/recruitNameStages.json の stages にある「採用・在籍」の人だけ、
- *   名前・店舗・希望店舗・雇用形態・採用・在籍を people に書く（今は 入社済 だけ）。
- *   応募者（採用予定・選考中・内定未契約）の名前は公開リポジトリに写さない。かなは読まない。
- *   日付は確認待ち件数のために「事前ヒアリング日時」だけ読む（写しには出さない）。
- *   people の人数が件数の合計（同じ採用・在籍の値）と合わないときは書き出さずに止める。
+ * Publishes aggregate data only. Individual names are not used in this job.
  * Notion は読むだけ（query と database の取得以外は呼ばない）。
  *
  * 使い方:
  *   NOTION_TOKEN=... node scripts/sync-recruit-summary.mjs
  *   node scripts/sync-recruit-summary.mjs --from-cells <path.json>   # 件数の組み合わせを渡す（手元確認用）
- *     { "取得日時": "...", "rowCount": 113, "options": {...}, "cells": [...], "people": [...] } の形（このファイルと同じ形）
- *   --check-only を付けると、件数・名前のチェックだけして書き出さない
+ *     { "取得日時": "...", "rowCount": 113, "options": {...}, "cells": [...] } の形（このファイルと同じ形）
+ *   --check-only を付けると、件数のチェックだけして書き出さない
  *
  * 旧列「採用ステータス」を読むのは「内定済み未契約」がこの列にしか無いため（2026-11-29 時点）。
  * 旧列を消す前に、この値を新列へ移すこと（docs/recruit-summary.md）。
@@ -30,14 +25,12 @@
 import { writeFileSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
+import { publicRecruitSnapshot } from "./public-recruit-snapshot.mjs";
 
 const DATABASE_ID = "2dfab44d3cb98031a890e8de4ed0d1ff";
 const NOTION_VERSION = "2022-06-28";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = resolve(HERE, "../client/src/data/recruitSummary.json");
-const NAME_STAGES = new Set(
-  JSON.parse(readFileSync(resolve(HERE, "../client/src/data/recruitNameStages.json"), "utf-8")).stages ?? [],
-);
 
 
 // GAS の自然辞退②と同じ判定（scripts/lib/hearingReviewPending.ts と揃えること）
@@ -92,7 +85,7 @@ async function readOptions() {
   if (!res.ok) throw new Error(`Notion API ${res.status}（スキーマ）`);
   const props = (await res.json()).properties ?? {};
   const opts = (name) => (props[name]?.select?.options ?? []).map((o) => o.name);
-  return { stage: opts("採用・在籍"), employment: opts("雇用形態"), store: opts("店舗") };
+  return { stage: opts("採用・在籍"), employment: opts("雇用形態"), store: opts("店舗"), hope: opts("希望店舗"), oldStatus: opts("採用ステータス") };
 }
 
 async function readRows() {
@@ -123,10 +116,6 @@ async function readRows() {
         dashboardTarget: props["ダッシュボード対象"]?.checkbox === true,
         hearingAt,
       };
-      // 名前は NAME_STAGES の人だけ読む（それ以外の行では名前の列に触れない）
-      if (NAME_STAGES.has(stage)) {
-        row.name = (props["名前"]?.title ?? []).map((t) => t.plain_text ?? "").join("").trim();
-      }
       out.push(row);
     }
     cursor = json.has_more ? json.next_cursor : undefined;
@@ -134,18 +123,9 @@ async function readRows() {
   return out;
 }
 
-function toPeople(rows) {
-  return rows
-    .filter((r) => NAME_STAGES.has(r.stage))
-    .map((r) => ({ name: r.name ?? "", store: r.store, hope: r.hope, employment: r.employment, stage: r.stage }))
-    .sort((a, b) => JSON.stringify([a.store, a.hope, a.stage, a.employment, a.name]).localeCompare(
-      JSON.stringify([b.store, b.hope, b.stage, b.employment, b.name]),
-    ));
-}
-
 function toCells(rows) {
   const map = new Map();
-  for (const { name: _name, hearingAt: _hearingAt, ...r } of rows) {
+  for (const { hearingAt: _hearingAt, ...r } of rows) {
     const key = JSON.stringify([r.store, r.hope, r.employment, r.stage, r.oldStatus, r.dashboardTarget]);
     const cur = map.get(key);
     if (cur) cur.count += 1;
@@ -158,22 +138,23 @@ function toCells(rows) {
   );
 }
 
-let snapshot;
+let snapshot, taxonomy;
 if (cellsPath) {
   const raw = JSON.parse(readFileSync(cellsPath, "utf-8"));
+  taxonomy = raw.fixtureTaxonomy;
   snapshot = {
     syncedAt: raw.syncedAt ?? raw["取得日時"],
     rowCount: raw.rowCount,
     options: raw.options,
     cells: raw.cells,
-    people: raw.people ?? [],
     reviewPending: raw.reviewPending ?? 0,
   };
 } else {
   const [options, rows] = await Promise.all([readOptions(), readRows()]);
+  taxonomy = options;
   const today = tokyoYmd();
   const reviewPending = rows.filter((r) => isHearingReviewPending(r.stage, r.hearingAt, today)).length;
-  snapshot = { syncedAt: new Date().toISOString(), rowCount: rows.length, options, cells: toCells(rows), people: toPeople(rows), reviewPending };
+  snapshot = { syncedAt: new Date().toISOString(), rowCount: rows.length, options, cells: toCells(rows), reviewPending };
 }
 
 const sum = snapshot.cells.reduce((a, c) => a + c.count, 0);
@@ -181,18 +162,16 @@ if (!snapshot.rowCount || sum !== snapshot.rowCount) {
   console.error(`件数が合いません（行数 ${snapshot.rowCount} / 組み合わせの合計 ${sum}）。書き出しを中止します。`);
   process.exit(1);
 }
-// 名前を写すのは NAME_STAGES の人だけ。人数が件数と合わない・NAME_STAGES 以外の人が混ざる・名前が空なら止める
-const namedCells = snapshot.cells.filter((c) => NAME_STAGES.has(c.stage)).reduce((a, c) => a + c.count, 0);
-const people = snapshot.people ?? [];
-const outside = people.filter((p) => !NAME_STAGES.has(p.stage)).length;
-const blank = people.filter((p) => !p.name).length;
-if (people.length !== namedCells || outside > 0 || blank > 0) {
-  console.error(`名前の人数が合いません（名前 ${people.length} / 件数 ${namedCells} / 対象外 ${outside} / 名前が空 ${blank}）。書き出しを中止します。`);
+let publicSnapshot;
+try {
+  publicSnapshot = publicRecruitSnapshot(snapshot, taxonomy);
+} catch {
+  console.error("採用集計の形式または設定が不正です。前回の公開用集計を保持します。");
   process.exit(1);
 }
 if (checkOnly) {
-  console.log(`チェックのみ: ${snapshot.rowCount}行 / 名前 ${people.length}人 / 確認待ち ${snapshot.reviewPending ?? 0}人`);
+  console.log(`採用集計チェックのみ: ${publicSnapshot.rowCount}行 / 確認待ち ${publicSnapshot.reviewPending ?? 0}人`);
   process.exit(0);
 }
-writeFileSync(OUT, `${JSON.stringify(snapshot, null, 1)}\n`);
-console.log(`採用の写し: ${snapshot.rowCount}行 / 組み合わせ ${snapshot.cells.length} / 名前 ${people.length}人 / 確認待ち ${snapshot.reviewPending ?? 0}人`);
+writeFileSync(OUT, `${JSON.stringify(publicSnapshot, null, 1)}\n`);
+console.log(`採用集計: ${publicSnapshot.rowCount}行 / 確認待ち ${publicSnapshot.reviewPending ?? 0}人`);
