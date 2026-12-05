@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import nameStages from "../client/src/data/recruitNameStages.json";
@@ -62,27 +62,47 @@ describe("採用画面の名前（在籍だけ）", () => {
   });
 });
 
-describe("sync-recruit-summary.mjs の名前チェック", () => {
+describe("sync-recruit-summary.mjs の公開集計チェック", () => {
+  // 公開同期は個人名を受け渡さない。承認済みの分類と件数を検証する。
+  const { people: _people, ...aggregate } = SNAP;
+  const fixture = {
+    ...aggregate,
+    fixtureTaxonomy: {
+      store: ["土橋院", "本通り院"],
+      hope: ["その他"],
+      employment: ["パート", "正社員"],
+      stage: ["入社済", "事前ヒアリング待ち"],
+      oldStatus: [],
+    },
+  };
   const run = (snap: unknown) => {
     const dir = mkdtempSync(join(tmpdir(), "recruit-"));
     const f = join(dir, "cells.json");
-    writeFileSync(f, JSON.stringify(snap));
     try {
-      execFileSync("node", ["scripts/sync-recruit-summary.mjs", "--from-cells", f, "--check-only"], { stdio: "pipe" });
-      return 0;
+      writeFileSync(f, JSON.stringify(snap));
+      const output = execFileSync("node", ["scripts/sync-recruit-summary.mjs", "--from-cells", f, "--check-only"], { encoding: "utf8", stdio: "pipe" });
+      return { status: 0, stdout: output };
     } catch (e) {
-      return (e as { status: number }).status;
+      const failed = e as { status: number | null; stderr: Buffer | string };
+      return { status: failed.status, stderr: String(failed.stderr) };
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   };
 
-  it("人数が合えば通る", () => {
-    expect(run(SNAP)).toBe(0);
+  it("承認済み分類の合計が元の行数と合えば通る", () => {
+    expect(run(fixture)).toMatchObject({ status: 0, stdout: expect.stringContaining("4行") });
   });
-  it("名前が1人足りないと止まる", () => {
-    expect(run({ ...SNAP, people: SNAP.people!.slice(1) })).toBe(1);
+  it("集計件数が1件足りないと書き出さない", () => {
+    expect(run({ ...fixture, cells: fixture.cells.slice(1) })).toMatchObject({ status: 1, stderr: expect.stringContaining("件数が合いません") });
   });
-  it("応募者の名前が混ざると止まる", () => {
-    const extra = { name: "架空 応募者", store: "", hope: "その他", employment: "", stage: "事前ヒアリング待ち" };
-    expect(run({ ...SNAP, people: [...SNAP.people!, extra] })).toBe(1);
+  it("承認されていない値や分類設定なしは拒否する", () => {
+    const unreviewed = { ...fixture.cells[0], store: "架空 個人名" };
+    for (const candidate of [
+      { ...fixture, cells: [unreviewed, ...fixture.cells.slice(1)] },
+      { ...fixture, fixtureTaxonomy: undefined },
+    ]) {
+      expect(run(candidate)).toMatchObject({ status: 1, stderr: expect.stringContaining("前回の公開用集計を保持") });
+    }
   });
 });
