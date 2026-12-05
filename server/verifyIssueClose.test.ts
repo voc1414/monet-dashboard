@@ -403,12 +403,16 @@ describe("ずれIssueの自動クローズ：ワークフローのつなぎ方�
 
   it("verify.yml は push 成功のあとに closeRecovered.ts を呼び、sha を渡す。push していないときは呼ばない", () => {
     const yml = readFileSync(".github/workflows/verify.yml", "utf8");
-    const pushAt = yml.indexOf("git push origin HEAD:main");
+    const saveAt = yml.indexOf("scripts/verify/publish-result.mjs");
     const closeAt = yml.indexOf("scripts/verify/closeRecovered.ts");
-    const shaOut = yml.indexOf('echo "sha=$(git rev-parse HEAD)"');
+    const save = readFileSync("scripts/verify/publish-result.mjs", "utf8");
+    const pushAt = save.indexOf(`git(["push", "origin", \`${"$"}{sha}:refs/heads/main\`])`);
+    expect(saveAt).toBeGreaterThan(0);
+    expect(closeAt).toBeGreaterThan(saveAt);
     expect(pushAt).toBeGreaterThan(0);
-    expect(shaOut).toBeGreaterThan(pushAt);
-    expect(closeAt).toBeGreaterThan(shaOut);
+    expect(save.indexOf("pushed = sha", pushAt)).toBeGreaterThan(pushAt);
+    expect(save).toContain("checkedAt(published) >= time");
+    expect(save).toContain("GITHUB_OUTPUT");
     expect(yml).toContain("VERIFY_PUBLISH_SHA: ${{ steps.save.outputs.sha }}");
     expect(yml).toContain("VERIFY_PUSHED: \"1\"");
     expect(yml).toContain("steps.save.outputs.pushed == 'true'");

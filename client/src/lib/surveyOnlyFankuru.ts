@@ -5,7 +5,7 @@
  */
 import { matchesStylist, normalizeStylistName, fankuruRowName } from "@/hooks/useFankuruData";
 import { npsStaffKey } from "@/lib/npsStaffMatch";
-import { isRetiredInRoster } from "@/lib/newBadge";
+import { isRetiredInRoster, isHiddenInPublicSummary } from "@/lib/newBadge";
 
 export type SurveyOnlyRow = { name: string; store: string; fankuruCount: number };
 
@@ -48,5 +48,5 @@ export function addFankuruSurveyOnlyRows(
  * 詳細ページは変えない（直接開けば今までどおり見られる）。
  */
 export function hideRetiredSurveyOnlyRows<T extends { name: string; store: string }>(rows: T[]): T[] {
-  return rows.filter((e) => !isRetiredInRoster(e.name, e.store));
+  return rows.filter((e) => !isRetiredInRoster(e.name, e.store) && !isHiddenInPublicSummary(e.name, e.store));
 }

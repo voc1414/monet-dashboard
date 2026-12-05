@@ -119,6 +119,14 @@ export function isRetiredInRoster(staffName: string, storeName: string): boolean
   return alwaysExcluded(staffName, storeName) || retirementRecord(staffName, storeName)?.status === "retired";
 }
 
+// Optional display exclusions for shared summaries; do not record a reason or personnel status here.
+const SUMMARY_OMISSIONS = new Set(["堀江院2nd|坂手芳"]);
+export function isHiddenInPublicSummary(staffName: string, storeName: string): boolean {
+  const known = findStaffInRoster(staffName, storeName);
+  if (!known || normalizeStoreKey(known.store) !== normalizeStoreKey(storeName)) return false;
+  return SUMMARY_OMISSIONS.has(`${known.store}|${known.name.replace(/[\s　]/g, "")}`);
+}
+
 /**
  * 月末報告書の行（スタッフ一覧の本表・店舗詳細のスタッフ・雇用形態別ランキング）を退職で外すか。
  * 各月・複数月は今までどおり退職月で判定する（退職前の月は残す）。
@@ -132,7 +140,7 @@ export function isHiddenRetiredReportRow(
   months: string[] | "all"
 ): boolean {
   if (isRetiredStaff(staffName, storeName, reportMonth)) return true;
-  return months === "all" && isRetiredInRoster(staffName, storeName);
+  return months === "all" && (isRetiredInRoster(staffName, storeName) || isHiddenInPublicSummary(staffName, storeName));
 }
 
 /**

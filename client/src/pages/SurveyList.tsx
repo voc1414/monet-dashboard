@@ -20,7 +20,7 @@ import { normalizeStaffKey } from "@/lib/staffNameAlias";
 import { fetchPdfData, matchesStylist, normalizeStylistName, fankuruRowName } from "@/hooks/useFankuruData";
 import type { FankuruPdf } from "@/hooks/useFankuruData";
 import { getNpsClass } from "@/lib/npsClass";
-import { isNewStaff, isRetiredStaff, isRetiredInRoster } from "@/lib/newBadge";
+import { isNewStaff, isRetiredStaff, isRetiredInRoster, isHiddenInPublicSummary } from "@/lib/newBadge";
 import { resolveStaffDisplayName } from "@/lib/staffDisplayName";
 import { useStores } from "@/hooks/useStores";
 import { useIsEffectiveAdmin } from "@/contexts/ViewRole";
@@ -192,7 +192,7 @@ export default function SurveyList() {
   // （2026-11-30 林さん指示「退職した人は全期間でも隠して」）。詳細ページは直接開けば今までどおり見られる。
   // 上の staffListMerged は「ファンくる未マッチ」の判定にそのまま使う（退職者を隠したことで未マッチの警告が増えないように）。
   const staffList = useMemo(
-    () => staffListMerged.filter((s) => !isRetiredInRoster(s.name, s.store)),
+    () => staffListMerged.filter((s) => !isRetiredInRoster(s.name, s.store) && !isHiddenInPublicSummary(s.name, s.store)),
     [staffListMerged]
   );
 
