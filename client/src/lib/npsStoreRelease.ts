@@ -3,6 +3,8 @@ export type NpsStoreMonth={month:string;store:string;responses:number;balance:nu
 export type NpsStoreRelease={version:1;fromMonth:string;rows:NpsStoreMonth[]};
 const month=/^20\d{2}-(0[1-9]|1[0-2])$/;
 const validStore=(s:unknown):s is string=>typeof s==="string"&&s.length>0&&s.length<=80&&s===s.trim()&&!/[<>\x00-\x1f]/.test(s);
+// The released survey already calls this store 堀江院2nd; its form also emits a spaced label.
+const canonicalStore=(s:string)=>s.normalize("NFKC").replace(/\s/g,"")==="堀江院2nd"?"堀江院2nd":s;
 const exact=(o:object,keys:string[])=>Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
 export function readApprovedStoreRelease(input:unknown):NpsStoreRelease|null{
  if(!input||typeof input!=="object"||!exact(input,["version","fromMonth","rows"]))return null;
@@ -12,9 +14,9 @@ export function readApprovedStoreRelease(input:unknown):NpsStoreRelease|null{
  for(const a of x.rows){
   if(!a||typeof a!=="object"||!exact(a,["month","store","responses","balance"])||!month.test(a.month)||a.month<x.fromMonth||!validStore(a.store)
    ||!Number.isSafeInteger(a.responses)||a.responses<1||a.responses>1000000||!Number.isSafeInteger(a.balance)||Math.abs(a.balance)>a.responses)return null;
-  const k=a.store+"\t"+a.month;if(seen.has(k))return null;seen.add(k);
+  const k=canonicalStore(a.store)+"\t"+a.month;if(seen.has(k))return null;seen.add(k);
  }
- return x;
+ return {...x,rows:x.rows.map(a=>({...a,store:canonicalStore(a.store)}))};
 }
 export function storeReleaseTotals(
  legacy:readonly {date:string;storeShort:string;npsScore:number}[], published:NpsStoreRelease|null,

@@ -11,6 +11,12 @@ describe("existing dashboard aggregate migration",()=>{
  it("weights counts for selected ranges instead of averaging averages",()=>expect(storeReleaseTotals(old,readApprovedStoreRelease(fixture),"A院","all")).toEqual([{shortName:"A院",totalResponses:5,npsScore:60}]));
  it("filters the legacy period unchanged",()=>expect(storeReleaseTotals(old,readApprovedStoreRelease(fixture),"A院",["2026-11"])).toEqual([{shortName:"A院",totalResponses:2,npsScore:50}]));
  it("does not accept raw responses or identifying fields",()=>expect(readApprovedStoreRelease({...fixture,rows:[{...fixture.rows[0],staff:"test"}]})).toBeNull());
+ it("matches the existing Horie 2nd filter without merging Horie",()=>{
+  const h={...fixture.rows[0],store:"堀江院 2nd"};
+  const data=readApprovedStoreRelease({...fixture,rows:[h,{...h,store:"堀江院"}]});
+  expect(storeReleaseTotals([],data,"堀江院2nd",["2026-12"])).toEqual([{shortName:"堀江院2nd",totalResponses:3,npsScore:67}]);
+  expect(readApprovedStoreRelease({...fixture,rows:[h,{...h,store:"堀江院2nd"}]})).toBeNull();
+ });
  it("rejects invalid, empty, and duplicate snapshots",()=>{
   expect(readApprovedStoreRelease({...fixture,rows:[]})).toBeNull();
   expect(readApprovedStoreRelease({...fixture,rows:[fixture.rows[0],fixture.rows[0]]})).toBeNull();
