@@ -10,7 +10,7 @@ import { VerifySafeError, publicText, summarizeCounts, toPublicResult } from "./
 import { evaluate } from "./evaluate";
 import { openIssueIfNeeded } from "./issue";
 import { readRoster, readSources } from "./notion";
-import { npsPeriods, readNpsSource } from "./nps";
+import { evaluateNps, npsPeriods, readNpsSource } from "./nps";
 import { readNpsScreen } from "./npsScreen";
 import { readScreen } from "./screen";
 
@@ -24,6 +24,13 @@ async function main(): Promise<void> {
   const npsSource = await readNpsSource(await readRoster());
   source.nps = npsSource;
   screen.nps = npsSource ? await readNpsScreen(npsPeriods(npsSource.answers, npsSource.reports), npsPeriods(npsSource.answers)) : null;
+  // Print only aggregate causes, never names, scores, dates of responses, or row contents.
+  const npsCauses = new Map<string, number>();
+  for (const problem of evaluateNps(npsSource, screen.nps ?? null).problems) {
+    const key = `${problem.id} ${problem.check}`;
+    npsCauses.set(key, (npsCauses.get(key) ?? 0) + 1);
+  }
+  for (const [key, count] of npsCauses) console.log(`nps-check-count ${key} ${count}`);
   const items = evaluate(source, screen, new Date());
   const text = publicText(toPublicResult(checkedAt, items));
   if (!text) {
