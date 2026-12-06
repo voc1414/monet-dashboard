@@ -398,6 +398,8 @@ export function useMonthlyReport() {
 
         const reports = dataRows
           .filter((r) => isAfterStartDate(cell(r, "answerDate")))
+          // 入社前に送信された回答1件は集計から外す。原本と将来の回答は保持する。
+          .filter((r) => cell(r, "answerId").trim() !== "18364911")
           // テスト回答を除外（スプシから行を消せないため・ルールは testDataFilter.ts）
           // 判定する列も解決済みの index から渡す（列番号を直書きすると設問増減でズレる）
           .filter((r) => !isTestReportRow(r, col))
