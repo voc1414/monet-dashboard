@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {compare,parse} from './nps-cloud-publish.mjs';
+const row=(responses=3,balance=2,store='岡本院',month='2026-12')=>({month,store,responses,balance});
+const d=(...rows)=>({version:1,fromMonth:'2026-12',rows});
+test('compare same',()=>assert.equal(compare(d(row()),d(row())),0));
+test('accept defensible increment and new month',()=>assert.equal(compare(d(row(4,3),row(1,0,'岡本院','2027-01')),d(row())),2));
+test('reject row loss',()=>assert.throws(()=>compare(d(row(2,2)),d(row()))));
+test('reject store loss',()=>assert.throws(()=>compare(d(row()),d(row(),row(1,0,'土橋院')))));
+test('reject same count changed score',()=>assert.throws(()=>compare(d(row(3,1)),d(row()))));
+test('reject fields not in public schema',()=>assert.throws(()=>parse(d({...row(), privateId:'example'}))));
+test('reject duplicates and invalid month',()=>{assert.throws(()=>parse(d(row(),row())));assert.throws(()=>parse(d(row(1,0,'土橋院','2026-13'))));});
+test('reject unknown or impossible scores',()=>{assert.throws(()=>parse(d(row(1,0,'未登録院'))));assert.throws(()=>parse(d(row(1,2))));});
