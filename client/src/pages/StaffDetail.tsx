@@ -269,7 +269,8 @@ export default function StaffDetail() {
   const storeParam = decodeURIComponent(params.storeId || "");
   const { npsAliasMap } = useStores();
   const { records, loading: npsLoading, lastUpdated, refresh } = useNpsData(npsAliasMap);
-  const { rawData, loading: reportLoading, availableMonths: reportMonths } = useMonthlyReport();
+  const { rawData, loading: reportLoading, error: reportError, columnIssues: reportColumnIssues, availableMonths: reportMonths } = useMonthlyReport();
+  const reportUnavailable = Boolean(reportError) || reportColumnIssues.some((issue) => issue.severity === "error");
   const loading = npsLoading || reportLoading;
 
   // スタッフの所属店舗を特定（URLパラメータ優先）
@@ -684,7 +685,9 @@ export default function StaffDetail() {
             <Card className="border-border/50 border-dashed">
               <CardContent className="p-6 text-center text-muted-foreground">
                 <DollarSign className="w-6 h-6 mx-auto mb-2 opacity-40" />
-                <p className="text-sm">この期間の売上データはありません</p>
+                <p className="text-sm" role="status">
+                  {reportLoading ? "売上データを読み込み中…" : reportUnavailable ? "月末報告書を取得できませんでした。時間をおいて再読み込みしてください。" : "この期間の売上データはありません"}
+                </p>
               </CardContent>
             </Card>
           )}
@@ -745,7 +748,11 @@ export default function StaffDetail() {
           <div className="flex items-center gap-2 mb-4">
             <ClipboardCheck className="w-4 h-4 text-muted-foreground" />
             <span className="text-xs text-muted-foreground">月末報告書</span>
-            {hasSubmitted ? (
+            {!hasSubmitted && (reportLoading || reportUnavailable) ? (
+              <span className="text-xs text-muted-foreground" role="status">
+                {reportLoading ? "読み込み中…" : "取得できませんでした"}
+              </span>
+            ) : hasSubmitted ? (
               <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium ${isAdmin ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-muted text-muted-foreground border border-border"}`}>
                 <CheckCircle2 className="w-3 h-3" />
                 {getPeriodLabel(periodSelection)} 回答済み
