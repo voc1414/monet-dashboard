@@ -47,19 +47,19 @@ concurrency:
 
 jobs:
   nps-dispatch:
-    # Use the Apps Script clock. Prove the timed invocation before enabling writes.
+    # Use the Apps Script clock to publish only the pre-validated aggregate.
     if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && vars.NPS_CLOUD_SCHEDULE == 'enabled'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
       actions: write
     steps:
-      - name: Start read-only NPS publication check
+      - name: Start signed NPS publication
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          printf '%s\n' '{"ref":"main","inputs":{"verify_only":"true"}}' |
+          printf '%s\n' '{"ref":"main","inputs":{"verify_only":"false"}}' |
             gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/nps-cloud-publish.yml/dispatches" --input -
 
   sync:
