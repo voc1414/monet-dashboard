@@ -758,9 +758,8 @@ export default function StaffDetail() {
                 {getPeriodLabel(periodSelection)} 回答済み
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
-                <AlertTriangle className="w-3 h-3" />
-                {getPeriodLabel(periodSelection)} 未回答
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-muted text-muted-foreground border border-border">
+                {getPeriodLabel(periodSelection)} 表示できる報告書なし
               </span>
             )}
           </div>

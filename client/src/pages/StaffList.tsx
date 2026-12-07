@@ -1139,8 +1139,8 @@ export default function StaffList() {
       {/* 月末報告書が未提出でも、アンケート（NPS・ファンくる）は見られるようにする（スタッフ向けのみ） */}
       {!loading && surveyOnlyStaff.length > 0 && (
         <div className="mt-8">
-          <h2 className="text-[15px] font-bold text-foreground mb-1">月末報告書 未提出</h2>
-          <p className="text-xs text-muted-foreground mb-2">アンケート（NPS・ファンくる）だけ見られます</p>
+          <h2 className="text-[15px] font-bold text-foreground mb-1">アンケートのみ</h2>
+          <p className="text-xs text-muted-foreground mb-2">NPS・ファンくるの結果を表示しています。報告書の提出状況を示す一覧ではありません。</p>
           <div className={`grid ${STAFF_MOBILE_GRID_COLS} gap-2 items-center px-3 pb-1.5 mb-1 text-[11px] text-muted-foreground border-b border-border/60 whitespace-nowrap`}>
             <span>氏名</span>
             <span className="text-right">ファンくる</span>
