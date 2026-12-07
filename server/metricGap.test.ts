@@ -110,7 +110,7 @@ describe("診断と広告の数値の抜け", () => {
   });
 
   const OPENING = [
-    { name: "本通院", openedOn: "2026-12-21" },
+    { name: "本通り院", openedOn: "2026-12-21" },
     { name: "高崎院", openedOn: null },
     { name: "芦屋院", openedOn: null },
     { name: "春日院", openedOn: "2026-11-12" },
@@ -119,7 +119,7 @@ describe("診断と広告の数値の抜け", () => {
 
   it("本通・高崎・芦屋は開店前。春日は営業中。判定の記録は変えない", () => {
     expect(beforeOpening("本通", period.until, OPENING)).toBe(true);
-    expect(beforeOpening("本通院", period.until, OPENING)).toBe(true);
+    expect(beforeOpening("本通り院", period.until, OPENING)).toBe(true);
     expect(beforeOpening("高崎院", period.until, OPENING)).toBe(true);
     expect(beforeOpening("芦屋", period.until, OPENING)).toBe(true);
     expect(beforeOpening("春日", period.until, OPENING)).toBe(false);
@@ -145,13 +145,13 @@ describe("診断と広告の数値の抜け", () => {
     });
     expect(pending).toEqual({ text: PENDING_LABEL, note });
     expect(shownEarlyNewVisits("本通", pending, true, OPENING)).toEqual({ text: "—", note });
-    expect(shownEarlyNewVisits("本通院", pending, true, OPENING)).toEqual({ text: "—", note });
+    expect(shownEarlyNewVisits("本通り院", pending, true, OPENING)).toEqual({ text: "—", note });
     expect(shownEarlyNewVisits("本通", pending, false, OPENING)).toEqual(pending);
     expect(shownEarlyNewVisits("本通", { text: "4", note: null }, true, OPENING)).toEqual({ text: "4", note: null });
     expect(shownEarlyNewVisits("本通", { text: "…", note: null }, true, OPENING)).toEqual({ text: "…", note: null });
 
     const live = storeMetricTexts({
-      name: "本通院",
+      name: "本通り院",
       spend: 1,
       line: 1,
       newVisits: null,
@@ -206,7 +206,7 @@ describe("診断と広告の数値の抜け", () => {
       expect(withoutRows.some((line) => line.startsWith(`${store.name}の`)), store.name).toBe(false);
     }
     const fixedOpening = [
-      { name: "本通院", openedOn: "2026-12-21" },
+      { name: "本通り院", openedOn: "2026-12-21" },
       { name: "春日院", openedOn: "2026-11-12" },
     ];
     const fixedLines = diagnosisPendingLines(
@@ -329,7 +329,7 @@ describe("診断と広告の数値の抜け", () => {
     expect(partial.gaps).toEqual([]);
 
     const unopened = storeMetricTexts({
-      name: "本通院",
+      name: "本通り院",
       spend: 54376,
       line: 185,
       newVisits: null,

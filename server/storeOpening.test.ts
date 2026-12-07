@@ -6,7 +6,7 @@ const key = (n: string) => n.replace(/院/g, "").replace(/[\s　]/g, "");
 const TABLE = { "下伊福院": "2026-08", "岡本院": "2026-09" };
 const FIXTURE = [
   { name: "春日院", openedOn: "2026-11-12" },
-  { name: "本通院", openedOn: "2026-12-21" },
+  { name: "本通り院", openedOn: "2026-12-21" },
   { name: "高崎院", openedOn: null },
   { name: "芦屋院", openedOn: null },
   { name: "堀江院2nd", openedOn: "2025-10-28" },
@@ -20,7 +20,7 @@ describe("HPB掲載費の計上開始月（2026-11-28 点検）", () => {
   });
   it("表に無い店は店舗マスタの開店日の月", () => {
     expect(hpbStartMonth("春日院", TABLE, key, FIXTURE)).toBe("2026-11");
-    expect(hpbStartMonth("本通院", TABLE, key, FIXTURE)).toBe("2026-12");
+    expect(hpbStartMonth("本通り院", TABLE, key, FIXTURE)).toBe("2026-12");
   });
   it("開店日が未定の店は計上しない", () => {
     expect(hpbStartMonth("高崎院", TABLE, key, FIXTURE)).toBeNull();
@@ -48,7 +48,7 @@ describe("その月までに開店していた店か（店舗一覧の表示）"
   it("開店月より前の月は出さない・開店月からは出す", () => {
     expect(openedByMonth("春日院", "2026-10", FIXTURE)).toBe(false);
     expect(openedByMonth("春日院", "2026-11", FIXTURE)).toBe(true);
-    expect(openedByMonth("本通院", "2026-11", FIXTURE)).toBe(false);
+    expect(openedByMonth("本通り院", "2026-11", FIXTURE)).toBe(false);
     expect(openedByMonth("堀江院", "2026-10", FIXTURE)).toBe(true);
   });
   it("開店日未定は出さない・マスタに無い店は今までどおり出す", () => {

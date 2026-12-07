@@ -14,9 +14,9 @@ describe("daily replacement boundary", () => {
   it("shows the same timestamp's photo error for either source ordering without changing metrics", () => {
     const captured = new Date("2026-12-03T01:04:10Z");
     const gbp = [
-      { at: "2026-12-03T10:00:00+09:00", store: "本通院", result: "公開", kind: "投稿" },
-      { at: "2026-12-03T01:00:00Z", store: "本通院", result: "エラー", kind: "写真" },
-      { at: "2026-11-30T10:02:00+09:00", store: "本通院", result: "公開", kind: "写真" },
+      { at: "2026-12-03T10:00:00+09:00", store: "本通り院", result: "公開", kind: "投稿" },
+      { at: "2026-12-03T01:00:00Z", store: "本通り院", result: "エラー", kind: "写真" },
+      { at: "2026-11-30T10:02:00+09:00", store: "本通り院", result: "公開", kind: "写真" },
     ];
     const forward = expectedGbpFields(gbp, captured)["02"];
     const reverse = [...gbp].reverse();

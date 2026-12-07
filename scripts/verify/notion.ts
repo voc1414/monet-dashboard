@@ -119,7 +119,8 @@ function toGbp(page: Page): GbpRow | null {
   const props = page.properties ?? {};
   const row = {
     at: typed(props["日時"]),
-    store: typed(props["院"]),
+    // 2026-12-07 林さん「本通院ではなく本通り院」。GBP側の記録に旧表記が残るのでそろえる
+    store: typed(props["院"]) === "本通院" ? "本通り院" : typed(props["院"]),
     kind: typed(props["種類"]),
     result: typed(props["結果"]),
   };

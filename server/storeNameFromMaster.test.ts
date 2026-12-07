@@ -19,7 +19,7 @@ import { fillRegionAndStore } from "@/hooks/useAdsData";
 const NAMES = [
   { name: "堀江院" },
   { name: "堀江院2nd" },
-  { name: "本通院" },
+  { name: "本通り院" },
   { name: "春日院" },
   { name: "下伊福院" },
   { name: "姪浜院" },
@@ -31,7 +31,7 @@ const AREAS = [
   { name: "堀江院2nd", area: "大阪エリア", openedOn: "2025-10-28" },
   { name: "楽々園院", area: "広島エリア", openedOn: "2024-12-06" },
   { name: "土橋院", area: "広島エリア", openedOn: "2026-04-25" },
-  { name: "本通院", area: "広島エリア", openedOn: "2026-12-21" },
+  { name: "本通り院", area: "広島エリア", openedOn: "2026-12-21" },
   { name: "姪浜院", area: "福岡エリア", openedOn: "2025-06-30" },
   { name: "春日院", area: "福岡エリア", openedOn: "2026-11-12" },
   { name: "下伊福院", area: "岡山エリア", openedOn: "2026-09-10" },
@@ -44,9 +44,12 @@ const OVERRIDES = { 兵庫エリア: "芦屋院", 群馬エリア: "高崎院" }
 
 describe("店舗一覧からの自動読み替え", () => {
   it("どの対応表にも無い新店でも、渡した店名なら短縮名に落ちる", () => {
-    expect(foldStoreName("モネ-monet- 白髪染めと髪質改善のサロン　広島本通院", NAMES)).toBe("本通院");
-    expect(foldStoreName("monet 広島本通院", NAMES)).toBe("本通院");
-    expect(foldStoreName("広島本通院", NAMES)).toBe("本通院");
+    expect(foldStoreName("モネ-monet- 白髪染めと髪質改善のサロン　広島本通り院", NAMES)).toBe("本通り院");
+    expect(foldStoreName("monet 広島本通り院", NAMES)).toBe("本通り院");
+    expect(foldStoreName("広島本通り院", NAMES)).toBe("本通り院");
+    // 旧表記「本通院」（GBP履歴・広告セット名など）も本通り院へ
+    expect(foldStoreName("モネ/広島エリア/本通院/集客/FC", NAMES)).toBe("本通り院");
+    expect(foldStoreName("monet 広島本通院", NAMES)).toBe("本通り院");
     expect(foldStoreName("福岡春日院", NAMES)).toBe("春日院");
   });
 
@@ -86,7 +89,7 @@ describe("店舗一覧からの自動読み替え", () => {
 describe("1店舗だけのエリア（広告の店舗欄が空のときの補完）", () => {
   it("開店日がある店だけを数える。上書きが無い兵庫は岡本院、上書きすると芦屋院。群馬は高崎院", () => {
     expect(datedStoresForAds(AREAS).map((s) => s.name)).not.toContain("高崎院");
-    expect(datedStoresForAds(AREAS).map((s) => s.name)).toContain("本通院");
+    expect(datedStoresForAds(AREAS).map((s) => s.name)).toContain("本通り院");
     expect(singleStoreAreasFrom(AREAS, {})).toEqual({ 岡山エリア: "下伊福院", 兵庫エリア: "岡本院" });
     expect(singleStoreAreasFrom(AREAS, OVERRIDES)).toEqual({
       岡山エリア: "下伊福院",
@@ -96,7 +99,7 @@ describe("1店舗だけのエリア（広告の店舗欄が空のときの補完
     expect(AREAS.filter((s) => s.area === "広島エリア").map((s) => [s.name, s.openedOn])).toEqual([
       ["楽々園院", "2024-12-06"],
       ["土橋院", "2026-04-25"],
-      ["本通院", "2026-12-21"],
+      ["本通り院", "2026-12-21"],
     ]);
     expect(singleStoreAreasFrom(AREAS, OVERRIDES)["広島エリア"]).toBeUndefined();
     const today = "2026-11-29";

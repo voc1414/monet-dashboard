@@ -202,7 +202,7 @@ export const GBP_HISTORY: GbpEntry[] = [
   },
   {
     "at": "2026-12-07T01:00:00.000+00:00",
-    "store": "本通院",
+    "store": "本通り院",
     "kind": "写真",
     "result": "公開",
     "theme": "",
@@ -213,7 +213,7 @@ export const GBP_HISTORY: GbpEntry[] = [
   },
   {
     "at": "2026-12-07T01:00:00.000+00:00",
-    "store": "本通院",
+    "store": "本通り院",
     "kind": "投稿",
     "result": "公開",
     "theme": "髪質改善メニューでめざす手ざわり・まとまり",
@@ -257,7 +257,7 @@ export const GBP_HISTORY: GbpEntry[] = [
   },
   {
     "at": "2026-12-03T02:59:00.000+00:00",
-    "store": "本通院",
+    "store": "本通り院",
     "kind": "写真",
     "result": "公開",
     "theme": "",
@@ -477,7 +477,7 @@ export const GBP_HISTORY: GbpEntry[] = [
   },
   {
     "at": "2026-12-03T01:00:00.000+00:00",
-    "store": "本通院",
+    "store": "本通り院",
     "kind": "写真",
     "result": "エラー",
     "theme": "",
@@ -488,7 +488,7 @@ export const GBP_HISTORY: GbpEntry[] = [
   },
   {
     "at": "2026-12-03T01:00:00.000+00:00",
-    "store": "本通院",
+    "store": "本通り院",
     "kind": "投稿",
     "result": "公開",
     "theme": "髪質に合わせて選べるmonetフォルムケアシャンプー（38と42）と毎日のケア",
@@ -620,7 +620,7 @@ export const GBP_HISTORY: GbpEntry[] = [
   },
   {
     "at": "2026-11-30T01:00:00.000+00:00",
-    "store": "本通院",
+    "store": "本通り院",
     "kind": "写真",
     "result": "公開",
     "theme": "",

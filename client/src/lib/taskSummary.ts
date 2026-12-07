@@ -170,7 +170,7 @@ export function scheduledTimes(def: TaskDef, base: Date, back = 10, ahead = 10):
 /** GBP公開履歴を「日本時間の1日＝1回の実行」にまとめる */
 /** GBPを自動更新している院（monet-gbp の locations.json と同じ並び）。1回の公開で各院に「投稿」と「写真」を1件ずつ出す */
 export const GBP_STORES = [
-  "春日院", "本通院", "岡本院", "下伊福院", "姪浜院", "土橋院",
+  "春日院", "本通り院", "岡本院", "下伊福院", "姪浜院", "土橋院",
   "楽々園院", "福島院", "高槻院", "堀江院2nd", "堀江院",
 ];
 const GBP_KINDS = ["投稿", "写真"];

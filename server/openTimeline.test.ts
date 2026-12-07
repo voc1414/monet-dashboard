@@ -36,15 +36,15 @@ describe("開店までの日数", () => {
 describe("開店タイムラインの並び", () => {
   const master = [
     { name: "春日院", openedOn: "2026-11-12", seats: 4, idealStaff: null, idealPart: null },
-    { name: "本通院", openedOn: "2026-12-21", seats: 4, idealStaff: null, idealPart: null },
+    { name: "本通り院", openedOn: "2026-12-21", seats: 4, idealStaff: null, idealPart: null },
     { name: "高崎院", openedOn: null, seats: 4, idealStaff: null, idealPart: null },
     { name: "芦屋院", openedOn: null, seats: 4, idealStaff: null, idealPart: null },
   ];
 
   it("今日以降は日付の昇順。過去はこれからの一覧に入れない。未定は未定へ", () => {
-    const tl = buildOpenTimeline(master, [row("本通院", 2), row("岡山新店", 1, 1, 0), row("店舗未定", 3)], TODAY);
-    expect(tl.upcoming.map((e) => e.store)).toEqual(["本通院"]);
-    expect(tl.next?.store).toBe("本通院");
+    const tl = buildOpenTimeline(master, [row("本通り院", 2), row("岡山新店", 1, 1, 0), row("店舗未定", 3)], TODAY);
+    expect(tl.upcoming.map((e) => e.store)).toEqual(["本通り院"]);
+    expect(tl.next?.store).toBe("本通り院");
     expect(tl.next?.days).toBe(22);
     expect(tl.past.map((e) => e.store)).toEqual(["春日院"]);
     expect(tl.undated.map((e) => e.store)).toEqual(["芦屋院", "岡山新店", "高崎院"]);

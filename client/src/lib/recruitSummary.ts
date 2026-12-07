@@ -133,7 +133,7 @@ export function isKnownEmployment(employment: string): boolean {
 
 /** 表記ゆれ（Notion の店舗名 → 画面の店舗名）。Notion 側は直さない */
 export const STORE_ALIAS: Record<string, string> = {
-  本通り院: "本通院",
+  本通院: "本通り院", // 2026-12-07 林さん「本通院ではなく本通り院」。旧表記（GBP履歴・広告名など）を本通り院へ
   群馬: "高崎院", // 2026-11-29 林さん「群馬は高崎院のこと。群馬の行は足さんと高崎院にまとめて」
 };
 
