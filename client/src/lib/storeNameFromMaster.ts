@@ -15,6 +15,12 @@ import adsStoreFill from "@/data/adsStoreFill.json";
 
 const compact = (s: string) => (s || "").replace(/[\s　]/g, "");
 
+/**
+ * 旧表記 → 正式な店舗名。データ源（GBP履歴・広告セット名・サロンボードなど）に旧表記が残っていても拾う。
+ * 2026-12-07 林さん「本通院ではなく本通り院」。
+ */
+export const LEGACY_STORE_NAMES: Record<string, string> = { 本通院: "本通り院" };
+
 /** 渡した店名の一覧で短縮名に畳む。長い名前を先に見る */
 export function foldStoreName(raw: string, stores: readonly { name: string }[]): string | null {
   const c = compact(raw);
@@ -30,6 +36,9 @@ export function foldStoreName(raw: string, stores: readonly { name: string }[]):
     .sort((a, b) => b.key.length - a.key.length);
   for (const s of full) if (c.includes(s.key)) return s.name;
   for (const s of stem) if (c.includes(s.key)) return s.name;
+  for (const [legacy, name] of Object.entries(LEGACY_STORE_NAMES)) {
+    if (c.includes(legacy) && stores.some((s) => s.name === name)) return name;
+  }
   return null;
 }
 
@@ -43,7 +52,7 @@ export function storeNameFromMaster(raw: string): string | null {
  * 広告の店舗欄が空で届いたとき、エリアから店舗を特定するのに使う。
  *
  * 数えるのは開店日がある店だけ（2026-11-29 林さん「広告は開店日がある店だけで数える」）。
- * 開店日が未来の店（本通院 2026-12-21）も「開店日がある」ので含める。
+ * 開店日が未来の店（本通り院 2026-12-21）も「開店日がある」ので含める。
  * 開店日が空の店は、上書きが無い限り数えない。
  * 上書きは client/src/data/adsStoreFill.json。
  * 2026-11-29 林さん「OPEN予定の芦屋院に入れる」（兵庫→芦屋院。岡本院には入れない）。

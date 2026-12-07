@@ -34,10 +34,10 @@ describe("自動タスク 総合", () => {
   it("GBPは月・木だけを予定とし、その日の公開をまとめて1回と数える", () => {
     const times = scheduledTimes(gbp, new Date("2026-11-30T12:00:00+09:00"), 3, 4).map((t) => formatJstShort(new Date(t).toISOString()));
     expect(times).toEqual(["11/30(月) 10:00", "12/3(木) 10:00"]);
-    const two = ["春日院", "本通院"];
+    const two = ["春日院", "本通り院"];
     const ph = (at: string, store: string, result: string) => ({ ...g(at, store, result), kind: "写真" });
     const runs = gbpRuns(
-      [g("2026-11-30T01:01:00Z", "春日院", "公開"), ph("2026-11-30T01:01:30Z", "春日院", "公開"), g("2026-11-30T01:02:00Z", "本通院", "エラー"), ph("2026-11-30T01:02:30Z", "本通院", "公開")],
+      [g("2026-11-30T01:01:00Z", "春日院", "公開"), ph("2026-11-30T01:01:30Z", "春日院", "公開"), g("2026-11-30T01:02:00Z", "本通り院", "エラー"), ph("2026-11-30T01:02:30Z", "本通り院", "公開")],
       two,
     );
     expect(runs).toHaveLength(1);
@@ -45,7 +45,7 @@ describe("自動タスク 総合", () => {
     expect(runs[0].result).toBe("エラー");
     expect(runs[0].count).toBeNull();
     expect(runs[0].reason).toContain("22件中 3件を公開・失敗 1件");
-    expect(runs[0].reason).toContain("本通院（投稿）");
+    expect(runs[0].reason).toContain("本通り院（投稿）");
     const [s] = summarizeTasks([], [g("2026-11-30T01:01:00Z", "春日院", "公開")], new Date("2026-11-30T21:30:00+09:00"), [gbp]);
     expect(s.lamp).toBe("green");
   });
@@ -126,7 +126,7 @@ describe("自動タスク 総合", () => {
     expect(runs[1].reason).toContain("定時の回");
   });
   it("GBP：定時の回の最中（猶予の内側）は、まだ記録の無い院を未公開と数えない", () => {
-    const runs = gbpRuns([g("2026-12-07T01:05:00Z", "春日院", "公開")], ["春日院", "本通院"], Date.parse("2026-12-07T10:40:00+09:00"));
+    const runs = gbpRuns([g("2026-12-07T01:05:00Z", "春日院", "公開")], ["春日院", "本通り院"], Date.parse("2026-12-07T10:40:00+09:00"));
     expect(runs[0].reason).not.toContain("記録なし");
   });
   it("GBP：最近の記録は事実だけ（院の記録が欠けていても「未公開」と言い切らない・判定は院ごとの表で行う）", () => {

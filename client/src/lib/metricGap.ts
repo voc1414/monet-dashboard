@@ -4,7 +4,7 @@
  * 判定（A/B/C）はここでは扱わない。
  */
 import { STORE_MASTER } from "@/data/storeMaster";
-import { storeNameFromMaster } from "@/lib/storeNameFromMaster";
+import { LEGACY_STORE_NAMES, storeNameFromMaster } from "@/lib/storeNameFromMaster";
 
 export const PENDING_LABEL = "確認中";
 
@@ -33,7 +33,12 @@ export function beforeOpeningVisitNote(openedOn: string): string {
 /** サロンボードの長い店名も、診断の短い店名も、同じキーに畳む。 */
 export function storeKey(name: string): string {
   const folded = storeNameFromMaster(name) || name || "";
-  return folded.replace(/院/g, "").replace(/[\s　]/g, "");
+  const key = folded.replace(/院/g, "").replace(/[\s　]/g, "");
+  // 旧表記の短縮名（広告診断の「本通」）も正式名（本通り院）と同じキーにする
+  for (const [legacy, current] of Object.entries(LEGACY_STORE_NAMES)) {
+    if (key === legacy.replace(/院/g, "")) return current.replace(/院/g, "");
+  }
+  return key;
 }
 
 function monthDay(ymd: string): string {

@@ -48,7 +48,8 @@ const STORE_IN_ADSET: { needle: string; short: string }[] = [
   { needle: "岡本院", short: "岡本" },
   { needle: "土橋院", short: "土橋" },
   { needle: "楽々園院", short: "楽々園" },
-  { needle: "本通院", short: "本通" },
+  { needle: "本通り院", short: "本通" },
+  { needle: "本通院", short: "本通" }, // 旧表記の広告セット名
   { needle: "下伊福院", short: "下伊福" },
   { needle: "芦屋院", short: "芦屋" },
   { needle: "高崎院", short: "高崎" },

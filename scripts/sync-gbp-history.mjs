@@ -39,7 +39,8 @@ export function toEntry(page) {
   const reason = plain(p["理由"]).replace(/accounts\/\d+(\/locations\/\d+)?/g, "accounts/…").slice(0, 120);
   return {
     at: plain(p["日時"]),
-    store: plain(p["院"]),
+    // 2026-12-07 林さん「本通院ではなく本通り院」。GBP側の記録に旧表記が残るのでそろえる
+    store: plain(p["院"]) === "本通院" ? "本通り院" : plain(p["院"]),
     kind: plain(p["種類"]),
     result,
     theme: plain(p["テーマ"]),
