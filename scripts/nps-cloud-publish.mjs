@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-const stores = new Set(['堀江院2nd','春日院','堀江院','楽々園院','高槻院','土橋院','岡本院','福島院','下伊福院','姪浜院']);
+const stores = new Set(['堀江院2nd','春日院','堀江院','楽々園院','高槻院','土橋院','岡本院','福島院','下伊福院','姪浜院','本通院']);
 const keys = (o, list) => !!o && typeof o === 'object' && !Array.isArray(o) && Object.keys(o).sort().join('|')===list;
 export function parse(doc) {
   if (!keys(doc,'fromMonth|rows|version') || doc.version!==1 || doc.fromMonth!=='2026-12' || !Array.isArray(doc.rows) || !doc.rows.length) throw Error('invalid aggregate schema');

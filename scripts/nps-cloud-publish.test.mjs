@@ -11,3 +11,4 @@ test('reject same count changed score',()=>assert.throws(()=>compare(d(row(3,1))
 test('reject fields not in public schema',()=>assert.throws(()=>parse(d({...row(), privateId:'example'}))));
 test('reject duplicates and invalid month',()=>{assert.throws(()=>parse(d(row(),row())));assert.throws(()=>parse(d(row(1,0,'土橋院','2026-13'))));});
 test('reject unknown or impossible scores',()=>{assert.throws(()=>parse(d(row(1,0,'未登録院'))));assert.throws(()=>parse(d(row(1,2))));});
+test('accept 本通院 (opens 2026-12-21)',()=>assert.equal(compare(d(row(),row(1,1,'本通院')),d(row())),1));
