@@ -1,0 +1,63 @@
+name: Publish signed NPS from Cloud
+on:
+  schedule:
+    - cron: '13 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      verify_only:
+        description: 'Verify credentials and current totals without publishing'
+        type: boolean
+        default: true
+permissions: {}
+concurrency:
+  group: nps-cloud-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.NPS_CLOUD_SCHEDULE == 'enabled')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Test release rules
+        run: node --test scripts/nps-cloud-publish.test.mjs
+      - id: auth
+        name: Authenticate to the private aggregate
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          create_credentials_file: false
+          export_environment_variables: false
+          workload_identity_provider: projects/1026248138620/locations/global/workloadIdentityPools/monet-nps-pages/providers/github-pages
+      - name: Read one aggregate and compare kept copies
+        env:
+          FEDERATED_TOKEN: ${{ steps.auth.outputs.auth_token }}
+          GH_TOKEN: ${{ github.token }}
+          VERIFY_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_only }}
+        run: |
+          set -euo pipefail
+          p=client/public/nps/approved-stores.json
+          u=https://storage.googleapis.com/storage/v1/b/monet-nps-approved-1026248138620-an1/o
+          h="Authorization: Bearer $FEDERATED_TOKEN"
+          curl -fsS --retry 2 -H "$h" "$u/approved-stores.json?alt=media" > "$RUNNER_TEMP/nps-source.json"
+          deny=$(curl -sS -o /dev/null -w '%{http_code}' -H "$h" "$u?maxResults=1")
+          test "$deny" = 403
+          gh api "repos/$GITHUB_REPOSITORY/contents/$p?ref=main" > "$RUNNER_TEMP/nps-base-meta.json"
+          jq -r .content "$RUNNER_TEMP/nps-base-meta.json" | base64 -d > "$RUNNER_TEMP/nps-main.json"
+          curl -fsS --retry 2 -H 'Cache-Control: no-cache' "https://voc1414.github.io/monet-dashboard/nps/approved-stores.json?verify=$GITHUB_RUN_ID" > "$RUNNER_TEMP/nps-live.json"
+          node scripts/nps-cloud-publish.mjs "$RUNNER_TEMP/nps-source.json" "$RUNNER_TEMP/nps-main.json" "$RUNNER_TEMP/nps-live.json" "$RUNNER_TEMP/nps-clean.json" > "$RUNNER_TEMP/nps-result.json"
+          cat "$RUNNER_TEMP/nps-result.json"
+          if [[ "$VERIFY_ONLY" == true ]]; then exit 0; fi
+          if jq -e '.mainDelta > 0' "$RUNNER_TEMP/nps-result.json" >/dev/null; then
+            jq -n --arg sha "$(jq -r .sha "$RUNNER_TEMP/nps-base-meta.json")" --arg payload "$(base64 -w 0 "$RUNNER_TEMP/nps-clean.json")" \
+              '{message:"Refresh verified NPS store aggregates (cloud)",content:$payload,sha:$sha,branch:"main"}' > "$RUNNER_TEMP/nps-commit.json"
+            gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$p" --input "$RUNNER_TEMP/nps-commit.json" --jq .commit.sha
+          fi
+          if jq -e '.mainDelta > 0 or .liveDelta > 0' "$RUNNER_TEMP/nps-result.json" >/dev/null; then
+            gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+          fi
