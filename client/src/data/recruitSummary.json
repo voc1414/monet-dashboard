@@ -1,6 +1,6 @@
 {
- "syncedAt": "2026-12-08T08:04:11.040Z",
- "rowCount": 118,
+ "syncedAt": "2026-12-08T09:04:15.795Z",
+ "rowCount": 119,
  "options": {
   "stage": [
    "事前ヒアリング待ち",
@@ -107,6 +107,15 @@
    "oldStatus": "",
    "dashboardTarget": false,
    "count": 6
+  },
+  {
+   "store": "土橋院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "事前ヒアリング待ち",
+   "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 1
   },
   {
    "store": "土橋院",
