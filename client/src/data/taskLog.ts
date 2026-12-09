@@ -2,9 +2,30 @@
 import type { TaskLogEntry } from "@/lib/taskSummary";
 
 /** この写しを作った時刻。画面の判定はこの時刻を「いま」として行う */
-export const TASK_LOG_SYNCED_AT = "2026-12-09T02:04:10.479Z";
+export const TASK_LOG_SYNCED_AT = "2026-12-09T04:34:32.399Z";
 
 export const TASK_LOG: TaskLogEntry[] = [
+  {
+    "at": "2026-12-09T13:30:00.000+09:00",
+    "task": "口コミ返信",
+    "result": "成功",
+    "count": null,
+    "reason": ""
+  },
+  {
+    "at": "2026-12-09T13:30:00.000+09:00",
+    "task": "ブログ公開",
+    "result": "成功",
+    "count": 1,
+    "reason": ""
+  },
+  {
+    "at": "2026-12-09T13:30:00.000+09:00",
+    "task": "L Message集計",
+    "result": "成功",
+    "count": 24,
+    "reason": ""
+  },
   {
     "at": "2026-12-09T07:36:00.000+09:00",
     "task": "サロンボード取得",
