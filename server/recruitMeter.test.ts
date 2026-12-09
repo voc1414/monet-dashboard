@@ -5,6 +5,7 @@ import {
   fillPercent,
   partitionRecruitMeters,
   recruitModalReducer,
+  recruitMeterSegments,
   shortStoreCount,
   type MeterStore,
 } from "../client/src/lib/recruitMeter";
@@ -79,5 +80,34 @@ describe("店舗詳細モーダル", () => {
     expect(recruitModalReducer(opened, { type: "close" })).toEqual(CLOSED_RECRUIT_MODAL);
     expect(recruitModalReducer(opened, { type: "escape" })).toEqual(CLOSED_RECRUIT_MODAL);
     expect(recruitModalReducer(opened, { type: "backdrop" })).toEqual(CLOSED_RECRUIT_MODAL);
+  });
+});
+
+describe("在籍・入社予定・純空き枠の区分", () => {
+  const counts = (staff: number, part: number, unset = 0) => ({ 社員: staff, パート: part, 未設定: unset });
+
+  it("在籍と入社予定を重ねず、白は純粋な空き枠だけにする", () => {
+    expect(recruitMeterSegments(slots(4, 2, 1, 1), {
+      active: counts(2, 1), planned: counts(1, 0),
+    })).toEqual({ ideal: 6, active: 3, planned: 1, vacant: 2 });
+  });
+
+  it("社員の超過をパートの空き枠に混ぜない", () => {
+    expect(recruitMeterSegments(slots(4, 2, -2, 1), {
+      active: counts(5, 0), planned: counts(1, 1),
+    })).toEqual({ ideal: 6, active: 4, planned: 1, vacant: 1 });
+  });
+
+  it("定員が入社予定で全て埋まる場合、白を出さない", () => {
+    expect(recruitMeterSegments(slots(2, 0, -1, 0), {
+      active: counts(0, 0), planned: counts(3, 0),
+    })).toEqual({ ideal: 2, active: 0, planned: 2, vacant: 0 });
+  });
+
+  it("理想未設定の雇用形態や雇用形態未設定の人数を混ぜない", () => {
+    const people = { active: counts(0, 3, 2), planned: counts(0, 3, 1) };
+    expect(recruitMeterSegments(slots(2, null, 2, null), people))
+      .toEqual({ ideal: 2, active: 0, planned: 0, vacant: 2 });
+    expect(recruitMeterSegments(slots(null, null, null, null), people)).toBeNull();
   });
 });

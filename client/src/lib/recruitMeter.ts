@@ -4,6 +4,7 @@
  * 理想が無い店は % を付けない。100% を超える数は出さない。
  */
 import { clampRemaining, type StoreSlots } from "@/lib/recruitHeadcount";
+import type { StoreRow } from "@/lib/recruitSummary";
 
 export type MeterStore = { store: string; slots: StoreSlots };
 
@@ -47,6 +48,22 @@ export function fillPercent(slots: StoreSlots): number | null {
   const filled = ideal - short;
   const pct = (filled / ideal) * 100;
   return Math.round(Math.min(100, Math.max(0, pct)));
+}
+
+/** 雇用形態ごとの定員内で、在籍 → 入社予定 → 空き枠の順に割り当てる。 */
+export function recruitMeterSegments(slots: StoreSlots, row: Pick<StoreRow, "active" | "planned">) {
+  const ideal = combinedIdeal(slots);
+  if (ideal === null) return null;
+  let active = 0;
+  let planned = 0;
+  for (const kind of ["社員", "パート"] as const) {
+    const capacity = slots.ideal[kind] ?? 0;
+    const filled = Math.min(capacity, row.active[kind]);
+    active += filled;
+    planned += Math.min(capacity - filled, row.planned[kind]);
+  }
+  const vacant = ideal - active - planned;
+  return { ideal, active, planned, vacant };
 }
 
 export function partitionRecruitMeters(items: MeterStore[], undecidedName = "店舗未定"): MeterGroups {

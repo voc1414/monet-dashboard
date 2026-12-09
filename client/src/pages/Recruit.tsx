@@ -20,6 +20,7 @@ import {
 } from "@/lib/recruitHeadcount";
 import {
   partitionRecruitMeters,
+  recruitMeterSegments,
   recruitModalReducer,
   shortStoreCount,
   CLOSED_RECRUIT_MODAL,
@@ -75,6 +76,7 @@ function MeterButton({
   percent: number;
   onOpen: (store: string) => void;
 }) {
+  const segments = recruitMeterSegments(slots, row);
   return (
     <button
       type="button"
@@ -86,9 +88,16 @@ function MeterButton({
         <span className="min-w-0 flex-1 whitespace-normal break-words text-sm font-medium leading-snug text-foreground">{row.store}</span>
         <span className="shrink-0 text-sm font-bold tabular-nums text-foreground">{percent}%</span>
       </span>
-      <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-slate-100" aria-hidden>
-        <span className="block h-2 rounded-full bg-emerald-600" style={{ width: `${percent}%` }} />
-      </span>
+      {segments && (
+        <>
+          <span className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-white ring-1 ring-inset ring-slate-300" data-testid="recruit-capacity-bar" aria-hidden>
+            {[["active", segments.active, "bg-blue-600"], ["planned", segments.planned, "bg-orange-500"], ["vacant", segments.vacant, "bg-transparent"]].map(([key, count, color]) => (
+              <span key={key} className={`h-full ${color}`} data-segment={key} data-count={count} style={{ flex: `${count} 1 0%` }} />
+            ))}
+          </span>
+          <span className="sr-only">在籍{segments.active}枠、入社予定{segments.planned}枠、空き{segments.vacant}枠</span>
+        </>
+      )}
       <span className="mt-1 block text-xs text-muted-foreground">{afterLine(slots)}</span>
     </button>
   );
@@ -149,6 +158,11 @@ export default function Recruit() {
         )}
 
         <section aria-label="店舗のそろい具合">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 pb-2 text-xs text-muted-foreground" aria-label="バーの凡例">
+            <span><span className="mr-1 inline-block h-2 w-2 rounded-sm bg-blue-600" aria-hidden />在籍</span>
+            <span><span className="mr-1 inline-block h-2 w-2 rounded-sm bg-orange-500" aria-hidden />入社予定</span>
+            <span><span className="mr-1 inline-block h-2 w-2 rounded-sm border border-slate-300 bg-white" aria-hidden />空き枠</span>
+          </div>
           {groups.partial.map((item) => {
             const row = byName.get(item.store);
             if (!row) return null;
