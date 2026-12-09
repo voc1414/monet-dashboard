@@ -21,6 +21,7 @@ import {
 import {
   partitionRecruitMeters,
   recruitMeterSegments,
+  remainingIncludingPlanned,
   recruitModalReducer,
   shortStoreCount,
   CLOSED_RECRUIT_MODAL,
@@ -61,8 +62,8 @@ function verifyAttrs(row: StoreRow, slots: StoreSlots, total = false) {
   };
 }
 
-function afterLine(slots: StoreSlots): string {
-  return `あと 社員${formatRemaining(slots.remaining.社員)}・パート${formatRemaining(slots.remaining.パート)}`;
+function formatPeople(count: number | null): string {
+  return count === null ? "未設定" : `${count}人`;
 }
 
 function MeterButton({
@@ -77,6 +78,8 @@ function MeterButton({
   onOpen: (store: string) => void;
 }) {
   const segments = recruitMeterSegments(slots, row);
+  const remaining = remainingIncludingPlanned(slots, row.active);
+  const planned = row.planned.社員 + row.planned.パート + row.planned.未設定;
   return (
     <button
       type="button"
@@ -98,7 +101,10 @@ function MeterButton({
           <span className="sr-only">在籍{segments.active}枠、入社予定{segments.planned}枠、空き{segments.vacant}枠</span>
         </>
       )}
-      <span className="mt-1 block text-xs text-muted-foreground">{afterLine(slots)}</span>
+      <span className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+        <span>入社予定：{formatPeople(planned)}</span>
+        <span>残り枠（入社予定含む）：正社員{formatPeople(remaining.社員)} / パート{formatPeople(remaining.パート)}</span>
+      </span>
     </button>
   );
 }
@@ -144,7 +150,7 @@ export default function Recruit() {
             </span>
           </h1>
           <p className="mt-2 text-sm text-foreground">
-            不足 {short}店・残り 社員{formatRemaining(totalSlots.remaining.社員)}・パート{formatRemaining(totalSlots.remaining.パート)}
+            不足 {short}店・空き枠 社員{formatRemaining(totalSlots.remaining.社員)}・パート{formatRemaining(totalSlots.remaining.パート)}
           </p>
           <p className="text-xs text-muted-foreground" data-testid="recruit-review-pending">
             TimeRex登録後2か月・確認待ち {SNAPSHOT.reviewPending ?? 0}人

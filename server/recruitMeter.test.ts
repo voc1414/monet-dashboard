@@ -6,6 +6,7 @@ import {
   partitionRecruitMeters,
   recruitModalReducer,
   recruitMeterSegments,
+  remainingIncludingPlanned,
   shortStoreCount,
   type MeterStore,
 } from "../client/src/lib/recruitMeter";
@@ -109,5 +110,26 @@ describe("在籍・入社予定・純空き枠の区分", () => {
     expect(recruitMeterSegments(slots(2, null, 2, null), people))
       .toEqual({ ideal: 2, active: 0, planned: 0, vacant: 2 });
     expect(recruitMeterSegments(slots(null, null, null, null), people)).toBeNull();
+  });
+});
+
+
+describe("入社予定を含む残り枠の文言", () => {
+  it("理想3・在籍1・入社予定1のとき、文言の残り2、白の空き1", () => {
+    const s = slots(3, 0, 1, 0);
+    const active = { 社員: 1, パート: 0, 未設定: 0 };
+    const planned = { 社員: 1, パート: 0, 未設定: 0 };
+    expect(remainingIncludingPlanned(s, active)).toEqual({ 社員: 2, パート: 0 });
+    expect(recruitMeterSegments(s, { active, planned })?.vacant).toBe(1);
+  });
+
+  it("予定がなければ白と一致し、超過と未設定は区別する", () => {
+    const active = { 社員: 4, パート: 1, 未設定: 0 };
+    const planned = { 社員: 0, パート: 0, 未設定: 0 };
+    const s = slots(3, 2, -1, 1);
+    expect(remainingIncludingPlanned(s, active)).toEqual({ 社員: 0, パート: 1 });
+    expect(recruitMeterSegments(s, { active, planned })?.vacant).toBe(1);
+    expect(remainingIncludingPlanned(slots(null, 0, null, -1), active))
+      .toEqual({ 社員: null, パート: 0 });
   });
 });

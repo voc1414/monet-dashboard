@@ -66,6 +66,15 @@ export function recruitMeterSegments(slots: StoreSlots, row: Pick<StoreRow, "act
   return { ideal, active, planned, vacant };
 }
 
+/** 文言の残り枠は入社予定で埋まる枠も含む。白い空き枠とは別に数える。 */
+export function remainingIncludingPlanned(slots: StoreSlots, active: StoreRow["active"]) {
+  const remaining = (kind: "社員" | "パート") => {
+    const capacity = slots.ideal[kind];
+    return capacity === null ? null : Math.max(0, capacity - active[kind]);
+  };
+  return { 社員: remaining("社員"), パート: remaining("パート") };
+}
+
 export function partitionRecruitMeters(items: MeterStore[], undecidedName = "店舗未定"): MeterGroups {
   const partial: RatedStore[] = [];
   const full: RatedStore[] = [];
