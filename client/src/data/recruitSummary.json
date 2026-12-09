@@ -1,5 +1,5 @@
 {
- "syncedAt": "2026-12-09T01:34:12.033Z",
+ "syncedAt": "2026-12-09T02:04:12.391Z",
  "rowCount": 120,
  "options": {
   "stage": [
@@ -41,7 +41,8 @@
    "岡本院",
    "群馬",
    "岡山新店",
-   "本通り院"
+   "本通り院",
+   "芦屋"
   ]
  },
  "cells": [
@@ -137,15 +138,6 @@
   },
   {
    "store": "福島院",
-   "hope": "",
-   "employment": "日短正社員",
-   "stage": "事前ヒアリング待ち",
-   "oldStatus": "",
-   "dashboardTarget": false,
-   "count": 1
-  },
-  {
-   "store": "福島院",
    "hope": "福島院",
    "employment": "",
    "stage": "事前ヒアリング待ち",
@@ -175,6 +167,15 @@
    "store": "福島院",
    "hope": "福島院",
    "employment": "",
+   "stage": "事前ヒアリング済み",
+   "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "芦屋",
+   "hope": "",
+   "employment": "日短正社員B",
    "stage": "事前ヒアリング済み",
    "oldStatus": "",
    "dashboardTarget": false,
