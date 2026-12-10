@@ -1,10 +1,19 @@
 /** Read only the published store/date columns used by the dashboard. */
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, writeFileSync, rmSync, appendFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { STORE_MASTER } from "../../client/src/data/storeMaster.ts";
+import { coverageSummary } from "./salonboard_coverage_summary.mjs";
+
+function report(result) {
+  console.log(JSON.stringify(result));
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    try { appendFileSync(process.env.GITHUB_STEP_SUMMARY, coverageSummary(result)); }
+    catch { console.warn("Could not append the coverage summary."); }
+  }
+}
 
 const onlyStoreDay = "https://docs.google.com/spreadsheets/d/1nR36MMsbtAT8f2ccYLBTZjZ4ESin9odmgWN2xP3oVSE/gviz/tq?tqx=out:csv&sheet=daily_new&range=A:B&headers=1";
 const aliases = { "monet 白髪染めと髪質改善のサロン 春日院【モネ】": "春日院" };
@@ -14,7 +23,7 @@ const v = Object.fromEntries(local.map(({type,value})=>[type,value]));
 const yesterday = new Date(Date.UTC(+v.year,+v.month-1,+v.day) - 86400000).toISOString().slice(0,10);
 const roster = STORE_MASTER.filter((store)=>store.openedOn && store.openedOn<=yesterday).map(store=>store.name);
 if (v.hour+v.minute < "0830") {
-  console.log(JSON.stringify({status:"not_due", expected_date:yesterday}));
+  report({status:"not_due", expected_date:yesterday});
   process.exit(0);
 }
 
@@ -33,15 +42,15 @@ try {
   writeFileSync(profile,JSON.stringify({expected_stores:roster,aliases}),{mode:0o600});
   const code = spawnSync("python3",[
     fileURLToPath(new URL("./salonboard_outage.py",import.meta.url)),
-    "--fixture",fixture,"--profile",profile,"--clock",now.toISOString()
+    "--fixture",fixture,"--profile",profile,"--clock",now.toISOString().replace(/Z$/, "+00:00")
   ],{encoding:"utf8",timeout:10_000});
   if (code.error || !code.stdout) throw new Error("checker unavailable");
   const result = JSON.parse(code.stdout);
   // Coverage is not independent evidence that the extractor succeeded.
-  console.log(JSON.stringify(result));
+  report(result);
   process.exitCode = code.status === 0 ? 0 : 1;
 } catch {
-  console.log(JSON.stringify({status:"source_unavailable",expected_date:yesterday,heartbeat:"unknown"}));
+  report({status:"source_unavailable",expected_date:yesterday,heartbeat:"unknown"});
   process.exitCode = 1;
 } finally {
   if (temp) rmSync(temp,{recursive:true,force:true});
