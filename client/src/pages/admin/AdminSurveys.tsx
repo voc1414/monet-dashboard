@@ -27,6 +27,7 @@ import { useNpsData, calculateStoreStats, filterByMonth, getAvailableMonths, typ
 import { useFankuruData, fetchPdfData, matchesStylist, type FankuruPdf } from "@/hooks/useFankuruData";
 import { useMonthlyReport } from "@/hooks/useMonthlyReport";
 import { normalizeStaffKey } from "@/lib/staffNameAlias";
+import { collectUnmatchedNpsWarnings } from "@/lib/npsStaffWarnings";
 import { ambiguousOwnersFor } from "@/lib/stylistAlias";
 import { toast } from "sonner";
 import { useStores } from "@/hooks/useStores";
@@ -203,14 +204,8 @@ function UnmatchedSuggestPanel({
     const rosterKeys = new Set(rosterAll.map((n) => resolveKey(n)));
     const agg = new Map<string, UnmatchedEntry>();
 
-    for (const r of npsRecords) {
-      const staff = r.staff?.trim();
-      if (!staff || staff === "選択しない") continue;
-      if (rosterKeys.has(resolveKey(staff))) continue;
-      const k = `NPS__${resolveKey(staff)}__${r.storeShort}`;
-      const cur = agg.get(k);
-      if (cur) cur.count++;
-      else agg.set(k, { source: "NPS", name: staff, store: r.storeShort, count: 1 });
+    for (const { staff, store, count } of collectUnmatchedNpsWarnings(npsRecords, rosterAll, resolveKey)) {
+      agg.set(`NPS__${resolveKey(staff)}__${store}`, { source: "NPS", name: staff, store, count });
     }
 
     for (const [storeName, pdfs] of Object.entries(fankuruAll)) {
