@@ -1,5 +1,5 @@
 {
- "syncedAt": "2026-12-10T02:04:11.197Z",
+ "syncedAt": "2026-12-10T03:34:11.684Z",
  "rowCount": 122,
  "options": {
   "stage": [
@@ -114,7 +114,7 @@
    "hope": "",
    "employment": "時短正社員A",
    "stage": "事前ヒアリング待ち",
-   "oldStatus": "",
+   "oldStatus": "事前ヒアリング済み",
    "dashboardTarget": false,
    "count": 1
   },
