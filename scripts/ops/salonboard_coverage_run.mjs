@@ -42,7 +42,7 @@ try {
   writeFileSync(profile,JSON.stringify({expected_stores:roster,aliases}),{mode:0o600});
   const code = spawnSync("python3",[
     fileURLToPath(new URL("./salonboard_outage.py",import.meta.url)),
-    "--fixture",fixture,"--profile",profile,"--clock",now.toISOString()
+    "--fixture",fixture,"--profile",profile,"--clock",now.toISOString().replace(/Z$/, "+00:00")
   ],{encoding:"utf8",timeout:10_000});
   if (code.error || !code.stdout) throw new Error("checker unavailable");
   const result = JSON.parse(code.stdout);
