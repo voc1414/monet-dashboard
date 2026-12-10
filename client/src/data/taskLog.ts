@@ -2,9 +2,16 @@
 import type { TaskLogEntry } from "@/lib/taskSummary";
 
 /** この写しを作った時刻。画面の判定はこの時刻を「いま」として行う */
-export const TASK_LOG_SYNCED_AT = "2026-12-10T08:34:12.645Z";
+export const TASK_LOG_SYNCED_AT = "2026-12-10T11:04:09.926Z";
 
 export const TASK_LOG: TaskLogEntry[] = [
+  {
+    "at": "2026-12-10T20:00:00.000+09:00",
+    "task": "HPBブログ 予約登録",
+    "result": "エラー",
+    "count": 0,
+    "reason": "予約済0／失敗0（対象33本） — 異常終了(コード1): 自動ログインできない（画像認証などの可能性）"
+  },
   {
     "at": "2026-12-10T13:30:00.000+09:00",
     "task": "口コミ返信",
