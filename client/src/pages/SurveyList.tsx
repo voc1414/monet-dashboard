@@ -17,6 +17,7 @@ import { useNpsData, getAvailableMonths } from "@/hooks/useNpsData";
 import { readApprovedStoreRelease, storeReleaseTotals, type NpsStoreRelease } from "@/lib/npsStoreRelease";
 import { useMonthlyReport } from "@/hooks/useMonthlyReport";
 import { normalizeStaffKey } from "@/lib/staffNameAlias";
+import { collectUnmatchedNpsWarnings } from "@/lib/npsStaffWarnings";
 import { fetchPdfData, matchesStylist, normalizeStylistName, fankuruRowName } from "@/hooks/useFankuruData";
 import type { FankuruPdf } from "@/hooks/useFankuruData";
 import { getNpsClass } from "@/lib/npsClass";
@@ -364,22 +365,10 @@ export default function SurveyList() {
 
   // NPS側の未マッチ検出（「スタッフ選択」の名前が月末報告書のどのスタッフにも名寄せできない場合）
   const { rawData: reportRawData } = useMonthlyReport();
-  const unmatchedNpsStaff = useMemo(() => {
-    if (!reportRawData.length) return [] as Array<{ staff: string; store: string; count: number }>;
-    const rosterKeys = new Set(reportRawData.map((r) => normalizeStaffKey(r.name)));
-    const agg = new Map<string, { staff: string; store: string; count: number }>();
-    for (const r of npsRecords) {
-      const staff = r.staff?.trim();
-      if (!staff || staff === "選択しない") continue;
-      const key = normalizeStaffKey(staff);
-      if (rosterKeys.has(key)) continue;
-      const dedupeKey = `${key}__${r.storeShort}`;
-      const cur = agg.get(dedupeKey);
-      if (cur) cur.count++;
-      else agg.set(dedupeKey, { staff, store: r.storeShort, count: 1 });
-    }
-    return Array.from(agg.values()).sort((a, b) => b.count - a.count);
-  }, [npsRecords, reportRawData]);
+  const unmatchedNpsStaff = useMemo(
+    () => collectUnmatchedNpsWarnings(npsRecords, reportRawData.map((r) => r.name), normalizeStaffKey),
+    [npsRecords, reportRawData]
+  );
   const [showNpsUnmatchedAlert, setShowNpsUnmatchedAlert] = useState(true);
 
   // 期間にデータ（NPS回答かファンくる報告）がある人だけ。全期間は全員（2026-11-30 林さん指示）。
@@ -563,7 +552,7 @@ export default function SurveyList() {
                   </button>
                 </div>
                 <p className="text-[11px] text-amber-700 mt-1">
-                  NPSの「スタッフ選択」の名前が月末報告書のどのスタッフにも名寄せできていません。
+                  NPSの「スタッフ選択」の名前が月末報告書のスタッフ名と照合できていません。確認済みの退社者の回答は警告に出さず、集計には残しています。
                   Notion「全スタッフ一覧」でその方の<span className="font-medium">「かな」</span>を入れると自動で紐付きます。
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
