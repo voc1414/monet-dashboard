@@ -1,5 +1,5 @@
 {
- "syncedAt": "2026-12-11T02:04:16.016Z",
+ "syncedAt": "2026-12-11T02:34:14.971Z",
  "rowCount": 123,
  "options": {
   "stage": [
@@ -107,7 +107,7 @@
    "stage": "事前ヒアリング待ち",
    "oldStatus": "",
    "dashboardTarget": false,
-   "count": 7
+   "count": 6
   },
   {
    "store": "土橋院",
@@ -170,7 +170,7 @@
    "stage": "事前ヒアリング済み",
    "oldStatus": "",
    "dashboardTarget": false,
-   "count": 1
+   "count": 2
   },
   {
    "store": "土橋院",
