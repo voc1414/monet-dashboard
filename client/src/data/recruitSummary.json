@@ -1,6 +1,6 @@
 {
- "syncedAt": "2026-12-10T23:05:06.452Z",
- "rowCount": 122,
+ "syncedAt": "2026-12-11T02:04:16.016Z",
+ "rowCount": 123,
  "options": {
   "stage": [
    "事前ヒアリング待ち",
@@ -131,6 +131,15 @@
    "store": "岡本院",
    "hope": "岡本院",
    "employment": "",
+   "stage": "事前ヒアリング待ち",
+   "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "本通り院",
+   "hope": "",
+   "employment": "日短正社員",
    "stage": "事前ヒアリング待ち",
    "oldStatus": "",
    "dashboardTarget": false,
