@@ -11,7 +11,7 @@
  * gviz CSV を匿名読み(credentials:'omit' 相当の素のfetch)する。集計値のみでPIIなし。
  */
 import { useEffect, useState } from "react";
-import { singleStoreAreas, masterRegionBases } from "@/lib/storeNameFromMaster";
+import { singleStoreAreas, masterRegionBases, LEGACY_STORE_NAMES } from "@/lib/storeNameFromMaster";
 import { STORE_MASTER } from "@/data/storeMaster";
 
 const SPREADSHEET_ID = "1z5JU-Onf6wiqydFUeYYoQ0czXByyZbqH4JODWkYh6Ts";
@@ -866,11 +866,13 @@ export function fillRegionAndStore(
   areaMap: Record<string, string> = SINGLE_STORE_AREA,
 ): { region: string; tenpo: string } {
   const region = (rawRegion || "").trim() || regionFromCampaign(camp) || regionFromCampaign(adset) || "";
-  const tenpo =
+  const filled =
     (rawTenpo || "").trim() ||
     storeFromAdset(adset, knownStores) ||
     areaMap[region] ||
     "";
+  // 旧表記（例「本通院」）は店舗マスタの正式名にそろえ、LINE登録・新規数と同じ店舗行にまとめる。
+  const tenpo = LEGACY_STORE_NAMES[filled] ?? filled;
   return { region, tenpo };
 }
 

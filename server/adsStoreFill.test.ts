@@ -92,6 +92,16 @@ describe("広告: 2026-10-07 からの新しいキャンペーン名・店舗欄
     ).toBe("福島院");
   });
 
+  it("店舗欄の旧表記「本通院」は正式名「本通り院」にそろえる", () => {
+    const known = ["本通院", "本通り院"];
+    expect(
+      fillRegionAndStore("モネ/広島エリア/集客/FC", "広島エリア", "本通院", "", known).tenpo
+    ).toBe("本通り院");
+    expect(
+      fillRegionAndStore("モネ/広島エリア/集客/FC", "広島エリア", "", "モネ/広島エリア/本通院/集客/FC", known).tenpo
+    ).toBe("本通り院");
+  });
+
   it("途中で抜けている日付を挙げる", () => {
     const dates = ["2026-11-17", "2026-11-18", "2026-11-20", "2026-11-25"];
     expect(findMissingDates(dates, "2026-11-17", "2026-11-25")).toEqual([
