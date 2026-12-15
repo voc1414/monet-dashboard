@@ -1,6 +1,6 @@
 {
- "syncedAt": "2026-12-15T04:34:21.412Z",
- "rowCount": 126,
+ "syncedAt": "2026-12-15T08:34:16.753Z",
+ "rowCount": 127,
  "options": {
   "stage": [
    "事前ヒアリング待ち",
@@ -116,7 +116,7 @@
    "stage": "事前ヒアリング待ち",
    "oldStatus": "",
    "dashboardTarget": false,
-   "count": 4
+   "count": 5
   },
   {
    "store": "",
