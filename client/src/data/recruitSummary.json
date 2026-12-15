@@ -1,5 +1,5 @@
 {
- "syncedAt": "2026-12-15T01:34:11.915Z",
+ "syncedAt": "2026-12-15T02:04:11.130Z",
  "rowCount": 125,
  "options": {
   "stage": [
@@ -96,15 +96,6 @@
    "hope": "",
    "employment": "",
    "stage": "事前ヒアリング待ち",
-   "oldStatus": "",
-   "dashboardTarget": false,
-   "count": 1
-  },
-  {
-   "store": "",
-   "hope": "",
-   "employment": "",
-   "stage": "事前ヒアリング待ち",
    "oldStatus": "事前ヒアリング待ち",
    "dashboardTarget": false,
    "count": 1
@@ -117,6 +108,15 @@
    "oldStatus": "",
    "dashboardTarget": false,
    "count": 4
+  },
+  {
+   "store": "",
+   "hope": "その他",
+   "employment": "時短正社員A",
+   "stage": "事前ヒアリング待ち",
+   "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 1
   },
   {
    "store": "土橋院",
