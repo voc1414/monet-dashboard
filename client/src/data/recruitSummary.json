@@ -1,6 +1,6 @@
 {
- "syncedAt": "2026-12-14T23:04:11.258Z",
- "rowCount": 124,
+ "syncedAt": "2026-12-15T01:04:10.376Z",
+ "rowCount": 125,
  "options": {
   "stage": [
    "事前ヒアリング待ち",
@@ -88,6 +88,15 @@
    "employment": "正社員",
    "stage": "お断り",
    "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "",
+   "hope": "",
+   "employment": "",
+   "stage": "事前ヒアリング待ち",
+   "oldStatus": "",
    "dashboardTarget": false,
    "count": 1
   },
