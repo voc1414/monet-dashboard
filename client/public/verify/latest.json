@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-14T23:23:38.537Z",
+  "checkedAt": "2026-12-15T16:52:23.922Z",
   "items": [
     {
       "id": "H1",
@@ -391,7 +391,7 @@
     },
     {
       "id": "NPS-L2",
-      "status": "match"
+      "status": "mismatch"
     },
     {
       "id": "NPS-S1",
