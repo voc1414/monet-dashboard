@@ -598,6 +598,23 @@ export function aliasSetsForStaffInStore(
 }
 
 /**
+ * 店舗の中で、別名（読み・ローマ字など）から1人に決まればその人の表示名を返す（決まらなければ undefined）。
+ * 「かえで」は福島院の阿部楓と堀江院の谷口 楓の2人が持つので全店舗の逆引き表には載らないが、
+ * 店舗が分かれば1人に決まる。ファンくるの担当者名から一覧の行を作るときに使い、
+ * 名簿に無い名前（「カエデ」）の行ができて照合で「名簿にいない行」になるのを防ぐ（林さん了承 2026-12-16）。
+ * store は normalizeStoreName 済みの店舗名を渡す。
+ */
+export function uniqueDisplayNameInStore(store: string, stylist: string): string | undefined {
+  const key = aliasKey(stylist);
+  if (!store || !key) return undefined;
+  const hits = STAFF_ALIASES.filter(
+    (s) => s.store === store && (s.aliases.has(key) || aliasKey(s.name) === key || aliasKey(s.displayName) === key)
+  );
+  if (hits.length !== 1) return undefined;
+  return hits[0].displayName || hits[0].name;
+}
+
+/**
  * 別名 → 氏名 の逆引き表。**全店舗を通して一意な別名だけ**を載せる。
  * 例:「みか」は堀江院の西本 美華と福島院の松野 美香の両方に当たるので載せない
  *（店舗が分かる文脈では aliasesForStaff を使う。こちらは店舗が分からない場面用）。
