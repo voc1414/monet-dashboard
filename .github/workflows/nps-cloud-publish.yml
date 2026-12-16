@@ -50,14 +50,32 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/contents/$p?ref=main" > "$RUNNER_TEMP/nps-base-meta.json"
           jq -r .content "$RUNNER_TEMP/nps-base-meta.json" | base64 -d > "$RUNNER_TEMP/nps-main.json"
           curl -fsS --retry 2 -H 'Cache-Control: no-cache' "https://voc1414.github.io/monet-dashboard/nps/approved-stores.json?verify=$GITHUB_RUN_ID" > "$RUNNER_TEMP/nps-live.json"
-          node scripts/nps-cloud-publish.mjs "$RUNNER_TEMP/nps-source.json" "$RUNNER_TEMP/nps-main.json" "$RUNNER_TEMP/nps-live.json" "$RUNNER_TEMP/nps-clean.json" > "$RUNNER_TEMP/nps-result.json"
+          node scripts/nps-cloud-publish.mjs "$RUNNER_TEMP/nps-source.json" "$RUNNER_TEMP/nps-main.json" "$RUNNER_TEMP/nps-live.json" "$RUNNER_TEMP/nps-clean.json" "$RUNNER_TEMP/nps-staff.json" > "$RUNNER_TEMP/nps-result.json"
           cat "$RUNNER_TEMP/nps-result.json"
+          staff_changed=false
+          sp=client/public/nps/approved-staff.json
+          if [[ -f "$RUNNER_TEMP/nps-staff.json" ]]; then
+            if gh api "repos/$GITHUB_REPOSITORY/contents/$sp?ref=main" > "$RUNNER_TEMP/nps-staff-meta.json" 2>/dev/null; then
+              jq -r .content "$RUNNER_TEMP/nps-staff-meta.json" | base64 -d > "$RUNNER_TEMP/nps-staff-main.json"
+              staff_sha=$(jq -r .sha "$RUNNER_TEMP/nps-staff-meta.json")
+            else
+              : > "$RUNNER_TEMP/nps-staff-main.json"
+              staff_sha=
+            fi
+            cmp -s "$RUNNER_TEMP/nps-staff.json" "$RUNNER_TEMP/nps-staff-main.json" || staff_changed=true
+          fi
+          echo "staff_changed=$staff_changed"
           if [[ "$VERIFY_ONLY" == true ]]; then exit 0; fi
           if jq -e '.mainDelta > 0' "$RUNNER_TEMP/nps-result.json" >/dev/null; then
             jq -n --arg sha "$(jq -r .sha "$RUNNER_TEMP/nps-base-meta.json")" --arg payload "$(base64 -w 0 "$RUNNER_TEMP/nps-clean.json")" \
               '{message:"Refresh verified NPS store aggregates (cloud)",content:$payload,sha:$sha,branch:"main"}' > "$RUNNER_TEMP/nps-commit.json"
             gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$p" --input "$RUNNER_TEMP/nps-commit.json" --jq .commit.sha
           fi
-          if jq -e '.mainDelta > 0 or .liveDelta > 0' "$RUNNER_TEMP/nps-result.json" >/dev/null; then
+          if [[ "$staff_changed" == true ]]; then
+            jq -n --arg sha "$staff_sha" --arg payload "$(base64 -w 0 "$RUNNER_TEMP/nps-staff.json")" \
+              '{message:"Refresh verified NPS staff aggregates (cloud)",content:$payload,branch:"main"} + (if $sha == "" then {} else {sha:$sha} end)' > "$RUNNER_TEMP/nps-staff-commit.json"
+            gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$sp" --input "$RUNNER_TEMP/nps-staff-commit.json" --jq .commit.sha
+          fi
+          if [[ "$staff_changed" == true ]] || jq -e '.mainDelta > 0 or .liveDelta > 0' "$RUNNER_TEMP/nps-result.json" >/dev/null; then
             gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
           fi
