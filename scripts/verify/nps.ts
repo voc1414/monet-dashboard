@@ -34,7 +34,7 @@ import { parseStoreHistory, type StoreSpan } from "../../client/src/lib/staffSto
  */
 
 import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseStaffChoice, parseStoreName, readStaffRelease, type NpsStaffRelease } from "@/hooks/useNpsData";
 import { readApprovedStoreRelease, type NpsStoreRelease } from "@/lib/npsStoreRelease";
@@ -354,7 +354,7 @@ export async function readNpsSource(roster: RosterPerson[] | null): Promise<NpsS
 
 // ---------- 12月以降の公開集計（画面と同じファイル） ----------
 
-const NPS_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../../client/public/nps");
+const NPS_DIR = resolvePath(dirname(fileURLToPath(import.meta.url)), "../../client/public/nps");
 
 export type NpsReleaseFiles = {
   approvedStaff: NpsStaffRelease | null; provisionalStaff: NpsStaffRelease | null;
@@ -365,7 +365,7 @@ export type NpsReleaseFiles = {
 
 function readJson(name: string): { present: boolean; value: unknown } {
   try {
-    return { present: true, value: JSON.parse(readFileSync(resolve(NPS_DIR, name), "utf8")) };
+    return { present: true, value: JSON.parse(readFileSync(resolvePath(NPS_DIR, name), "utf8")) };
   } catch (e) {
     return { present: (e as NodeJS.ErrnoException)?.code !== "ENOENT", value: null };
   }
