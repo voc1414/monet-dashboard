@@ -17,6 +17,84 @@ export interface NpsRecord {
   staffComment: string;
   finishComment: string;
   review: string;
+  /** 12月以降の照合済み集計から作った点数だけの行。日時・コメント・回答IDは持たない。 */
+  aggregated?: boolean;
+}
+
+/** 回答ごとの一覧・コメント集計に使える行だけを残す（集計から作った点数だけの行を除く）。 */
+export function responseRecords<T extends { aggregated?: boolean }>(records: readonly T[]): T[] {
+  return records.filter((r) => !r.aggregated);
+}
+
+export type NpsStaffRow = { month: string; store: string; staff: string; scores: number[] };
+export type NpsStaffRelease = { version: 1; fromMonth: string; rows: NpsStaffRow[] };
+const MONTH_RE = /^20\d{2}-(0[1-9]|1[0-2])$/;
+const exactKeys = (o: object, keys: string[]) => Object.keys(o).length === keys.length && keys.every((k) => Object.hasOwn(o, k));
+const canonicalStore = (s: string) => (s.normalize("NFKC").replace(/\s/g, "") === "堀江院2nd" ? "堀江院2nd" : s);
+
+/** 公開されたスタッフ別集計（件数と点数だけ）を検査して読む。形が違えば null。export はテスト用。 */
+export function readStaffRelease(input: unknown): NpsStaffRelease | null {
+  if (!input || typeof input !== "object" || !exactKeys(input, ["version", "fromMonth", "rows"])) return null;
+  const x = input as NpsStaffRelease;
+  if (x.version !== 1 || !MONTH_RE.test(x.fromMonth) || !Array.isArray(x.rows) || x.rows.length > 5000) return null;
+  const seen = new Set<string>();
+  const rows: NpsStaffRow[] = [];
+  for (const a of x.rows) {
+    if (!a || typeof a !== "object" || !exactKeys(a, ["month", "store", "staff", "scores"])) return null;
+    if (!MONTH_RE.test(a.month) || a.month < x.fromMonth) return null;
+    if (typeof a.store !== "string" || !a.store || a.store.length > 80 || a.store !== a.store.trim() || /[<>\x00-\x1f]/.test(a.store)) return null;
+    if (typeof a.staff !== "string" || a.staff.length > 40 || a.staff !== a.staff.trim() || /[<>\x00-\x1f\x7f]/.test(a.staff)) return null;
+    if (!Array.isArray(a.scores) || a.scores.length !== 11 || !a.scores.every((n) => Number.isSafeInteger(n) && n >= 0 && n <= 100000)) return null;
+    if (a.scores.reduce((s, n) => s + n, 0) < 1) return null;
+    const store = canonicalStore(a.store);
+    const k = `${a.month}\t${store}\t${a.staff}`;
+    if (seen.has(k)) return null;
+    seen.add(k);
+    rows.push({ month: a.month, store, staff: a.staff, scores: [...a.scores] });
+  }
+  return { version: 1, fromMonth: x.fromMonth, rows };
+}
+
+/** 集計の行を、点数ごとに1件ずつの「点数だけの行」に開く。コメントは空。 */
+export function staffReleaseRecords(release: NpsStaffRelease | null): NpsRecord[] {
+  const out: NpsRecord[] = [];
+  for (const r of release?.rows ?? []) {
+    const date = `${r.month.replace("-", "/")}/01`;
+    r.scores.forEach((n, score) => {
+      for (let i = 0; i < n; i++) {
+        out.push({
+          no: "", date, storeName: r.store, storeShort: r.store, menu: "", staff: parseStaffChoice(r.staff),
+          npsScore: score, priceComment: "", spaceComment: "", staffComment: "", finishComment: "", review: "",
+          aggregated: true,
+        });
+      }
+    });
+  }
+  return out;
+}
+
+/**
+ * 前のシートの回答に、公開された集計を重ねる。集計の切替月以降は前のシートの行を捨て、
+ * 照合済み（approved）と受付中（provisional）の集計から作った点数だけの行に置き換える。
+ */
+export function mergeStaffRelease(legacy: NpsRecord[], approved: NpsStaffRelease | null, provisional: NpsStaffRelease | null): NpsRecord[] {
+  if (!approved) return legacy;
+  const from = approved.fromMonth;
+  const kept = legacy.filter((r) => r.date.slice(0, 7).replace(/\//g, "-") < from);
+  const prov = provisional && provisional.fromMonth === from ? provisional : null;
+  return [...kept, ...staffReleaseRecords(approved), ...staffReleaseRecords(prov)];
+}
+
+async function fetchStaffRelease(path: string): Promise<NpsStaffRelease | null> {
+  try {
+    const res = await fetch(import.meta.env.BASE_URL + path, { cache: "no-store", redirect: "error" });
+    if (!res.ok || !res.headers.get("content-type")?.includes("application/json")) return null;
+    const body = await res.text();
+    if (body.length > 500000) return null;
+    return readStaffRelease(JSON.parse(body));
+  } catch {
+    return null;
+  }
 }
 
 export interface StoreStats {
@@ -216,8 +294,12 @@ export function useNpsData(npsAliasMap?: Record<string, string>) {
     try {
       setLoading(true);
       setError(null);
-      const data = await fetchSheetData(npsAliasMap);
-      setRecords(data);
+      const [data, approved, provisional] = await Promise.all([
+        fetchSheetData(npsAliasMap),
+        fetchStaffRelease("nps/approved-staff.json"),
+        fetchStaffRelease("nps/provisional-staff.json"),
+      ]);
+      setRecords(mergeStaffRelease(data, approved, provisional));
       setLastUpdated(new Date());
     } catch (e: any) {
       setError(e.message || "データの取得に失敗しました");

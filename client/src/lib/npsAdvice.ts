@@ -14,6 +14,7 @@
 // ============================================================
 
 import type { NpsRecord, StoreStats } from "@/hooks/useNpsData";
+import { responseRecords } from "@/hooks/useNpsData";
 
 export interface NpsAdvice {
   summary: string;        // 総合評価の一言
@@ -154,8 +155,9 @@ export function generateStoreAdvice(
   stats: StoreStats,
   records: NpsRecord[]
 ): NpsAdvice {
-  const categories = analyzeCategoryData(records);
-  const sentiment = analyzeReviewSentiment(records);
+  // コメントの集計は、点数だけの行（12月以降の集計）を除いた回答で行う
+  const categories = analyzeCategoryData(responseRecords(records));
+  const sentiment = analyzeReviewSentiment(responseRecords(records));
   const valueDelivery = analyzeValueDelivery(stats, records);
 
   const strengths: string[] = [];

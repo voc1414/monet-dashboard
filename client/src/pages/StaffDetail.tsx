@@ -23,7 +23,7 @@ import type { PeriodSelection } from "@/components/PeriodSelector";
 import { Badge } from "@/components/ui/badge";
 import ScoreDetailModal from "@/components/ScoreDetailModal";
 import DashboardLayout from "@/components/DashboardLayout";
-import { useNpsData, filterByMonth, getAvailableMonths } from "@/hooks/useNpsData";
+import { useNpsData, filterByMonth, getAvailableMonths, responseRecords } from "@/hooks/useNpsData";
 import type { NpsRecord, StoreStats } from "@/hooks/useNpsData";
 import { getNpsClass, NPS_INDUSTRY_AVERAGE } from "@/lib/npsClass";
 import { generateStoreAdvice } from "@/lib/npsAdvice";
@@ -90,7 +90,9 @@ function NpsGauge({ score }: { score: number }) {
 }
 
 // --- Category Analysis ---
-function CategoryAnalysis({ records, field, label }: { records: NpsRecord[]; field: keyof NpsRecord; label: string }) {
+function CategoryAnalysis({ records: allRecords, field, label }: { records: NpsRecord[]; field: keyof NpsRecord; label: string }) {
+  // 12月以降の点数だけの行はコメントを持たないので、割合の分母から外す
+  const records = useMemo(() => responseRecords(allRecords), [allRecords]);
   const analysis = useMemo(() => {
     const counts: Record<string, number> = {};
     records.forEach((r) => {

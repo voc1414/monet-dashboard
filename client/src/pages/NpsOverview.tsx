@@ -18,7 +18,7 @@ import type { PeriodSelection } from "@/components/PeriodSelector";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ScoreDetailModal from "@/components/ScoreDetailModal";
 import DashboardLayout from "@/components/DashboardLayout";
-import { useNpsData, calculateStoreStats, filterByMonth, getAvailableMonths } from "@/hooks/useNpsData";
+import { useNpsData, calculateStoreStats, filterByMonth, getAvailableMonths, responseRecords } from "@/hooks/useNpsData";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { NpsRecord, StoreStats } from "@/hooks/useNpsData";
 import { generateStoreAdvice } from "@/lib/npsAdvice";
@@ -342,9 +342,10 @@ export default function NpsOverview() {
 
   // Category analysis
   const categoryAnalysis = useMemo(() => {
+    const commentRecords = responseRecords(storeRecords);
     const analyze = (field: keyof NpsRecord) => {
       const counts: Record<string, number> = {};
-      storeRecords.forEach((r) => {
+      commentRecords.forEach((r) => {
         const val = r[field] as string;
         if (!val) return;
         val.split(",").forEach((v) => {
@@ -354,7 +355,7 @@ export default function NpsOverview() {
       });
       return Object.entries(counts)
         .sort((a, b) => b[1] - a[1])
-        .map(([name, value]) => ({ name, value, pct: Math.round((value / storeRecords.length) * 100) }));
+        .map(([name, value]) => ({ name, value, pct: Math.round((value / commentRecords.length) * 100) }));
     };
     return {
       price: analyze("priceComment"),
