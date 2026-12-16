@@ -12,6 +12,7 @@ import { X } from "lucide-react";
 import { useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { NpsRecord } from "@/hooks/useNpsData";
+import { responseRecords } from "@/hooks/useNpsData";
 
 const NPS_COLORS = {
   promoter: "#2D9C8F",
@@ -86,7 +87,10 @@ function RecordCard({ r, i }: { r: NpsRecord; i: number }) {
 
 export default function ScoreDetailModal({ selectedScore, onClose, records }: ScoreDetailModalProps) {
   const open = selectedScore !== null;
-  const filteredRecords = records.filter((r) => r.npsScore === selectedScore);
+  const scoreRecords = records.filter((r) => r.npsScore === selectedScore);
+  const filteredRecords = responseRecords(scoreRecords);
+  // 12月以降の回答は件数と点数だけを公開していて、1件ずつの中身は出さない
+  const aggregatedCount = scoreRecords.length - filteredRecords.length;
 
   // Escape key handler
   const handleKeyDown = useCallback(
@@ -169,10 +173,17 @@ export default function ScoreDetailModal({ selectedScore, onClose, records }: Sc
 
             {/* Scrollable body */}
             <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-4 overscroll-contain">
+              {aggregatedCount > 0 && (
+                <p className="mb-3 text-xs text-muted-foreground">
+                  ほかに12月以降の回答が{aggregatedCount}件あります。件数と点数だけを集計していて、コメントは出していません。
+                </p>
+              )}
               {filteredRecords.length === 0 ? (
+                aggregatedCount > 0 ? null : (
                 <div className="py-8 text-center text-muted-foreground text-sm">
                   該当する回答はありません
                 </div>
+                )
               ) : (
                 <div className="space-y-2.5">
                   {filteredRecords.map((r, i) => (

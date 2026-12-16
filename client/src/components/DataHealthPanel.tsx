@@ -11,7 +11,7 @@ import { useMemo, useState } from "react";
 import { ChevronDown, AlertTriangle } from "lucide-react";
 import { useMonthlyReport } from "@/hooks/useMonthlyReport";
 import { useSalonBoardStylistData, stylistKey } from "@/hooks/useSalonBoardStylistData";
-import { useNpsData } from "@/hooks/useNpsData";
+import { useNpsData, responseRecords } from "@/hooks/useNpsData";
 import { canonicalizeStaffName, useStaffAliasVersion } from "@/lib/staffNameAlias";
 import { isRetiredStaff } from "@/lib/newBadge";
 import { STAFF_MASTER, STAFF_STATUS_REVIEW_COUNT } from "@/data/staffMaster";
@@ -101,8 +101,13 @@ export default function DataHealthPanel({ hideWhenOk: _hideWhenOk = false }: Dat
       fresh.push({ name: "月末報告書", latest: repLatest.slice(0, 10), ok, note: `${days}日前` });
       if (!ok) found.push({ kind: "データが止まっている", detail: `月末報告書が ${days}日 届いていません（最終 ${repLatest.slice(0, 10)}）` });
     }
-    const npsLatest = npsRecords.map((r) => r.date || "").sort().pop() || "";
-    if (npsLatest) {
+    // 12月以降の点数だけの行（集計）は日付を持たないので、鮮度は前のシートの回答だけで見る。
+    // 集計がある月は毎朝の点検（スタッフ別と店舗別の突き合わせ）が見張る。
+    const npsAggregated = npsRecords.some((r) => r.aggregated);
+    const npsLatest = responseRecords(npsRecords).map((r) => r.date || "").sort().pop() || "";
+    if (npsAggregated) {
+      fresh.push({ name: "NPS（口コミ）", latest: "12月以降は集計", ok: true, note: "店舗別・スタッフ別の集計を2時間ごとに更新" });
+    } else if (npsLatest) {
       const d = new Date(npsLatest.replace(/\//g, "-").slice(0, 10));
       const days = Math.floor((today.getTime() - d.getTime()) / 86400000);
       const ok = days <= STALE_DAYS;
