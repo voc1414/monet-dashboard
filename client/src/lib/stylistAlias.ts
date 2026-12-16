@@ -615,6 +615,32 @@ export function uniqueDisplayNameInStore(store: string, stylist: string): string
 }
 
 /**
+ * アンケート（NPS）の担当者名を、その店舗の名簿の人の表示名にそろえる（決まらなければ元の名前のまま）。
+ * 12月からの新しいフォームは選択肢の書き方が以前と違い、同じ人が別の行に分かれていた
+ *（岡本院「satsuki」と「Satsuki」、春日院「岡沙紀」と「Oka」、下伊福院「岡野」と「岡野 彩純」）。
+ * 回答を数える前に、店舗の中で1人に決まる名前だけを寄せる。照合（scripts/verify/nps.ts）も同じ関数を使う（林さん了承 2026-12-16）。
+ *   1. 店舗を限った打ち間違い（storeScopedDisplayName）
+ *   2. 読み・ローマ字・大文字小文字・空白の違い（uniqueDisplayNameInStore）
+ *   3. 漢字の名字だけ（2文字以上で、その店舗に当てはまる人が1人だけのとき）
+ * store は「春日院」のような短い店舗名を渡す。
+ */
+export function surveyStaffInStore(store: string, staff: string): string {
+  const raw = (staff || "").trim();
+  const st = (store || "").trim();
+  if (!raw || !st) return staff;
+  const scoped = storeScopedDisplayName(st, raw);
+  if (scoped) return scoped;
+  const unique = uniqueDisplayNameInStore(st, raw);
+  if (unique) return unique;
+  const key = aliasKey(raw);
+  if (key.length >= 2 && !isAsciiOnly(key)) {
+    const hits = STAFF_ALIASES.filter((s) => s.store === st && aliasKey(s.name).startsWith(key) && aliasKey(s.name) !== key);
+    if (hits.length === 1) return hits[0].displayName || hits[0].name;
+  }
+  return staff;
+}
+
+/**
  * 別名 → 氏名 の逆引き表。**全店舗を通して一意な別名だけ**を載せる。
  * 例:「みか」は堀江院の西本 美華と福島院の松野 美香の両方に当たるので載せない
  *（店舗が分かる文脈では aliasesForStaff を使う。こちらは店舗が分からない場面用）。

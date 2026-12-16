@@ -43,7 +43,7 @@ import { normalizeStoreKey } from "@/lib/storeKey";
 import { getReportMonth, isAfterStartDate, normalizeStoreName } from "@/hooks/useMonthlyReport";
 import { cellOf, resolveReportColumns } from "@/lib/reportColumns";
 import { isTestReportRow } from "@/lib/testDataFilter";
-import { buildReportTransferNameResolver, resolveReportRosterName } from "@/lib/stylistAlias";
+import { buildReportTransferNameResolver, resolveReportRosterName, surveyStaffInStore } from "@/lib/stylistAlias";
 import type { ItemResult } from "./compare";
 
 export const NPS_IDS = ["NPS-L1", "NPS-L2", "NPS-S1"] as const;
@@ -346,7 +346,9 @@ export async function readNpsSource(roster: RosterPerson[] | null): Promise<NpsS
   const { nps, report } = await readNpsCsvs();
   if (!nps || !report) return null;
   const release = readNpsReleaseFiles();
-  const answers = mergeReleaseAnswers(npsAnswersFromCsv(nps), release.approvedStaff, release.provisionalStaff);
+  // 画面と同じく、担当者名を店舗の中で名簿の人にそろえてから数える（useNpsData.withStaffInStore）
+  const answers = mergeReleaseAnswers(npsAnswersFromCsv(nps), release.approvedStaff, release.provisionalStaff)
+    .map((a) => ({ ...a, staff: surveyStaffInStore(a.store, a.staff) }));
   const reports = reportsFromCsv(report, normalizeStoreName);
   if (answers.length === 0 || reports.length === 0) return null;
   return { answers, reports, roster, releaseOk: npsReleaseConsistent(release) };

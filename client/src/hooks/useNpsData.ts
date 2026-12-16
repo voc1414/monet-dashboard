@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { storeNameFromMaster } from "@/lib/storeNameFromMaster";
+import { surveyStaffInStore } from "@/lib/stylistAlias";
 
 const SPREADSHEET_ID = "1xSm2poTIeRPFviVmINdWNWmLT5d9pXXL2XzWEQsxiRU";
 const SHEET_NAME = "全店舗";
@@ -284,6 +285,18 @@ export function getAvailableMonths(records: NpsRecord[]): string[] {
  * useNpsData hook — fetches NPS data from spreadsheet.
  * Accepts optional npsAliasMap from useStores() to dynamically resolve store names.
  */
+/**
+ * 担当者名を店舗の中で名簿の人の表示名にそろえる。新しいフォームの書き方違い（Oka／岡沙紀など）で
+ * 同じ人が別の行に分かれないようにする。決まらない名前はそのまま。
+ */
+export function withStaffInStore(records: NpsRecord[]): NpsRecord[] {
+  return records.map((r) => {
+    if (!r.staff) return r;
+    const staff = surveyStaffInStore(r.storeShort, r.staff);
+    return staff === r.staff ? r : { ...r, staff };
+  });
+}
+
 export function useNpsData(npsAliasMap?: Record<string, string>) {
   const [records, setRecords] = useState<NpsRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -299,7 +312,7 @@ export function useNpsData(npsAliasMap?: Record<string, string>) {
         fetchStaffRelease("nps/approved-staff.json"),
         fetchStaffRelease("nps/provisional-staff.json"),
       ]);
-      setRecords(mergeStaffRelease(data, approved, provisional));
+      setRecords(withStaffInStore(mergeStaffRelease(data, approved, provisional)));
       setLastUpdated(new Date());
     } catch (e: any) {
       setError(e.message || "データの取得に失敗しました");
