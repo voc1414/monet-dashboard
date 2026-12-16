@@ -16,6 +16,7 @@ import {
   GENERATED_ALIAS_TO_CANONICAL,
   STAFF_STORE_BY_NAME,
   storeScopedDisplayName,
+  uniqueDisplayNameInStore,
   isJoinedReadingAlias,
 } from "@/lib/stylistAlias";
 import { canonicalizeStaffName } from "@/lib/staffNameAlias";
@@ -328,7 +329,14 @@ export function normalizeStylistName(name: string): string {
  * 名簿の表示名（「Mika」）にそろえる。それ以外は normalizeStylistName と同じ＝他の店舗は今までどおり。
  */
 export function fankuruRowName(store: string, stylist: string): string {
-  return storeScopedDisplayName(store, stylist) ?? normalizeStylistName(stylist);
+  const scoped = storeScopedDisplayName(store, stylist);
+  if (scoped) return scoped;
+  const normalized = normalizeStylistName(stylist);
+  // 全店舗の逆引きで名前が変わらなかった（＝読みが他店の人とぶつかる等）ときだけ、店舗の中で1人に決まるかを見る。
+  // 例: 福島院の「カエデ」→「Kaede」（阿部楓）。全店舗で一意な名前（「カヨ」→ 齊藤 佳代 等）は今までどおり。
+  if (aliasKey(normalized) !== aliasKey(stylist.trim())) return normalized;
+  const st = normalizeStoreName(store);
+  return uniqueDisplayNameInStore(st, stylist.trim()) ?? uniqueDisplayNameInStore(st, cleanName(stylist)) ?? normalized;
 }
 
 /**
