@@ -1,5 +1,5 @@
 {
- "syncedAt": "2026-12-17T19:05:36.236Z",
+ "syncedAt": "2026-12-17T21:04:18.790Z",
  "rowCount": 127,
  "options": {
   "stage": [
@@ -116,7 +116,7 @@
    "stage": "事前ヒアリング待ち",
    "oldStatus": "",
    "dashboardTarget": false,
-   "count": 5
+   "count": 4
   },
   {
    "store": "土橋院",
@@ -674,7 +674,7 @@
    "stage": "自然辞退",
    "oldStatus": "",
    "dashboardTarget": false,
-   "count": 8
+   "count": 9
   },
   {
    "store": "堀江院",
