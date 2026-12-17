@@ -16,3 +16,8 @@ it("uses transfer dates and a same-month report without assuming historic placem
     { name: "花野 一花", displayName: "Hana", store: "B", storeHistory: "A 〜2026-10 / B 2026-11〜", ...active },
   ])).toEqual([{name:"Hana",store:"A"},{name:"Ren",store:"A"}]);
 });
+it("counts both stores in a month with a mid-month transfer", () => {
+  expect(unmatchedNpsRoster([row("Hana","A","2026-12-05"),row("Hana","B","2026-12-20"),row("Hana","A","2027-01-05")], [], [
+    { name: "花野 一花", displayName: "Hana", store: "B", storeHistory: "A 〜2026-12-11 / B 2026-12-12〜", ...active },
+  ])).toEqual([{name:"Hana",store:"A"}]);
+});
