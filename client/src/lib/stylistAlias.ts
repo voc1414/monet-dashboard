@@ -19,6 +19,8 @@
  * 検出パネルに出し、人が判断するほうが安全（データの信頼性を優先する）。
  */
 import { STAFF_MASTER } from "@/data/staffMaster";
+import { lineIdKey } from "@/lib/lineIdKey";
+import { canonicalizeStaffName, normalizeStaffKey } from "@/lib/staffNameAlias";
 
 /** ひらがな → ローマ字。1つの音に複数の綴りがある場合は全部候補にする */
 const HEPBURN: Array<[string, string[]]> = [
@@ -189,6 +191,47 @@ export function buildReportTransferNameResolver(
     if (new Set(transferred.map((old) => old.reportMonth)).size < 2) return;
     // アンケート側の名前キーと合わせる。過去の店舗・月・成績には書き込まない。
     return person.displayName || person.name;
+  };
+}
+
+type LineRosterEntry = { name: string; store: string; displayName: string; kana: string; status: string; lineIdKeys?: readonly string[] };
+
+/**
+ * 月末報告書の「LINE ユーザーID」で本人を決める（名前・ニックネームの書き方が月ごとに違っても同じ人にする）。
+ * 名簿（Notion「LINE ID」列のハッシュ）に1人だけ当たり、書かれた名前がその人の別名で表せないときだけ、
+ * その人の表示名を返す（「坂手」→「坂手芳」のような既存の正準名があればそれ）。
+ * 別名や既存の名前マッピングで表せるときは今までどおり名前の照合に任せる（結果を変えない）。
+ * 書かれた名前が同じ店舗の別の人をはっきり指すとき（代わりに送った等）は、名前を優先して何もしない。
+ */
+export function buildReportLineIdResolver(roster: readonly LineRosterEntry[] = STAFF_MASTER) {
+  const byKey = new Map<string, LineRosterEntry | null>();
+  for (const entry of roster) {
+    for (const key of entry.lineIdKeys ?? []) {
+      if (!key) continue;
+      byKey.set(key, byKey.has(key) && byKey.get(key) !== entry ? null : entry);
+    }
+  }
+  const aliasCache = new Map<LineRosterEntry, Set<string>>();
+  const aliasesOf = (entry: LineRosterEntry) => {
+    let set = aliasCache.get(entry);
+    if (!set) { set = generateAliases(entry); aliasCache.set(entry, set); }
+    return set;
+  };
+  // 既存の名前マッピング（例「石原ようこ」→「石原葉子」）も含めて、その人を指す名前か
+  const names = (entry: LineRosterEntry, typed: string, raw: string) =>
+    aliasesOf(entry).has(typed)
+    || [entry.name, entry.displayName].some((n) => n && normalizeStaffKey(n) === normalizeStaffKey(raw));
+  return (row: { name: string; lineUserId: string; storeNormalized: string }): string | undefined => {
+    if (byKey.size === 0) return;
+    const person = byKey.get(lineIdKey(row.lineUserId));
+    if (!person) return;
+    const raw = row.name.normalize("NFKC");
+    const typed = aliasKey(raw);
+    if (!typed || names(person, typed, raw)) return;
+    const other = roster.some((entry) => entry !== person && entry.store === row.storeNormalized
+      && names(entry, typed, raw));
+    if (other) return;
+    return canonicalizeStaffName(person.displayName || person.name);
   };
 }
 
