@@ -16,7 +16,7 @@ describe("surveyStaffInStore（アンケートの担当者名を店舗の中で�
     expect(surveyStaffInStore("下伊福院", "岡野")).toBe(surveyStaffInStore("下伊福院", "岡野 彩純"));
   });
   it("名簿に無い名前・別の店舗の名前はそのまま", () => {
-    expect(surveyStaffInStore("下伊福院", "草加 ゆかり")).toBe("草加 ゆかり");
+    expect(surveyStaffInStore("下伊福院", "見本 花子")).toBe("見本 花子");
     expect(surveyStaffInStore("姪浜院", "Oka")).toBe("Oka");
     expect(surveyStaffInStore("春日院", "")).toBe("");
   });
@@ -27,5 +27,11 @@ describe("surveyStaffInStore（アンケートの担当者名を店舗の中で�
     expect(out[0].staff).toBe(surveyStaffInStore("春日院", "岡沙紀"));
     expect(out[0].npsScore).toBe(10);
     expect(out[1].staff).toBe("");
+  });
+});
+
+describe("名簿に加えた人", () => {
+  it("草加 ゆかり は下伊福院の名簿の人にそろう", () => {
+    expect(surveyStaffInStore("下伊福院", "草加 ゆかり")).toBe("草加ゆかり");
   });
 });
