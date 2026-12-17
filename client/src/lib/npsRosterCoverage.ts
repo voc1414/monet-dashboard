@@ -1,5 +1,5 @@
 import { npsStaffKey } from "@/lib/npsStaffMatch";
-import { staffStoreAtMonth } from "@/lib/staffStoreHistory";
+import { staffStoresAtMonth } from "@/lib/staffStoreHistory";
 
 type Answer = { staff: string; storeShort: string; date: string };
 type Report = { name: string; nickname?: string; storeNormalized: string; reportMonth: string };
@@ -26,9 +26,8 @@ export function unmatchedNpsRoster(records: readonly Answer[], reports: readonly
       keys = new Set();
       for (const p of roster) {
         if (p.status === "retired" && p.retiredMonth && p.retiredMonth <= month) continue;
-        const at = staffStoreAtMonth(p, month);
-        if (!at) continue;
-        for (const n of [p.name,p.displayName]) if (n.trim()) keys.add(npsStaffKey(n, at));
+        for (const at of staffStoresAtMonth(p, month))
+          for (const n of [p.name,p.displayName]) if (n.trim()) keys.add(npsStaffKey(n, at));
       }
       byMonth.set(month, keys);
     }

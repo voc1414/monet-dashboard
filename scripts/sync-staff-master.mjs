@@ -164,13 +164,13 @@ if (missing.length) {
 
 }
 // 書き方の検知: 店舗の履歴は「店舗 開始月〜終了月」を「/」でつなぐ。読めない行は警告だけ（写しには書き出す。照合が不一致で知らせる）
-const HISTORY_PART = /^\S+ (\d{4}-\d{2})? ?[〜~] ?(\d{4}-\d{2})?$/;
+const HISTORY_PART = /^\S+ (\d{4}-\d{2}(?:-\d{2})?)? ?[〜~] ?(\d{4}-\d{2}(?:-\d{2})?)?$/;
 const badHistory = staff.filter(
   (s) => s.storeHistory && !s.storeHistory.split(/ ?[/／] ?/).every((part) => HISTORY_PART.test(part.trim()) && /\d/.test(part))
 );
 if (badHistory.length) {
   console.warn(`⚠ 店舗の履歴が読めない ${badHistory.length}名: ${badHistory.map((s) => s.name).join(", ")}`);
-  console.warn('  → 例「土橋院 〜2026-11 / 本通り院 2026-12〜」の形で書いてください。');
+  console.warn('  → 例「土橋院 〜2026-11 / 本通り院 2026-12〜」の形で書いてください（月の途中なら「〜2026-12-11 / 本通り院 2026-12-12〜」）。');
 }
 // 取りこぼしの検知: かなが無い人は、ローマ字・かな表記の担当者名で当たらなくなる
 const noKana = staff.filter((s) => !/^[ぁ-んー]+ [ぁ-んー]+$/.test(s.kana));

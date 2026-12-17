@@ -40,6 +40,16 @@ describe("店舗の履歴の読み方", () => {
     expect(parseStoreHistory("土橋院 〜")).toBeNull();
     expect(parseStoreHistory("土橋院 2026-12〜2026-11")).toBeNull();
   });
+
+  it("月の途中の異動は日付まで読める", () => {
+    expect(parseStoreHistory("土橋院 〜2026-12-11 / 本通り院 2026-12-12〜")).toEqual([
+      { store: "土橋院", from: null, to: "2026-12-11" },
+      { store: "本通り院", from: "2026-12-12", to: null },
+    ]);
+    expect(parseStoreHistory("土橋院 〜2026-12-12 / 本通り院 2026-12-12〜")).toBeNull();
+    expect(parseStoreHistory("土橋院 〜2026-12 / 本通り院 2026-12-12〜")).toBeNull();
+    expect(parseStoreHistory("土橋院 2026-12-20〜2026-12-01")).toBeNull();
+  });
 });
 
 describe("NPS照合：店舗の履歴で、その月にいた店を決める", () => {
@@ -74,6 +84,12 @@ describe("NPS照合：店舗の履歴で、その月にいた店を決める", (
     const bad = { ...source, roster: [{ ...roster[0], storeHistory: "土橋院→本通り院" }, roster[1], roster[2]] };
     const r = evaluateNps(bad, screenOf(good()));
     expect(r.items.every((i) => i.status === "mismatch")).toBe(true);
+  });
+  it("月の途中で移った月は、前の店と次の店の両方の行が名簿の人に当たる", () => {
+    const mid = { ...source, roster: [{ ...roster[0], storeHistory: "土橋院 〜2026-12-11 / 本通り院 2026-12-12〜" }, roster[1], roster[2]] };
+    const v = good(); v["2026-12"].push(row("Satsu", "土橋院", 1, "100")); v.all[0] = row("Satsu", "土橋院", 3, "100");
+    const r = evaluateNps({ ...mid, answers: [...answers, { month: "2026-12", store: "土橋院", staff: "Satsu", score: 10 }] }, screenOf(v));
+    expect(r.problems).toEqual([]);
   });
   it("店舗の履歴が空の人は今までどおり名簿の店舗で見る", () => {
     const plain = { ...source, roster: [{ ...roster[0], storeHistory: "" }, roster[1], roster[2]] };

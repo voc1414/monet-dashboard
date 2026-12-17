@@ -1,4 +1,4 @@
-import { parseStoreHistory, type StoreSpan } from "../../client/src/lib/staffStoreHistory";
+import { parseStoreHistory, spanCoversMonth, type StoreSpan } from "../../client/src/lib/staffStoreHistory";
 /**
  * NPS の照合（NPS-L1 / NPS-L2 / NPS-S1）。2026-11-30 林さん「自動照合まだなの?」（21:34）。
  *
@@ -197,10 +197,11 @@ type Ctx = {
 export { parseStoreHistory } from "../../client/src/lib/staffStoreHistory";
 /** その月にその人がいた店（名寄せキー） */
 function storeAt(ctx: Ctx, p: RosterPerson, month: string): Set<string> {
-  for (const span of ctx.historyOf.get(p) ?? []) {
-    if ((span.from === null || span.from <= month) && (span.to === null || month <= span.to)) return new Set([span.store]);
-  }
-  return new Set([sk(p.store)]);
+  const spans = ctx.historyOf.get(p) ?? [];
+  if (spans.length === 0) return new Set([sk(p.store)]);
+  // 月の途中で移った月は両方の店。履歴があってどの区間にもかからない月は、今の店とみなす（従来どおり）
+  const hit = spans.filter((span) => spanCoversMonth(span, month)).map((span) => span.store);
+  return new Set(hit.length ? hit : [sk(p.store)]);
 }
 
 /** 全期間：どれかの月にその人がいた店 */
