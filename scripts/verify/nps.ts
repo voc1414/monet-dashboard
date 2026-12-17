@@ -43,7 +43,7 @@ import { normalizeStoreKey } from "@/lib/storeKey";
 import { getReportMonth, isAfterStartDate, normalizeStoreName } from "@/hooks/useMonthlyReport";
 import { cellOf, resolveReportColumns } from "@/lib/reportColumns";
 import { isTestReportRow } from "@/lib/testDataFilter";
-import { buildReportTransferNameResolver, resolveReportRosterName, surveyStaffInStore } from "@/lib/stylistAlias";
+import { buildReportLineIdResolver, buildReportTransferNameResolver, resolveReportRosterName, surveyStaffInStore } from "@/lib/stylistAlias";
 import type { ItemResult } from "./compare";
 
 export const NPS_IDS = ["NPS-L1", "NPS-L2", "NPS-S1"] as const;
@@ -130,10 +130,12 @@ export function reportsFromCsv(text: string, shortStore: (raw: string) => string
   });
   // Identifiers stay in memory solely to resolve verified prior submissions.
   const resolveTransfer = buildReportTransferNameResolver(raw);
+  // 画面と同じ順: LINE ユーザーIDで本人が決まればそれを使い、決まらなければ名前で照合する
+  const resolveByLine = buildReportLineIdResolver();
   return raw.map((row) => {
     const alias = canonicalizeStaffName(row.name);
-    const name = alias !== row.name ? alias :
-      resolveReportRosterName(row.name, row.lineName, row.storeNormalized) ?? resolveTransfer(row) ?? row.name;
+    const name = resolveByLine(row) ?? (alias !== row.name ? alias :
+      resolveReportRosterName(row.name, row.lineName, row.storeNormalized) ?? resolveTransfer(row) ?? row.name);
     return { month: row.reportMonth, store: row.storeNormalized, name };
   });
 }

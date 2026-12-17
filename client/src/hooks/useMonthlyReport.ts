@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { storeNameFromMaster } from "@/lib/storeNameFromMaster";
 import { registerNewStoresFromReports, isRetiredStaff } from "@/lib/newBadge";
 import { canonicalizeStaffName, useStaffAliasVersion } from "@/lib/staffNameAlias";
-import { buildReportTransferNameResolver, resolveReportRosterName } from "@/lib/stylistAlias";
+import { buildReportLineIdResolver, buildReportTransferNameResolver, resolveReportRosterName } from "@/lib/stylistAlias";
 import { isTestReportRow } from "@/lib/testDataFilter";
 import { setReportNicknames, parseReportNickname } from "@/lib/staffDisplayName";
 import { resolveReportColumns, cellOf, type ReportColumnIssue, type ReportColumnKey } from "@/lib/reportColumns";
@@ -326,12 +326,16 @@ export function useMonthlyReport() {
   const rawData = useMemo(() => {
     void aliasVersion; // 依存: エイリアスマップ更新で再計算
     const resolveTransfer = buildReportTransferNameResolver(parsedReports);
+    // LINE ユーザーIDが名簿（Notion「LINE ID」）の1人に当たれば、書かれた名前が違ってもその人にする。
+    // 当たらない・名前でもう本人と分かるときは、今までの名前の照合に任せる。
+    const resolveByLine = buildReportLineIdResolver();
     const canonicalized = parsedReports.map((row) => {
       const { sourceLineName, sourceAnswererId: _sourceAnswererId, ...report } = row;
+      const byLine = resolveByLine(row);
       const alias = canonicalizeStaffName(report.name);
-      const name = alias !== report.name ? alias
+      const name = byLine ?? (alias !== report.name ? alias
         : resolveReportRosterName(report.name, sourceLineName, report.storeNormalized)
-          ?? resolveTransfer(row) ?? report.name;
+          ?? resolveTransfer(row) ?? report.name);
       return name === report.name ? report : { ...report, name };
     });
     const deduped = deduplicateReports(canonicalized);

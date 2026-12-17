@@ -22,7 +22,8 @@
  *                   "進捗": "入社済", "退職月": null } ] }
  *   「ダッシュボード対象」の絞り込みは読み出し側で済ませておく（rows は対象者のみ）。
  *
- * 読み取る列は名前・店舗・サロンボード表示名・かな・退職月・採用・在籍・進捗。
+ * 読み取る列は名前・店舗・サロンボード表示名・かな・退職月・採用・在籍・進捗・店舗の履歴・LINE ID。
+ * LINE ID（monet本部LINEのLINEユーザーID）は公開リポジトリに書かないよう、SHA-256 の先頭16文字（lineIdKeys）だけ出す。
  * 写しとして出す列は従来どおり（name / store / displayName / kana / status / retiredMonth）。
  * 採用・在籍（空欄のみ進捗で補完）と進捗の退職判定が矛盾するときは前回の確定表示を維持する。
  * 履歴書・労働契約書・雇用形態は人事の正本なので取得しない。
@@ -37,6 +38,7 @@ import { writeFileSync, readFileSync, existsSync } from "node:fs";
 import { indexPublishedStaff, publishedStaffFromMirror, resolveStaffEmployment, staffIdentityKey } from "./lib/staffEmployment.mjs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
+import { lineIdKeysOf } from "./lib/lineIdKey.mjs";
 
 const DATABASE_ID = "2dfab44d3cb98031a890e8de4ed0d1ff";
 const NOTION_VERSION = "2022-06-28";
@@ -127,6 +129,7 @@ async function readRows() {
       進捗: props["進捗"]?.select?.name ?? "",
       退職月: plain(props["退職月"]) || null,
       店舗の履歴: plain(props["店舗の履歴"]),
+      "LINE ID": plain(props["LINE ID"]),
     };
   });
 }
@@ -151,7 +154,9 @@ const staff = rows
     if (!name || !status) return null;
     // 店舗を移った人だけ。例「土橋院 〜2026-11 / 本通り院 2026-12〜」（空なら書き出さない）
     const storeHistory = (r["店舗の履歴"] ?? "").replace(/[\s　]+/g, " ").trim();
-    return { name, store, displayName, kana, status, retiredMonth, storeHistory };
+    // LINE ID は照合キー（ハッシュ）にしてから写す。IDそのものは書き出さない
+    const lineIdKeys = lineIdKeysOf(r["LINE ID"]);
+    return { name, store, displayName, kana, status, retiredMonth, storeHistory, lineIdKeys };
   })
   .filter(Boolean)
   .sort((a, b) => a.store.localeCompare(b.store, "ja") || a.name.localeCompare(b.name, "ja"));
@@ -223,6 +228,11 @@ export type StaffMasterEntry = {
   retiredMonth: string | null;
   /** 店舗を移った人だけ。Notion「店舗の履歴」（例「土橋院 〜2026-11 / 本通り院 2026-12〜」） */
   storeHistory?: string;
+  /**
+   * Notion「LINE ID」（monet本部LINEの本人のLINEユーザーID）の照合キー。公開リポジトリなのでIDそのものは書かず、
+   * SHA-256 の先頭16文字だけを持つ（lib/lineIdKey.ts）。月末報告書の名前が月ごとに違っても同じ人にするために使う。
+   */
+  lineIdKeys?: string[];
 };
 
 export const STAFF_STATUS_REVIEW_COUNT = ${conflicts};
@@ -237,7 +247,9 @@ ${staff
         s.kana
       )}, status: ${j(s.status)}, retiredMonth: ${
         s.retiredMonth ? j(s.retiredMonth) : "null"
-      }${s.storeHistory ? `, storeHistory: ${j(s.storeHistory)}` : ""} },`
+      }${s.storeHistory ? `, storeHistory: ${j(s.storeHistory)}` : ""}${
+        s.lineIdKeys.length ? `, lineIdKeys: [${s.lineIdKeys.map(j).join(", ")}]` : ""
+      } },`
   )
   .join("\n")}
 ];
