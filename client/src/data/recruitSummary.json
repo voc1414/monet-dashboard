@@ -1,5 +1,5 @@
 {
- "syncedAt": "2026-12-17T01:04:13.533Z",
+ "syncedAt": "2026-12-17T03:14:49.104Z",
  "rowCount": 127,
  "options": {
   "stage": [
@@ -155,15 +155,6 @@
    "count": 1
   },
   {
-   "store": "本通り院",
-   "hope": "",
-   "employment": "正社員",
-   "stage": "事前ヒアリング待ち",
-   "oldStatus": "事前ヒアリング済み",
-   "dashboardTarget": false,
-   "count": 1
-  },
-  {
    "store": "楽々園院",
    "hope": "本通り院",
    "employment": "時短正社員",
@@ -214,6 +205,15 @@
    "employment": "",
    "stage": "事前ヒアリング済み",
    "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "本通り院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "事前ヒアリング済み",
+   "oldStatus": "事前ヒアリング済み",
    "dashboardTarget": false,
    "count": 1
   },
