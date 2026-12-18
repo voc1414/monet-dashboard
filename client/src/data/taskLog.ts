@@ -2,9 +2,16 @@
 import type { TaskLogEntry } from "@/lib/taskSummary";
 
 /** この写しを作った時刻。画面の判定はこの時刻を「いま」として行う */
-export const TASK_LOG_SYNCED_AT = "2026-12-18T08:46:34.024Z";
+export const TASK_LOG_SYNCED_AT = "2026-12-18T11:35:31.600Z";
 
 export const TASK_LOG: TaskLogEntry[] = [
+  {
+    "at": "2026-12-18T20:07:00.000+09:00",
+    "task": "HPBブログ 予約登録",
+    "result": "エラー",
+    "count": 32,
+    "reason": "予約済32／失敗1（対象33本） — 堀江院 2026-12-20 08:15 【堀江/髪質改善/白髪染め】染めた後の20〜30日: 確認画面にタイトルが無い（入力エラーの可能性）"
+  },
   {
     "at": "2026-12-18T13:30:00.000+09:00",
     "task": "口コミ返信",
