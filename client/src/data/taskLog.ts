@@ -2,7 +2,7 @@
 import type { TaskLogEntry } from "@/lib/taskSummary";
 
 /** この写しを作った時刻。画面の判定はこの時刻を「いま」として行う */
-export const TASK_LOG_SYNCED_AT = "2026-12-18T04:34:31.613Z";
+export const TASK_LOG_SYNCED_AT = "2026-12-18T08:46:34.024Z";
 
 export const TASK_LOG: TaskLogEntry[] = [
   {
