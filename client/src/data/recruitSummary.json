@@ -1,6 +1,6 @@
 {
- "syncedAt": "2026-12-17T23:04:14.348Z",
- "rowCount": 127,
+ "syncedAt": "2026-12-18T01:00:17.797Z",
+ "rowCount": 129,
  "options": {
   "stage": [
    "事前ヒアリング待ち",
@@ -128,9 +128,27 @@
    "count": 1
   },
   {
+   "store": "堀江院2nd",
+   "hope": "",
+   "employment": "日短正社員",
+   "stage": "事前ヒアリング待ち",
+   "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
    "store": "福島院",
    "hope": "福島院",
    "employment": "",
+   "stage": "事前ヒアリング待ち",
+   "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "芦屋",
+   "hope": "",
+   "employment": "パート",
    "stage": "事前ヒアリング待ち",
    "oldStatus": "",
    "dashboardTarget": false,
