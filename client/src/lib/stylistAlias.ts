@@ -294,6 +294,8 @@ const STORE_SCOPED_EXCEPTIONS: Array<{ store: string; name: string; alias: strin
   // 書かれている（林さん 2026-12-20「写しを合わせる」）。氏名・かなからは導けないので、春日院の担当者欄にだけ当てる
   { store: "春日院", name: "山田さやか", alias: "山田 沙也香" },
   { store: "春日院", name: "水城ひろ子", alias: "水城 ヒロ子" },
+  // 山田さやかは 2026-10 まで姪浜院（店舗の履歴）。姪浜院のころの回答・ファンくるも旧表示名なので、姪浜院にも当てる
+  { store: "姪浜院", name: "山田さやか", alias: "山田 沙也香" },
 ];
 /** 店舗を限った別名のキー（全店舗の逆引き表から外すため） */
 const STORE_SCOPED_KEYS = new Set(STORE_SCOPED_EXCEPTIONS.map((e) => aliasKey(e.alias)));
@@ -308,7 +310,8 @@ export function storeScopedDisplayName(store: string, stylist: string): string |
   const st = (store || "").trim();
   const e = STORE_SCOPED_EXCEPTIONS.find((x) => x.store === st && aliasKey(x.alias) === key);
   if (!e) return undefined;
-  const m = STAFF_MASTER.find((s) => s.name === e.name && s.store === e.store);
+  // 異動した人は前の店舗の別名も持つので、名簿の今の店舗と違っても氏名で引く
+  const m = STAFF_MASTER.find((s) => s.name === e.name && s.store === e.store) ?? STAFF_MASTER.find((s) => s.name === e.name);
   return m ? m.displayName || m.name : undefined;
 }
 
