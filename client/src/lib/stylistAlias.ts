@@ -290,6 +290,10 @@ const STORE_SCOPED_EXCEPTIONS: Array<{ store: string; name: string; alias: strin
   // 堀江院2ndの「Akiko」（NPS・ファンくる）は退職した池内 亜希子（表示名 Aki）（林さん確認 2026-11-30 19:26「そう」）。
   // 堀江院の Akiko（小池明子・在籍）とは別人なので、堀江院2ndだけに当てる
   { store: "堀江院2nd", name: "池内 亜希子", alias: "Akiko" },
+  // 春日院の旧表示名。2026-12-19 に Notion の表示名がローマ字（Yamada・Mizuki）に変わり、それ以前のアンケートは旧表示名で
+  // 書かれている（林さん 2026-12-20「写しを合わせる」）。氏名・かなからは導けないので、春日院の担当者欄にだけ当てる
+  { store: "春日院", name: "山田さやか", alias: "山田 沙也香" },
+  { store: "春日院", name: "水城ひろ子", alias: "水城 ヒロ子" },
 ];
 /** 店舗を限った別名のキー（全店舗の逆引き表から外すため） */
 const STORE_SCOPED_KEYS = new Set(STORE_SCOPED_EXCEPTIONS.map((e) => aliasKey(e.alias)));
