@@ -35,3 +35,10 @@ describe("名簿に加えた人", () => {
     expect(surveyStaffInStore("下伊福院", "草加 ゆかり")).toBe("草加ゆかり");
   });
 });
+
+describe("異動した人の前の店舗の旧表示名", () => {
+  it("山田さやかの姪浜院のころの「山田 沙也香」は、姪浜院の中だけ今の表示名にそろう", () => {
+    expect(surveyStaffInStore("姪浜院", "山田 沙也香")).toBe(surveyStaffInStore("春日院", "Yamada"));
+    expect(surveyStaffInStore("下伊福院", "山田 沙也香")).toBe("山田 沙也香");
+  });
+});
