@@ -25,8 +25,8 @@ describe("店舗を限った打ち間違い（福島院 miki → 松野 美香�
 });
 
 describe("名簿の店舗（Notion 2026-11-30 17:22 に変更）", () => {
-  it("山田さやか（山田 沙也香）は春日院。姪浜院の在籍者には居ない", () => {
+  it("山田さやか（表示名 Yamada）は春日院。姪浜院の在籍者には居ない", () => {
     const e = STAFF_MASTER.filter((s) => s.name === "山田さやか");
-    expect(e).toEqual([expect.objectContaining({ store: "春日院", displayName: "山田 沙也香", status: "active" })]);
+    expect(e).toEqual([expect.objectContaining({ store: "春日院", displayName: "Yamada", status: "active" })]);
   });
 });
