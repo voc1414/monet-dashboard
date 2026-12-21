@@ -1,6 +1,6 @@
 {
- "syncedAt": "2026-12-20T23:04:13.288Z",
- "rowCount": 127,
+ "syncedAt": "2026-12-21T01:04:18.441Z",
+ "rowCount": 128,
  "options": {
   "stage": [
    "事前ヒアリング待ち",
@@ -46,6 +46,15 @@
   ]
  },
  "cells": [
+  {
+   "store": "福島院",
+   "hope": "",
+   "employment": "",
+   "stage": "",
+   "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 1
+  },
   {
    "store": "",
    "hope": "",
