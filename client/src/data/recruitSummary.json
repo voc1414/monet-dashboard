@@ -1,5 +1,5 @@
 {
- "syncedAt": "2026-12-22T23:04:15.898Z",
+ "syncedAt": "2026-12-23T00:34:41.003Z",
  "rowCount": 128,
  "options": {
   "stage": [
@@ -231,15 +231,6 @@
    "hope": "",
    "employment": "パート",
    "stage": "事前ヒアリング済み",
-   "oldStatus": "",
-   "dashboardTarget": false,
-   "count": 1
-  },
-  {
-   "store": "芦屋",
-   "hope": "",
-   "employment": "パート",
-   "stage": "事前ヒアリング済み",
    "oldStatus": "事前ヒアリング待ち",
    "dashboardTarget": false,
    "count": 1
@@ -250,6 +241,15 @@
    "employment": "日短正社員B",
    "stage": "事前ヒアリング済み",
    "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "芦屋",
+   "hope": "芦屋院",
+   "employment": "パート",
+   "stage": "事前ヒアリング済み",
+   "oldStatus": "内定済み未契約",
    "dashboardTarget": false,
    "count": 1
   },
