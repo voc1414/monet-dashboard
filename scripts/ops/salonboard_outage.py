@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 JST = ZoneInfo("Asia/Tokyo")
 
 
-def assess(csv_text, expected_stores, now, heartbeat="unknown", retries=0, required_aliases=None, confirmed_closed_by_date=None):
+def assess(csv_text, expected_stores, now, heartbeat="unknown", retries=0, required_aliases=None, confirmed_closed_by_date=None, no_sales_by_date=None):
     """Use approved coverage inventory only: don't infer expected stores from stale data.
 
     heartbeat: independent evidence for the current day: unknown, success,
@@ -26,10 +26,14 @@ def assess(csv_text, expected_stores, now, heartbeat="unknown", retries=0, requi
     day = local.date() - timedelta(days=1)
     roster = set(expected_stores)
     closed = set((confirmed_closed_by_date or {}).get(day.isoformat(), ()))
-    expected = roster - closed
+    # Stores whose zero-transaction day was proven by reconciling two monthly totals
+    # (salonboard_no_sales.mjs). Counted apart from approved closures.
+    no_sales = set((no_sales_by_date or {}).get(day.isoformat(), ())) - closed
+    expected = roster - closed - no_sales
     aliases = required_aliases or {}
     result = {"expected_date": day.isoformat(), "heartbeat": heartbeat,
               "expected_store_count": len(expected), "confirmed_closed_store_count": len(closed & roster),
+              "no_sales_verified_store_count": len(no_sales & roster),
               "covered_store_count": None, "missing_store_count": None,
               "latest_store_date": None, "duplicate_store_date_rows": 0,
               "invalid_date_rows": 0}
@@ -37,8 +41,11 @@ def assess(csv_text, expected_stores, now, heartbeat="unknown", retries=0, requi
         return {**result, "status": status, "recommended_action": action}
     if local.time() < time(8, 30):
         return finish("not_due", "wait_for_grace_period")
-    if not roster or "" in roster or closed - roster:
+    if not roster or "" in roster or closed - roster or no_sales - roster:
         return finish("coverage_unconfigured", "verify_expected_roster")
+    if not expected and no_sales:
+        # A zero-transaction day is only provable next to stores that did report.
+        return finish("missing_target_date", "verify_extractor_health")
     if not expected:
         result.update(covered_store_count=0, missing_store_count=0)
         return finish("all_confirmed_closed", "none")
@@ -106,7 +113,8 @@ def main():
     with open(args.fixture, encoding="utf-8") as stream:
         data = stream.read()
     result = assess(data, profile["expected_stores"], datetime.fromisoformat(args.clock),
-                    args.heartbeat, args.retries, profile.get("aliases"), profile.get("confirmed_closed_by_date"))
+                    args.heartbeat, args.retries, profile.get("aliases"), profile.get("confirmed_closed_by_date"),
+                    profile.get("no_sales_by_date"))
     print(json.dumps(result, ensure_ascii=False))
     return 0 if result["status"] in {"coverage_complete", "not_due", "all_confirmed_closed"} else 1
 

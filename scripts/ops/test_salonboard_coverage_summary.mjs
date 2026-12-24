@@ -23,3 +23,11 @@ test("no rows and no source are distinct results", () => {
   assert.match(coverageSummary({status:"missing_target_date"}), /前日分の客数行がありません/);
   assert.match(coverageSummary({status:"not_due"}), /まだ判定時刻前/);
 });
+test("a store without a row is named with its verdict, and unknown names or verdicts are dropped", () => {
+  const s = coverageSummary({status:"partial_coverage", expected_date:"2026-12-22", missing_stores:[
+    {store:"堀江院2nd", verdict:"sales_differ"}, {store:"春日院", verdict:"no_sales"},
+    {store:"<bad>", verdict:"no_sales"}, {store:"堀江院", verdict:"toString"}]});
+  assert.match(s, /堀江院2nd…取り漏れの疑い/);
+  assert.match(s, /春日院…会計0件の日/);
+  assert.doesNotMatch(s, /<bad>|堀江院…/);
+});
