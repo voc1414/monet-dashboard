@@ -1,5 +1,5 @@
 {
- "syncedAt": "2026-12-24T04:34:38.795Z",
+ "syncedAt": "2026-12-24T07:04:17.144Z",
  "rowCount": 128,
  "options": {
   "stage": [
@@ -254,6 +254,15 @@
    "count": 1
   },
   {
+   "store": "下伊福院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "仮入社",
+   "oldStatus": "内定済み未契約",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
    "store": "堀江院2nd",
    "hope": "",
    "employment": "パート",
@@ -296,33 +305,6 @@
    "stage": "仮入社",
    "oldStatus": "事前ヒアリング済み",
    "dashboardTarget": true,
-   "count": 1
-  },
-  {
-   "store": "群馬",
-   "hope": "",
-   "employment": "時短正社員",
-   "stage": "仮入社",
-   "oldStatus": "事前ヒアリング済み",
-   "dashboardTarget": false,
-   "count": 1
-  },
-  {
-   "store": "下伊福院",
-   "hope": "",
-   "employment": "正社員",
-   "stage": "入社前",
-   "oldStatus": "内定済み契約完了",
-   "dashboardTarget": true,
-   "count": 1
-  },
-  {
-   "store": "下伊福院",
-   "hope": "",
-   "employment": "正社員",
-   "stage": "入社前",
-   "oldStatus": "内定済み未契約",
-   "dashboardTarget": false,
    "count": 1
   },
   {
@@ -659,11 +641,29 @@
    "count": 2
   },
   {
+   "store": "下伊福院",
+   "hope": "",
+   "employment": "正社員",
+   "stage": "内定済み契約完了",
+   "oldStatus": "内定済み契約完了",
+   "dashboardTarget": true,
+   "count": 1
+  },
+  {
    "store": "群馬",
    "hope": "",
    "employment": "パート",
    "stage": "内定済み未契約",
    "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "群馬",
+   "hope": "",
+   "employment": "時短正社員",
+   "stage": "内定済み未契約",
+   "oldStatus": "事前ヒアリング済み",
    "dashboardTarget": false,
    "count": 1
   },
