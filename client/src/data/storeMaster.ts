@@ -32,7 +32,7 @@ export type StoreMasterEntry = {
 };
 
 export const STORE_MASTER: StoreMasterEntry[] = [
-  { name: "堀江院", area: "大阪エリア", openedOn: "2023-05-17", seats: 3, idealStaff: null, idealPart: null },
+  { name: "堀江院", area: "大阪エリア", openedOn: "2023-05-17", seats: 3, idealStaff: 3, idealPart: 1 },
   { name: "楽々園院", area: "広島エリア", openedOn: "2024-12-06", seats: 4, idealStaff: null, idealPart: null },
   { name: "姪浜院", area: "福岡エリア", openedOn: "2025-06-30", seats: 4, idealStaff: null, idealPart: null },
   { name: "堀江院2nd", area: "大阪エリア", openedOn: "2025-10-28", seats: 6, idealStaff: null, idealPart: null },
