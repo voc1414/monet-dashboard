@@ -12,3 +12,16 @@ The optional `confirmed_closed_by_date` profile object maps exact business dates
 after establishing closure from an independent dated record, never from
 missing rows, 0 values, booking availability, or recent weekday patterns.
 An all-closed date has a dedicated status and is not an extraction success.
+
+`no_sales_by_date` is separate from approved closures. The extractor writes no
+row for a store without a transaction that day, so a missing row alone is
+ambiguous. When, and only when, a store has no row, the runner compares that
+store's net sales for the month in `sales_summary` (summed from the same detail
+CSV as `daily_new`) with `store_official` (Salon Board's own monthly page, read
+store by store). An exact match means no transaction is missing from the detail,
+so the day had zero transactions; any difference, unreadable total, or a day on
+which no store reported still fails. Visitor counts are not compared: the two
+sources count differently by a few even in complete months. The result does not
+say whether the store was closed. Limit: a row lost between the detail CSV and
+`daily_new` is not visible here, because both totals would still match.
+Store labels are resolved from the store master, not from a hand-written list.

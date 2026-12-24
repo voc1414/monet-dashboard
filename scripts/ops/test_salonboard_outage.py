@@ -74,3 +74,25 @@ class DatedClosureTest(unittest.TestCase):
                         confirmed_closed_by_date={"2026-12-02": ["A"]})
         self.assertEqual(result["status"], "all_confirmed_closed")
         self.assertEqual(result["covered_store_count"], 0)
+
+class NoSalesTest(unittest.TestCase):
+    AT = datetime.fromisoformat("2026-12-03T09:00:00+09:00")
+    SOURCE = "店舗,日付,客数\nA,2026-12-02,3\n"
+
+    def test_verified_no_sales_is_counted_apart_from_closure(self):
+        result = assess(self.SOURCE, ["A", "B"], self.AT, "success", no_sales_by_date={"2026-12-02": ["B"]})
+        self.assertEqual(result["status"], "coverage_complete")
+        self.assertEqual((result["no_sales_verified_store_count"], result["confirmed_closed_store_count"]), (1, 0))
+
+    def test_no_sales_for_another_day_or_another_store_does_not_mask_a_gap(self):
+        for by_date in ({"2026-12-01": ["B"]}, {"2026-12-02": ["C"]}):
+            result = assess(self.SOURCE, ["A", "B", "C"], self.AT, "success", no_sales_by_date=by_date)
+            self.assertEqual(result["status"], "partial_coverage")
+
+    def test_every_store_without_sales_is_not_success(self):
+        result = assess(self.SOURCE, ["A"], self.AT, "success", no_sales_by_date={"2026-12-02": ["A"]})
+        self.assertEqual(result["status"], "missing_target_date")
+
+    def test_unknown_store_is_a_configuration_error(self):
+        result = assess(self.SOURCE, ["A"], self.AT, "success", no_sales_by_date={"2026-12-02": ["Z"]})
+        self.assertEqual(result["status"], "coverage_unconfigured")
