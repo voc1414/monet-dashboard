@@ -1,5 +1,5 @@
 {
- "syncedAt": "2026-12-24T12:40:38.764Z",
+ "syncedAt": "2026-12-24T13:04:17.489Z",
  "rowCount": 119,
  "options": {
   "stage": [
@@ -42,7 +42,9 @@
    "群馬",
    "岡山新店",
    "本通り院",
-   "芦屋"
+   "芦屋",
+   "高崎院",
+   "芦屋院"
   ]
  },
  "cells": [
@@ -110,24 +112,6 @@
    "count": 1
   },
   {
-   "store": "",
-   "hope": "その他",
-   "employment": "",
-   "stage": "事前ヒアリング待ち",
-   "oldStatus": "",
-   "dashboardTarget": false,
-   "count": 2
-  },
-  {
-   "store": "堀江院2nd",
-   "hope": "その他",
-   "employment": "日短正社員",
-   "stage": "事前ヒアリング待ち",
-   "oldStatus": "",
-   "dashboardTarget": false,
-   "count": 1
-  },
-  {
    "store": "福島院",
    "hope": "福島院",
    "employment": "",
@@ -137,6 +121,15 @@
    "count": 1
   },
   {
+   "store": "高崎院",
+   "hope": "その他",
+   "employment": "",
+   "stage": "事前ヒアリング待ち",
+   "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 2
+  },
+  {
    "store": "",
    "hope": "その他",
    "employment": "時短正社員A",
@@ -182,7 +175,7 @@
    "count": 1
   },
   {
-   "store": "芦屋",
+   "store": "芦屋院",
    "hope": "岡本院",
    "employment": "パート",
    "stage": "事前ヒアリング済み",
@@ -191,7 +184,7 @@
    "count": 1
   },
   {
-   "store": "芦屋",
+   "store": "芦屋院",
    "hope": "福島院",
    "employment": "日短正社員B",
    "stage": "事前ヒアリング済み",
@@ -200,7 +193,7 @@
    "count": 1
   },
   {
-   "store": "芦屋",
+   "store": "芦屋院",
    "hope": "芦屋院",
    "employment": "パート",
    "stage": "事前ヒアリング済み",
@@ -236,6 +229,15 @@
    "count": 1
   },
   {
+   "store": "堀江院2nd",
+   "hope": "その他",
+   "employment": "日短正社員",
+   "stage": "仮入社",
+   "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
    "store": "岡本院",
    "hope": "",
    "employment": "パート",
@@ -254,12 +256,12 @@
    "count": 1
   },
   {
-   "store": "本通り院",
+   "store": "楽々園院",
    "hope": "",
-   "employment": "日短正社員",
+   "employment": "正社員",
    "stage": "仮入社",
    "oldStatus": "事前ヒアリング済み",
-   "dashboardTarget": true,
+   "dashboardTarget": false,
    "count": 1
   },
   {
@@ -326,15 +328,6 @@
    "count": 1
   },
   {
-   "store": "楽々園院",
-   "hope": "",
-   "employment": "正社員",
-   "stage": "入社前",
-   "oldStatus": "事前ヒアリング済み",
-   "dashboardTarget": false,
-   "count": 1
-  },
-  {
    "store": "下伊福院",
    "hope": "",
    "employment": "時短正社員A",
@@ -350,7 +343,7 @@
    "stage": "入社済",
    "oldStatus": "内定済み契約完了",
    "dashboardTarget": true,
-   "count": 2
+   "count": 3
   },
   {
    "store": "土橋院",
@@ -499,6 +492,15 @@
   {
    "store": "本通り院",
    "hope": "",
+   "employment": "日短正社員",
+   "stage": "入社済",
+   "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": true,
+   "count": 1
+  },
+  {
+   "store": "本通り院",
+   "hope": "",
    "employment": "正社員",
    "stage": "入社済",
    "oldStatus": "内定済み契約完了",
@@ -596,16 +598,7 @@
    "count": 2
   },
   {
-   "store": "下伊福院",
-   "hope": "",
-   "employment": "正社員",
-   "stage": "内定済み契約完了",
-   "oldStatus": "内定済み契約完了",
-   "dashboardTarget": true,
-   "count": 1
-  },
-  {
-   "store": "群馬",
+   "store": "高崎院",
    "hope": "",
    "employment": "時短正社員",
    "stage": "内定済み未契約",
@@ -614,7 +607,7 @@
    "count": 1
   },
   {
-   "store": "群馬",
+   "store": "高崎院",
    "hope": "その他",
    "employment": "パート",
    "stage": "内定済み未契約",
