@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-24T12:25:24.600Z",
+  "checkedAt": "2026-12-24T12:37:14.752Z",
   "items": [
     {
       "id": "H1",
@@ -339,7 +339,7 @@
     },
     {
       "id": "R3",
-      "status": "match"
+      "status": "mismatch"
     },
     {
       "id": "R4",
@@ -347,11 +347,11 @@
     },
     {
       "id": "R5",
-      "status": "match"
+      "status": "mismatch"
     },
     {
       "id": "R6",
-      "status": "match"
+      "status": "mismatch"
     },
     {
       "id": "R7",
@@ -363,11 +363,11 @@
     },
     {
       "id": "R9",
-      "status": "mismatch"
+      "status": "match"
     },
     {
       "id": "R10",
-      "status": "mismatch"
+      "status": "match"
     },
     {
       "id": "R11",
@@ -375,7 +375,7 @@
     },
     {
       "id": "R15",
-      "status": "match"
+      "status": "mismatch"
     },
     {
       "id": "R16",
