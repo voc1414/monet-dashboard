@@ -331,7 +331,7 @@ export default function SurveyList() {
 
   const [showUnmatchedAlert, setShowUnmatchedAlert] = useState(true);
 
-  // NPS側の未マッチ検出（「スタッフ選択」の名前が月末報告書のどのスタッフにも名寄せできない場合）
+  // NPS側の未マッチ検出（「スタッフ選択」の名前が、月末報告書にも、その月・その店舗の名簿にも見つからない場合）
   const { rawData: reportRawData } = useMonthlyReport();
   const unmatchedNpsStaff = useMemo(
     () => collectUnmatchedNpsWarnings(npsRecords, reportRawData.map((r) => r.name), normalizeStaffKey),
@@ -512,7 +512,7 @@ export default function SurveyList() {
                   </button>
                 </div>
                 <p className="text-[11px] text-amber-700 mt-1">
-                  NPSの「スタッフ選択」の名前が月末報告書のスタッフ名と照合できていません。確認済みの退社者の回答は警告に出さず、集計には残しています。
+                  NPSの「スタッフ選択」の名前が、月末報告書にも名簿（その月・その店舗）にも見つかりません。確認済みの退社者の回答は警告に出さず、集計には残しています。
                   Notion「全スタッフ一覧」でその方の<span className="font-medium">「かな」</span>を入れると自動で紐付きます。
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
