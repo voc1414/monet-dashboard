@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evaluateNps, parseStoreHistory, type NpsScreen, type NpsScreenRow, type NpsSource } from "../scripts/verify/nps";
+import { evaluateNps, parseStoreHistory, type NpsScreen, type NpsScreenRow, type NpsSource, type NpsStoreView } from "../scripts/verify/nps";
 
 // 架空の名簿だけ。異動した人（試験 五月：土橋院→12月から本通り院、名簿に店舗の履歴あり）と、同じ呼び名の別の店の2人（Rin）
 const roster = [
@@ -14,7 +14,8 @@ const answers = [
   { month: "2026-08", store: "堀江院", staff: "Rin", score: 10 },
   { month: "2026-11", store: "高槻院", staff: "Rin", score: 6 },
 ];
-const source: NpsSource = { answers, reports: [], roster };
+const storeAnswers = answers.map(({ month, store, score }) => ({ month, store, score }));
+const source: NpsSource = { answers, storeAnswers, reports: [], roster };
 const row = (name: string, store: string, count: number, score: string): NpsScreenRow => ({ name, store, count, score, kind: "main" });
 const good = (): Record<string, NpsScreenRow[]> => ({
   all: [row("Satsu", "土橋院", 2, "100"), row("Satsu", "本通り院", 1, "100"), row("Rin", "高槻院", 1, "-100")],
@@ -23,7 +24,20 @@ const good = (): Record<string, NpsScreenRow[]> => ({
   "2026-11": [row("Satsu", "土橋院", 1, "100"), row("Rin", "高槻院", 1, "-100")],
   "2026-12": [row("Satsu", "本通り院", 1, "100")],
 });
-const screenOf = (v: Record<string, NpsScreenRow[]>): NpsScreen => ({ adminStaff: v, staffStaff: v, adminSurvey: v, staffSurvey: v });
+/** 店舗別の欄が元の回答どおりに出ている画面 */
+function storesOf(list: { month: string; store: string; score: number }[]): NpsStoreView {
+  const out: Record<string, { store: string; count: number; score: string }[]> = {};
+  for (const period of ["all", ...Array.from(new Set(list.map((a) => a.month)))]) {
+    const by = new Map<string, number[]>();
+    for (const a of list) if (period === "all" || a.month === period) by.set(a.store, [...(by.get(a.store) ?? []), a.score]);
+    out[period] = [...by].map(([store, s]) => ({ store, count: s.length, score: String(Math.round(((s.filter((x) => x >= 9).length - s.filter((x) => x <= 6).length) / s.length) * 100)) }));
+  }
+  return out;
+}
+const stores = storesOf(storeAnswers);
+const screenOf = (v: Record<string, NpsScreenRow[]>): NpsScreen => ({
+  adminStaff: v, staffStaff: v, adminSurvey: v, staffSurvey: v, adminSurveyStores: stores, staffSurveyStores: stores, homeStores: stores,
+});
 const withAnswer = (a: { month: string; store: string; staff: string; score: number }) => ({ ...source, answers: [...answers, a] });
 
 describe("店舗の履歴の読み方", () => {

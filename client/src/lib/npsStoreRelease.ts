@@ -1,3 +1,4 @@
+import { calculateStoreStats, type NpsRecord } from "@/hooks/useNpsData";
 // The existing dashboard may consume an approved aggregate, never response-level data.
 export type NpsStoreMonth={month:string;store:string;responses:number;balance:number};
 export type NpsStoreRelease={version:1;fromMonth:string;rows:NpsStoreMonth[]};
@@ -18,21 +19,13 @@ export function readApprovedStoreRelease(input:unknown):NpsStoreRelease|null{
  }
  return {...x,rows:x.rows.map(a=>({...a,store:canonicalStore(a.store)}))};
 }
-export function storeReleaseTotals(
- legacy:readonly {date:string;storeShort:string;npsScore:number}[], published:NpsStoreRelease|null,
- selectedStore:string, selectedMonths:readonly string[]|"all",
-){
- const totals=new Map<string,{count:number,balance:number}>();
- const add=(s:string,m:string,count:number,balance:number)=>{
-  if(!s.trim()||(selectedStore!=="all"&&s!==selectedStore)||(selectedMonths!=="all"&&!selectedMonths.includes(m)))return;
-  const t=totals.get(s)??{count:0,balance:0};t.count+=count;t.balance+=balance;totals.set(s,t);
- };
- for(const v of legacy){
-  const m=v.date.slice(0,7).replace(/\//g,"-");
-  if(published&&m>=published.fromMonth)continue;
-  add(v.storeShort,m,1,v.npsScore>=9?1:v.npsScore<=6?-1:0);
- }
- for(const v of published?.rows??[])add(v.store,v.month,v.responses,v.balance);
- return [...totals].map(([shortName,t])=>({shortName,totalResponses:t.count,npsScore:Math.round(100*t.balance/t.count)}))
+/**
+ * 店舗別NPS（/survey）。店舗一覧・店舗詳細と同じ行・同じ計算（useNpsData と calculateStoreStats）から出す。
+ * 画面ごとに別の集計を読むと件数がずれるため、ここで独自に足さない（2026-12-25）。
+ */
+export function storeNpsTotals(records:readonly NpsRecord[], selectedStore:string, selectedMonths:readonly string[]|"all"){
+ const picked=records.filter(r=>r.storeShort.trim()&&(selectedStore==="all"||r.storeShort===selectedStore)
+  &&(selectedMonths==="all"||selectedMonths.includes(r.date.slice(0,7).replace(/\//g,"-"))));
+ return calculateStoreStats(picked).map(({shortName,totalResponses,npsScore})=>({shortName,totalResponses,npsScore}))
   .sort((a,b)=>a.shortName.localeCompare(b.shortName,"ja"));
 }

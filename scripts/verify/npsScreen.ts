@@ -1,12 +1,12 @@
 /**
- * NPS 照合の画面側。本番の管理者版・スタッフ版の /staff と /survey を開き、期間を1つずつ選んで
+ * NPS 照合の画面側。本番の管理者版・スタッフ版の /staff と /survey、管理者版の店舗一覧（/）を開き、期間を1つずつ選んで
  * 行の data-verify-* 属性だけを読む。名前は照合のキーとしてだけ使い、ログや結果には出さない。
  */
 
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { NpsScreen, NpsScreenRow, NpsScreenView } from "./nps";
+import type { NpsScreen, NpsScreenRow, NpsScreenView, NpsStoreRow, NpsStoreView } from "./nps";
 
 const require = createRequire(resolve(dirname(fileURLToPath(import.meta.url)), "package.json"));
 
@@ -59,18 +59,31 @@ async function readRows(page: AnyPage, kind: "staff" | "survey"): Promise<NpsScr
   );
 }
 
-async function readView(browser: AnyPage, url: string, kind: "staff" | "survey", periods: string[]): Promise<NpsScreenView | null> {
+async function readStoreRows(page: AnyPage): Promise<NpsStoreRow[]> {
+  return page.locator("[data-verify-store-nps-row]").evaluateAll((els: Element[]) =>
+    els.map((el) => ({
+      store: el.getAttribute("data-verify-store") || "",
+      count: Number(el.getAttribute("data-verify-nps-count") || "0"),
+      score: el.getAttribute("data-verify-nps-score") || "",
+    })),
+  );
+}
+
+type PageRead = { rows: NpsScreenView; stores: NpsStoreView };
+
+async function readView(browser: AnyPage, url: string, kind: "staff" | "survey" | "home", periods: string[]): Promise<PageRead | null> {
   const context = await browser.newContext({ timezoneId: "Asia/Tokyo", locale: "ja-JP", viewport: { width: 1400, height: 1000 } });
   const page = await context.newPage();
   page.on("console", () => undefined);
   page.on("pageerror", () => undefined);
-  const out: NpsScreenView = {};
+  const out: PageRead = { rows: {}, stores: {} };
   try {
     await page.goto(url, { waitUntil: "networkidle", timeout: 90000 });
     await page.waitForTimeout(6000);
     for (const period of periods) {
       const ok = await selectPeriod(page, period);
-      out[period] = ok ? await readRows(page, kind) : null;
+      if (kind !== "home") out.rows[period] = ok ? await readRows(page, kind) : null;
+      if (kind !== "staff") out.stores[period] = ok ? await readStoreRows(page) : null;
     }
     return out;
   } catch {
@@ -93,13 +106,18 @@ export async function readNpsScreen(staffPeriods: string[], surveyPeriods: strin
   }
   const browser = await chromium.launch({ headless: true, args: ["--disable-dev-shm-usage"] });
   try {
-    const [adminStaff, staffStaff, adminSurvey, staffSurvey] = await Promise.all([
+    const [adminStaff, staffStaff, adminSurvey, staffSurvey, home] = await Promise.all([
       readView(browser, `${admin}/staff`, "staff", staffPeriods),
       readView(browser, `${staff}/staff`, "staff", staffPeriods),
       readView(browser, `${admin}/survey`, "survey", surveyPeriods),
       readView(browser, `${staff}/survey`, "survey", surveyPeriods),
+      readView(browser, `${admin}/`, "home", surveyPeriods),
     ]);
-    return { adminStaff, staffStaff, adminSurvey, staffSurvey };
+    return {
+      adminStaff: adminStaff?.rows ?? null, staffStaff: staffStaff?.rows ?? null,
+      adminSurvey: adminSurvey?.rows ?? null, staffSurvey: staffSurvey?.rows ?? null,
+      adminSurveyStores: adminSurvey?.stores ?? null, staffSurveyStores: staffSurvey?.stores ?? null, homeStores: home?.stores ?? null,
+    };
   } finally {
     await browser.close().catch(() => undefined);
   }

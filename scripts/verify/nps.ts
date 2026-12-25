@@ -1,3 +1,4 @@
+import { STORE_MASTER } from "@/data/storeMaster";
 import { parseStoreHistory, spanCoversMonth, type StoreSpan } from "../../client/src/lib/staffStoreHistory";
 /**
  * NPS の照合（NPS-L1 / NPS-L2 / NPS-S1）。2026-11-30 林さん「自動照合まだなの?」（21:34）。
@@ -28,6 +29,10 @@ import { parseStoreHistory, spanCoversMonth, type StoreSpan } from "../../client
  *  (e) 退職者が混ざらない: 名簿で退職の人の行がない。全期間は退職月を見ない。月ごとは退職月が空欄ならどの月も、
  *      入っていればその月以降を退職とみなす。
  *
+ * 店舗別（NPS-S1 に含める。項目は増やさない）: /survey（管理者・スタッフ）の「店舗別NPS」と管理者の店舗一覧（/）の
+ *  店舗ごとの件数・スコアが、担当の選択なし・数字だけの回答も含む元の回答とそれぞれ同じ。3画面とも元と同じなら、
+ *  画面どうしも同じ。店舗一覧に出ない店（その月に開店していない・店舗マスタに無い）は店舗一覧では見ない（2026-12-25）。
+ *
  * 名寄せキーは画面と同じ正本（normalizeStaffKey / normalizeStoreKey）を使う。名寄せの表そのものの誤りは
  * (c)(d) でしか捕まえられない（この照合の限界）。一致の決め方は緩めない（特定の人を除く例外は作らない）。
  * 結果に出すのは項目IDと match / mismatch / nodata だけ。名前・件数の中身はログにも出さない。
@@ -55,18 +60,26 @@ const REPORT_CSV_URL =
   "https://docs.google.com/spreadsheets/d/1DXAaFk0aLDZwXq28krOcrDSiTOwd6BeTzV-xFXbLuKI/export?format=csv&gid=505478524";
 
 export type NpsAnswer = { month: string; store: string; staff: string; score: number };
+/** 店舗別に数える回答。担当の選択なしも含む。日付が読めない行は month が ""（全期間だけに入る。画面と同じ） */
+export type NpsStoreAnswer = { month: string; store: string; score: number };
 export type ReportRow = { month: string; store: string; name: string };
 export type RosterPerson = { name: string; displayName: string; kana: string; store: string; retired: boolean; retiredMonth: string | null; storeHistory?: string };
 /** releaseOk: 公開したスタッフ別の集計が店舗別の集計と合っているか（12月以降）。false なら3項目とも不一致。 */
-export type NpsSource = { answers: NpsAnswer[]; reports: ReportRow[]; roster: RosterPerson[]; releaseOk?: boolean };
+export type NpsSource = { answers: NpsAnswer[]; storeAnswers: NpsStoreAnswer[]; reports: ReportRow[]; roster: RosterPerson[]; releaseOk?: boolean };
 
 /** 画面の1行。name は画面が持つ照合用の名前（表示はしない値もある）。 */
 export type NpsScreenRow = { name: string; store: string; count: number; score: string; fankuru?: number; kind: string };
 /** 画面 → 期間（"all" か "YYYY-MM"）→ 行。期間を選べなかったときは null。 */
 export type NpsScreenView = Record<string, NpsScreenRow[] | null>;
-export type NpsScreen = { adminStaff: NpsScreenView | null; staffStaff: NpsScreenView | null; adminSurvey: NpsScreenView | null; staffSurvey: NpsScreenView | null };
+/** 店舗別の1行 */
+export type NpsStoreRow = { store: string; count: number; score: string };
+export type NpsStoreView = Record<string, NpsStoreRow[] | null>;
+export type NpsScreen = {
+  adminStaff: NpsScreenView | null; staffStaff: NpsScreenView | null; adminSurvey: NpsScreenView | null; staffSurvey: NpsScreenView | null;
+  adminSurveyStores: NpsStoreView | null; staffSurveyStores: NpsStoreView | null; homeStores: NpsStoreView | null;
+};
 
-export type NpsProblem = { id: NpsId; view: string; period: string; check: "a" | "b" | "c" | "d" | "e" | "period" | "history" | "sum"; who: string; detail: string };
+export type NpsProblem = { id: NpsId; view: string; period: string; check: "a" | "b" | "c" | "d" | "e" | "period" | "history" | "sum" | "store"; who: string; detail: string };
 
 // ---------- 元データの読み取り ----------
 
@@ -105,6 +118,14 @@ export function npsAnswersFromCsv(text: string): NpsAnswer[] {
     out.push({ month, store: parseStoreName(cols[2] || ""), staff, score: parseInt(cols[5] || "0", 10) });
   }
   return out;
+}
+
+/** 店舗別に数える回答（担当の選択なし・数字だけも含む） */
+export function npsStoreAnswersFromCsv(text: string): NpsStoreAnswer[] {
+  return parseCsv(text).slice(1).flatMap((cols) => {
+    const store = parseStoreName(cols[2] || "").trim();
+    return store ? [{ month: ymOf(cols[1] || "") ?? "", store, score: parseInt(cols[5] || "0", 10) }] : [];
+  });
 }
 
 /** 月末報告書。報告月は回答日時の前月（画面と同じ決まり）。店舗は「大阪堀江院」→「堀江院」のように短くする */
@@ -308,6 +329,39 @@ export function checkView(id: NpsId, view: string, rowsByPeriod: NpsScreenView |
   return problems;
 }
 
+/** 店舗一覧（/）にその期間に出る店か。開店日は画面と同じ店舗マスタで見る */
+function onStoreList(store: string, lastMonth: string): boolean {
+  return STORE_MASTER.some((s) => s.name === store && !!s.openedOn && s.openedOn <= `${lastMonth}-31`);
+}
+
+/** 店舗ごとの件数・スコアが元の回答と同じか。listed は「その画面に出るはずの店か」 */
+export function checkStoreView(
+  view: string, rowsByPeriod: NpsStoreView | null, answers: NpsStoreAnswer[], periods: string[], listed: (store: string, period: string) => boolean,
+): NpsProblem[] {
+  const id = "NPS-S1" as const;
+  if (!rowsByPeriod) return [{ id, view, period: "-", check: "period", who: "-", detail: "画面を読めなかった" }];
+  const problems: NpsProblem[] = [];
+  for (const period of periods) {
+    const rows = rowsByPeriod[period];
+    if (!rows) { problems.push({ id, view, period, check: "period", who: "-", detail: "期間を選べなかった" }); continue; }
+    const expected = new Map<string, number[]>();
+    for (const a of answers) if (inPeriod(a.month, period)) expected.set(a.store, [...(expected.get(a.store) ?? []), a.score]);
+    const seen = new Set<string>();
+    for (const row of rows) {
+      if (seen.has(row.store)) problems.push({ id, view, period, check: "store", who: row.store, detail: "同じ店舗が2行" });
+      seen.add(row.store);
+      const scores = expected.get(row.store) ?? [];
+      if (row.count !== scores.length || (row.count > 0 ? row.score : "") !== npsScore(scores)) {
+        problems.push({ id, view, period, check: "store", who: row.store, detail: `件数 画面${row.count}/元${scores.length}` });
+      }
+    }
+    for (const [store, scores] of expected) {
+      if (!seen.has(store) && listed(store, period)) problems.push({ id, view, period, check: "store", who: store, detail: `回答${scores.length}件あるのに行がない` });
+    }
+  }
+  return problems;
+}
+
 export function evaluateNps(source: NpsSource | null, screen: NpsScreen | null): { items: ItemResult[]; problems: NpsProblem[] } {
   if (!source || !screen || source.answers.length === 0 || source.roster.length === 0) {
     return { items: NPS_IDS.map((id) => ({ id, status: "nodata" as const })), problems: [] };
@@ -335,9 +389,16 @@ export function evaluateNps(source: NpsSource | null, screen: NpsScreen | null):
     problems.push(...NPS_IDS.map((id) => ({ id, view: "-", period: "-", check: "sum" as const, who: "-", detail: "スタッフ別の集計が店舗別の集計と合わない" })));
   }
   problems.push(...views.flatMap(([id, view, rows]) => checkView(id, view, rows, ctx, view.endsWith("/survey") ? surveyPeriods : staffPeriods)));
+  const lastMonth = surveyPeriods[surveyPeriods.length - 1];
+  const storeViews: [string, NpsStoreView | null, (store: string, period: string) => boolean][] = [
+    ["管理者/survey 店舗別", screen.adminSurveyStores, () => true],
+    ["スタッフ/survey 店舗別", screen.staffSurveyStores, () => true],
+    ["管理者/ 店舗一覧", screen.homeStores, (store, period) => onStoreList(store, period === "all" ? lastMonth : period)],
+  ];
+  problems.push(...storeViews.flatMap(([view, rows, listed]) => checkStoreView(view, rows, source.storeAnswers, surveyPeriods, listed)));
   const items: ItemResult[] = NPS_IDS.map((id) => {
     const mine = views.filter(([v]) => v === id);
-    if (mine.some(([, , rows]) => !rows)) return { id, status: "nodata" };
+    if (mine.some(([, , rows]) => !rows) || (id === "NPS-S1" && storeViews.some(([, rows]) => !rows))) return { id, status: "nodata" };
     return { id, status: problems.some((p) => p.id === id) ? "mismatch" : "match" };
   });
   return { items, problems };
@@ -352,9 +413,10 @@ export async function readNpsSource(roster: RosterPerson[] | null): Promise<NpsS
   // 画面と同じく、担当者名を店舗の中で名簿の人にそろえてから数える（useNpsData.withStaffInStore）
   const answers = mergeReleaseAnswers(npsAnswersFromCsv(nps), release.approvedStaff, release.provisionalStaff)
     .map((a) => ({ ...a, staff: surveyStaffInStore(a.store, a.staff) }));
+  const storeAnswers = mergeReleaseStoreAnswers(npsStoreAnswersFromCsv(nps), release.approvedStaff, release.provisionalStaff);
   const reports = reportsFromCsv(report, normalizeStoreName);
   if (answers.length === 0 || reports.length === 0) return null;
-  return { answers, reports, roster, releaseOk: npsReleaseConsistent(release) };
+  return { answers, storeAnswers, reports, roster, releaseOk: npsReleaseConsistent(release) };
 }
 
 // ---------- 12月以降の公開集計（画面と同じファイル） ----------
@@ -388,20 +450,22 @@ export function readNpsReleaseFiles(): NpsReleaseFiles {
   };
 }
 
-/** 画面と同じく、切替月以降は前のシートの回答を捨てて、公開集計の点数に置き換える（担当なしは数えない）。 */
+/** 公開集計（照合済みと切替直後）を、点数1件ずつに開く */
+function releaseAnswers(approved: NpsStaffRelease | null, provisional: NpsStaffRelease | null): NpsAnswer[] {
+  if (!approved) return [];
+  const releases = [approved, ...(provisional && provisional.fromMonth === approved.fromMonth ? [provisional] : [])];
+  return releases.flatMap((rel) => rel.rows.flatMap((r) =>
+    r.scores.flatMap((n, score) => Array.from({ length: n }, () => ({ month: r.month, store: r.store, staff: parseStaffChoice(r.staff).trim(), score })))));
+}
+
+/** 画面と同じく、前のシートの回答に公開集計の点数を足す（担当なしは数えない）。切替月以降の前のシートの回答も残す。 */
 export function mergeReleaseAnswers(legacy: NpsAnswer[], approved: NpsStaffRelease | null, provisional: NpsStaffRelease | null): NpsAnswer[] {
-  if (!approved) return legacy;
-  const out = legacy.filter((a) => a.month < approved.fromMonth);
-  for (const rel of [approved, provisional && provisional.fromMonth === approved.fromMonth ? provisional : null]) {
-    for (const r of rel?.rows ?? []) {
-      const staff = parseStaffChoice(r.staff).trim();
-      if (!staff || staff === "選択しない") continue;
-      r.scores.forEach((n, score) => {
-        for (let i = 0; i < n; i++) out.push({ month: r.month, store: r.store, staff, score });
-      });
-    }
-  }
-  return out;
+  return [...legacy, ...releaseAnswers(approved, provisional).filter((a) => a.staff && a.staff !== "選択しない")];
+}
+
+/** 店舗別。担当なしも数える。 */
+export function mergeReleaseStoreAnswers(legacy: NpsStoreAnswer[], approved: NpsStaffRelease | null, provisional: NpsStaffRelease | null): NpsStoreAnswer[] {
+  return [...legacy, ...releaseAnswers(approved, provisional).map(({ month, store, score }) => ({ month, store, score }))];
 }
 
 /** スタッフ別を店・月で足すと、店舗別の件数と（推奨−批判）に一致するか。照合済みと受付中をそれぞれ見る。 */

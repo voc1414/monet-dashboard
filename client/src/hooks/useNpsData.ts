@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { storeNameFromMaster } from "@/lib/storeNameFromMaster";
 import { surveyStaffInStore } from "@/lib/stylistAlias";
 
@@ -18,11 +18,11 @@ export interface NpsRecord {
   staffComment: string;
   finishComment: string;
   review: string;
-  /** 12月以降の照合済み集計から作った点数だけの行。日時・コメント・回答IDは持たない。 */
+  /** 12月以降の点数だけの行（公開集計、または前のシートに届いた回答）。日時・コメント・回答IDは持たない。 */
   aggregated?: boolean;
 }
 
-/** 回答ごとの一覧・コメント集計に使える行だけを残す（集計から作った点数だけの行を除く）。 */
+/** 回答ごとの一覧・コメント集計に使える行だけを残す（点数だけの行を除く）。 */
 export function responseRecords<T extends { aggregated?: boolean }>(records: readonly T[]): T[] {
   return records.filter((r) => !r.aggregated);
 }
@@ -74,14 +74,26 @@ export function staffReleaseRecords(release: NpsStaffRelease | null): NpsRecord[
   return out;
 }
 
+const recordMonth = (date: string) => date.slice(0, 7).replace(/\//g, "-");
+
+/** 前のシートの回答を、公開集計と同じ「点数だけの行」にする（切替月以降はコメントを画面に出さない）。 */
+function scoreOnly(r: NpsRecord): NpsRecord {
+  return {
+    ...r, no: "", date: `${recordMonth(r.date).replace("-", "/")}/01`, menu: "",
+    priceComment: "", spaceComment: "", staffComment: "", finishComment: "", review: "", aggregated: true,
+  };
+}
+
 /**
- * 前のシートの回答に、公開された集計を重ねる。集計の切替月以降は前のシートの行を捨て、
- * 照合済み（approved）と受付中（provisional）の集計から作った点数だけの行に置き換える。
+ * 前のシートの回答に、公開された集計（照合済み approved と切替直後の provisional）を足す。
+ * 切替月以降も前のアンケートに回答が届き続けているので、前のシートの行は捨てずに点数だけ数える
+ * （2026-12 は35件。新しいシートと日付・店舗・担当・点数・メニューがすべて同じ回答は無く、二重にはならない。2026-12-25 確認）。
+ * 照合（scripts/verify/nps.ts）も同じ決まり。
  */
 export function mergeStaffRelease(legacy: NpsRecord[], approved: NpsStaffRelease | null, provisional: NpsStaffRelease | null): NpsRecord[] {
   if (!approved) return legacy;
   const from = approved.fromMonth;
-  const kept = legacy.filter((r) => r.date.slice(0, 7).replace(/\//g, "-") < from);
+  const kept = legacy.map((r) => (recordMonth(r.date) < from ? r : scoreOnly(r)));
   const prov = provisional && provisional.fromMonth === from ? provisional : null;
   return [...kept, ...staffReleaseRecords(approved), ...staffReleaseRecords(prov)];
 }
@@ -302,6 +314,8 @@ export function useNpsData(npsAliasMap?: Record<string, string>) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  // 更新のときに集計だけ読めなかったら、最後に読めた集計を使う（件数が急に減って見えるのを防ぐ）
+  const lastRelease = useRef<{ approved: NpsStaffRelease | null; provisional: NpsStaffRelease | null }>({ approved: null, provisional: null });
 
   const refresh = useCallback(async () => {
     try {
@@ -312,7 +326,11 @@ export function useNpsData(npsAliasMap?: Record<string, string>) {
         fetchStaffRelease("nps/approved-staff.json"),
         fetchStaffRelease("nps/provisional-staff.json"),
       ]);
-      setRecords(withStaffInStore(mergeStaffRelease(data, approved, provisional)));
+      lastRelease.current = {
+        approved: approved ?? lastRelease.current.approved,
+        provisional: provisional ?? lastRelease.current.provisional,
+      };
+      setRecords(withStaffInStore(mergeStaffRelease(data, lastRelease.current.approved, lastRelease.current.provisional)));
       setLastUpdated(new Date());
     } catch (e: any) {
       setError(e.message || "データの取得に失敗しました");
