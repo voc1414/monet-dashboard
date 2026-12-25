@@ -1,6 +1,6 @@
 {
- "syncedAt": "2026-12-25T04:34:23.004Z",
- "rowCount": 118,
+ "syncedAt": "2026-12-25T07:04:16.257Z",
+ "rowCount": 115,
  "options": {
   "stage": [
    "事前ヒアリング待ち",
@@ -278,12 +278,21 @@
    "stage": "入社前",
    "oldStatus": "事前ヒアリング済み",
    "dashboardTarget": false,
-   "count": 2
+   "count": 1
   },
   {
    "store": "堀江院2nd",
    "hope": "",
    "employment": "時短正社員B",
+   "stage": "入社前",
+   "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "堀江院2nd",
+   "hope": "その他",
+   "employment": "日短正社員",
    "stage": "入社前",
    "oldStatus": "事前ヒアリング済み",
    "dashboardTarget": false,
@@ -629,7 +638,7 @@
    "stage": "自然辞退",
    "oldStatus": "",
    "dashboardTarget": false,
-   "count": 9
+   "count": 8
   },
   {
    "store": "堀江院",
@@ -655,24 +664,6 @@
    "employment": "",
    "stage": "自然辞退",
    "oldStatus": "",
-   "dashboardTarget": false,
-   "count": 1
-  },
-  {
-   "store": "福島院",
-   "hope": "福島院",
-   "employment": "",
-   "stage": "自然辞退",
-   "oldStatus": "",
-   "dashboardTarget": false,
-   "count": 2
-  },
-  {
-   "store": "",
-   "hope": "",
-   "employment": "正社員",
-   "stage": "辞退",
-   "oldStatus": "辞退",
    "dashboardTarget": false,
    "count": 1
   },
@@ -759,10 +750,19 @@
   },
   {
    "store": "福島院",
-   "hope": "",
+   "hope": "福島院",
    "employment": "正社員",
    "stage": "辞退",
    "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "福島院",
+   "hope": "福島院",
+   "employment": "正社員",
+   "stage": "辞退",
+   "oldStatus": "辞退",
    "dashboardTarget": false,
    "count": 1
   },
