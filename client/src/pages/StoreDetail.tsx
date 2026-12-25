@@ -35,6 +35,9 @@ import { calculateUtilizationRate } from "@/lib/utilizationRate";
 import type { FankuruPdf } from "@/hooks/useFankuruData";
 import { useMonthlyReport } from "@/hooks/useMonthlyReport";
 import { useSalonBoardData } from "@/hooks/useSalonBoardData";
+import { useSalesAsOf } from "@/hooks/useSalesAsOf";
+import { asOfLine } from "@/lib/salesAsOf";
+import { SalesAsOfNote } from "@/components/SalesAsOfNote";
 import { groupStaffReportsByStaff } from "@/lib/staffReportMetrics";
 import { validateStoreReport, getAlertSummary } from "@/lib/reportValidation";
 import type { ReportAlert } from "@/lib/reportValidation";
@@ -221,7 +224,8 @@ export default function StoreDetail() {
   const { npsAliasMap, isNewStore } = useStores();
   const { records, loading: npsLoading, error: npsError, lastUpdated, refresh } = useNpsData(npsAliasMap);
   const { rawData, loading: reportLoading, error: reportError, getStoreMonthlyStats, availableMonths: reportMonths } = useMonthlyReport();
-  const { loading: sbLoading, error: sbError, getStoreMonth, getStoreMonthsAggregated, hasData: hasSbData } = useSalonBoardData();
+  const { data: sbRows, source: sbSource, loading: sbLoading, error: sbError, getStoreMonth, getStoreMonthsAggregated, hasData: hasSbData } = useSalonBoardData();
+  const { getAsOf } = useSalesAsOf(sbRows, sbSource);
   const loading = npsLoading || reportLoading || sbLoading;
   const error = npsError || reportError || sbError;
   const allNpsMonths = useMemo(() => getAvailableMonths(records), [records]);
@@ -936,6 +940,7 @@ export default function StoreDetail() {
         const nextReservationCustomers = reportStats?.totalCustomers || 0;
 
         const hasAnyData = hasSb || !!reportStats;
+        const asOf = hasSb ? getAsOf(storeId, selectedMonthsList) : null;
         const monthLabel = reportStats?.monthLabel || (activeMonth ? `${parseInt(activeMonth.split("-")[1])}月` : "");
 
         return (
@@ -950,6 +955,7 @@ export default function StoreDetail() {
                 <span className="text-[10px] font-medium text-primary/70 bg-primary/5 border border-primary/20 rounded px-1.5 py-0.5">SalonBoard</span>
               )}
             </h2>
+            {asOf && <SalesAsOfNote line={asOfLine(asOf)} className="-mt-2 mb-4" />}
             {hasAnyData ? (
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {[

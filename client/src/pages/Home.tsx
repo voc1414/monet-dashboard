@@ -14,6 +14,9 @@ import DashboardLayout from "@/components/DashboardLayout";
 import { useNpsData, calculateStoreStats, getAvailableMonths } from "@/hooks/useNpsData";
 import { useMonthlyReport } from "@/hooks/useMonthlyReport";
 import { useSalonBoardData } from "@/hooks/useSalonBoardData";
+import { useSalesAsOf } from "@/hooks/useSalesAsOf";
+import { asOfLine, asOfSummary } from "@/lib/salesAsOf";
+import { SalesAsOfNote } from "@/components/SalesAsOfNote";
 import { getNpsClass, NPS_INDUSTRY_AVERAGE } from "@/lib/npsClass";
 
 import { validateStoreReport, getAlertSummary } from "@/lib/reportValidation";
@@ -60,7 +63,8 @@ export default function Home() {
   const { areaStores: AREA_STORES, allStores: ALL_STORES, npsAliasMap, isNewStore } = useStores();
   const { records, loading: npsLoading, error: npsError, lastUpdated, refresh } = useNpsData(npsAliasMap);
   const { loading: reportLoading, error: reportError, getStoreMonthlyStats, availableMonths: reportMonths } = useMonthlyReport();
-  const { loading: sbLoading, error: sbError, getStoreMonth, getStoreMonthsAggregated, availableMonths: sbMonths, hasData: hasSbData } = useSalonBoardData();
+  const { data: sbRows, source: sbSource, loading: sbLoading, error: sbError, getStoreMonth, getStoreMonthsAggregated, availableMonths: sbMonths, hasData: hasSbData } = useSalonBoardData();
+  const { getAsOf } = useSalesAsOf(sbRows, sbSource);
 
   const loading = npsLoading || reportLoading || sbLoading;
   const error = npsError || reportError || sbError;
@@ -194,6 +198,8 @@ export default function Home() {
       alertErrors: alertSummary.errors,
       alertWarnings: alertSummary.warnings,
       dataSource: hasSb ? "salonboard" as const : "report" as const,
+      // 売上が何日分までの数字か（サロンボードの数字を出しているときだけ）
+      asOf: hasSb ? getAsOf(name, selectedMonthsList) : null,
     };
   });
 
@@ -264,6 +270,15 @@ export default function Home() {
           onChange={setPeriodSelection}
         />
       </div>
+
+      {/* 売上が何日分までの数字か（院によって違う日がある） */}
+      {!loading && (
+        <div className="space-y-1 -mt-3 mb-4">
+          {asOfSummary(storeStats.map((s) => ({ store: s.shortName, asOf: s.asOf }))).map((line) => (
+            <SalesAsOfNote key={line.parts.join("")} line={line} />
+          ))}
+        </div>
+      )}
 
       {/* KPIカード 6項目: NPSスコア、全店総合売上、全店総合技術売上、全店総合店販売上、全店売上単価、店舗数 */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-8">
@@ -396,6 +411,8 @@ export default function Home() {
                                     </div>
                                   </div>
                                 </div>
+
+                                {st.asOf && <SalesAsOfNote line={asOfLine(st.asOf)} className="mb-2" />}
 
                                 {/* Stats Row */}
                                 <div className="grid grid-cols-3 sm:grid-cols-5 gap-x-4 gap-y-2">
