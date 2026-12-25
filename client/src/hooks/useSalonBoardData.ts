@@ -81,7 +81,7 @@ export interface SalonBoardMonthlyData {
 }
 
 // CSVパーサー（ダブルクォート対応）
-function parseCSVLine(line: string): string[] {
+export function parseCSVLine(line: string): string[] {
   const result: string[] = [];
   let current = "";
   let inQuotes = false;
@@ -168,8 +168,12 @@ export function parseStoreOfficialCsv(csvText: string): SalonBoardMonthlyData[] 
   return out;
 }
 
+/** 画面の売上がどのタブの数字か。stylist_flat は store_official が読めないときの代用 */
+export type SalonBoardSource = "store_official" | "stylist_flat";
+
 // キャッシュ
 let cachedData: SalonBoardMonthlyData[] | null = null;
+let cachedSource: SalonBoardSource | null = null;
 let fetchPromise: Promise<SalonBoardMonthlyData[]> | null = null;
 
 /**
@@ -227,6 +231,7 @@ async function fetchAllStoreData(): Promise<SalonBoardMonthlyData[]> {
           const odata = parseStoreOfficialCsv(otext);
           if (odata.length > 0) {
             cachedData = odata;
+            cachedSource = "store_official";
             return odata;
           }
         }
@@ -244,6 +249,7 @@ async function fetchAllStoreData(): Promise<SalonBoardMonthlyData[]> {
       const text = await resp.text();
       const data = aggregateStoreFromStylistCsv(text);
       cachedData = data;
+      cachedSource = "stylist_flat";
       return data;
     } catch (err) {
       console.warn("サロンボード店舗データ取得失敗:", err);
@@ -260,6 +266,7 @@ async function fetchAllStoreData(): Promise<SalonBoardMonthlyData[]> {
  */
 export function useSalonBoardData() {
   const [data, setData] = useState<SalonBoardMonthlyData[]>([]);
+  const [source, setSource] = useState<SalonBoardSource | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -272,6 +279,7 @@ export function useSalonBoardData() {
         const result = await fetchAllStoreData();
         if (!cancelled) {
           setData(result);
+          setSource(cachedSource);
           setError(null);
         }
       } catch (e) {
@@ -368,6 +376,7 @@ export function useSalonBoardData() {
 
   return {
     data,
+    source,
     loading,
     error,
     availableMonths,
