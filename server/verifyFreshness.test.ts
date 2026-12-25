@@ -160,11 +160,13 @@ describe("照合ジョブ", () => {
       // NPS（架空の1人・1件）。画面も元データどおり
       nps: (() => {
         const v = { all: [{ name: "NPS_NAME_TOKEN", store: "STORE_NPS", count: 1, score: "100", kind: "main" }], "2026-11": [{ name: "NPS_NAME_TOKEN", store: "STORE_NPS", count: 1, score: "100", kind: "main" }] };
-        return { adminStaff: v, staffStaff: v, adminSurvey: v, staffSurvey: v };
+        const st = { all: [{ store: "STORE_NPS", count: 1, score: "100" }], "2026-11": [{ store: "STORE_NPS", count: 1, score: "100" }] };
+        return { adminStaff: v, staffStaff: v, adminSurvey: v, staffSurvey: v, adminSurveyStores: st, staffSurveyStores: st, homeStores: st };
       })(),
     };
     src.nps = {
       answers: [{ month: "2026-11", store: "STORE_NPS", staff: "NPS_NAME_TOKEN", score: 10 }],
+      storeAnswers: [{ month: "2026-11", store: "STORE_NPS", score: 10 }],
       reports: [],
       roster: [{ name: "NPS_NAME_TOKEN", displayName: "NPS_NAME_TOKEN", kana: "", store: "STORE_NPS", retired: false, retiredMonth: null }],
     };

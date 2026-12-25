@@ -17,7 +17,7 @@ describe("staff-level NPS release", () => {
     expect(readStaffRelease(release([{ month: "2026-12", store: "春日院", staff: "<b>", scores: scores({ 9: 1 }) }]))).toBeNull();
   });
 
-  it("replaces legacy rows from the switch month with score-only rows", () => {
+  it("adds the release to the legacy rows and makes legacy rows score-only from the switch month", () => {
     const approved = readStaffRelease(release([
       { month: "2026-12", store: "春日院", staff: "Yamada", scores: scores({ 10: 2, 6: 1 }) },
       { month: "2026-12", store: "春日院", staff: "", scores: scores({ 8: 1 }) },
@@ -26,9 +26,9 @@ describe("staff-level NPS release", () => {
     const out = mergeStaffRelease([legacy("2026/11/30 10:00:00", "Yamada", 9), legacy("2026/12/03 10:00:00", "Yamada", 10)], approved, provisional);
     expect(out.filter((r) => r.date.startsWith("2026/11"))).toHaveLength(1);
     const dec = out.filter((r) => r.date.startsWith("2026/12"));
-    expect(dec).toHaveLength(5);
-    expect(dec.every((r) => r.aggregated && r.review === "" && r.no === "")).toBe(true);
-    expect(dec.filter((r) => r.staff === "Yamada").map((r) => r.npsScore).sort()).toEqual([10, 10, 6]);
+    expect(dec).toHaveLength(6);
+    expect(dec.every((r) => r.aggregated && r.review === "" && r.no === "" && r.date === "2026/12/01")).toBe(true);
+    expect(dec.filter((r) => r.staff === "Yamada").map((r) => r.npsScore).sort()).toEqual([10, 10, 10, 6]);
     expect(responseRecords(out)).toHaveLength(1);
   });
 
@@ -38,7 +38,7 @@ describe("staff-level NPS release", () => {
   });
 });
 
-import { mergeReleaseAnswers, npsReleaseConsistent, type NpsReleaseFiles } from "../scripts/verify/nps";
+import { mergeReleaseAnswers, mergeReleaseStoreAnswers, npsReleaseConsistent, npsStoreAnswersFromCsv, type NpsReleaseFiles } from "../scripts/verify/nps";
 
 describe("morning check against the published staff aggregates", () => {
   const staff = readStaffRelease(release([
@@ -58,10 +58,16 @@ describe("morning check against the published staff aggregates", () => {
     expect(npsReleaseConsistent(files({ approvedStores: { ...stores, rows: [...stores.rows, { month: "2026-12", store: "土橋院", responses: 1, balance: 1 }] } }))).toBe(false);
     expect(npsReleaseConsistent(files({ unreadable: true }))).toBe(false);
   });
-  it("uses the aggregates for the switch month and skips unnamed answers", () => {
+  it("adds the aggregates to the legacy answers and skips unnamed ones", () => {
     const out = mergeReleaseAnswers([{ month: "2026-12", store: "春日院", staff: "Kai", score: 10 }, { month: "2026-11", store: "春日院", staff: "Kai", score: 9 }], staff, null);
-    expect(out.filter((a) => a.month === "2026-12")).toHaveLength(3);
+    expect(out.filter((a) => a.month === "2026-12")).toHaveLength(4);
     expect(out.filter((a) => a.month === "2026-11")).toHaveLength(1);
     expect(out.every((a) => a.staff)).toBe(true);
+  });
+  it("counts unnamed and number-only answers for the store totals", () => {
+    const csv = ['"No.","口コミ作成日","サロン名","メニュー","スタッフ選択","NPS点数"', '"1","2026/12/01","monet 春日院","x","4973","10"', '"2","2026/12/02","monet 春日院","x","選択しない","3"', '"3","2026/11/30","monet 春日院","x","Kai","9"'].join("\n");
+    const out = mergeReleaseStoreAnswers(npsStoreAnswersFromCsv(csv), staff, null);
+    expect(out.filter((a) => a.month === "2026-12").map((a) => a.score).sort((a, b) => a - b)).toEqual([3, 6, 8, 10, 10, 10]);
+    expect(out.filter((a) => a.month === "2026-11")).toEqual([{ month: "2026-11", store: "春日院", score: 9 }]);
   });
 });

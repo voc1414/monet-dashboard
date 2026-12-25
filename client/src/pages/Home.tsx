@@ -474,8 +474,14 @@ export default function Home() {
                                 </div>
                               </div>
 
-                              {/* NPS Score */}
-                              <div className="flex items-center gap-4 px-4 pb-4 md:px-5 md:py-5 md:border-l border-border/30">
+                              {/* NPS Score（data-verify-* は照合ジョブ NPS-S1 が /survey の店舗別と突き合わせるための印） */}
+                              <div
+                                data-verify-store-nps-row=""
+                                data-verify-store={st.shortName}
+                                data-verify-nps-count={st.totalResponses}
+                                data-verify-nps-score={st.totalResponses > 0 ? st.npsScore : ""}
+                                className="flex items-center gap-4 px-4 pb-4 md:px-5 md:py-5 md:border-l border-border/30"
+                              >
                                 {st.totalResponses > 0 ? (
                                   <div className="text-center">
                                     <NpsScoreBadge score={st.npsScore} />

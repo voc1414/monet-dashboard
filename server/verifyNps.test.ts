@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evaluateNps, npsAnswersFromCsv, reportsFromCsv, type NpsScreen, type NpsScreenRow, type NpsSource } from "../scripts/verify/nps";
+import { evaluateNps, npsAnswersFromCsv, reportsFromCsv, type NpsScreen, type NpsScreenRow, type NpsSource, type NpsStoreView } from "../scripts/verify/nps";
 import { VERIFY_ROW_IDS, VERIFY_GROUPS } from "../scripts/verify/items";
 
 // 架空の名簿・回答だけを使う（実在の人は出さない）
@@ -16,8 +16,10 @@ const answers = [
   { month: "2026-11", store: "堀江院", staff: "Futa", score: 8 },
   { month: "2026-09", store: "福島院", staff: "Shiki", score: 10 },
 ];
+// 店舗別には、担当の選択なしの回答も入る
+const storeAnswers = [...answers.map(({ month, store, score }) => ({ month, store, score })), { month: "2026-11", store: "堀江院", score: 3 }];
 const reports = [{ month: "2026-10", store: "堀江院", name: "試験 一郎" }];
-const source: NpsSource = { answers, reports, roster };
+const source: NpsSource = { answers, storeAnswers, reports, roster };
 
 const row = (name: string, store: string, count: number, score: string, extra: Partial<NpsScreenRow> = {}): NpsScreenRow => ({ name, store, count, score, kind: "main", ...extra });
 // 正しい画面（全期間・9月・10月・11月）
@@ -29,7 +31,20 @@ function goodView(): Record<string, NpsScreenRow[]> {
     "2026-11": [row("Ichi", "堀江院", 1, "100"), row("Futa", "堀江院", 1, "0")],
   };
 }
-const screenOf = (v: Record<string, NpsScreenRow[]>): NpsScreen => ({ adminStaff: v, staffStaff: v, adminSurvey: v, staffSurvey: v });
+/** 店舗別の欄が元の回答どおりに出ている画面 */
+function storesOf(list: { month: string; store: string; score: number }[]): NpsStoreView {
+  const out: Record<string, { store: string; count: number; score: string }[]> = {};
+  for (const period of ["all", ...Array.from(new Set(list.map((a) => a.month)))]) {
+    const by = new Map<string, number[]>();
+    for (const a of list) if (period === "all" || a.month === period) by.set(a.store, [...(by.get(a.store) ?? []), a.score]);
+    out[period] = [...by].map(([store, s]) => ({ store, count: s.length, score: String(Math.round(((s.filter((x) => x >= 9).length - s.filter((x) => x <= 6).length) / s.length) * 100)) }));
+  }
+  return out;
+}
+const stores = storesOf(storeAnswers);
+const screenOf = (v: Record<string, NpsScreenRow[]>): NpsScreen => ({
+  adminStaff: v, staffStaff: v, adminSurvey: v, staffSurvey: v, adminSurveyStores: stores, staffSurveyStores: stores, homeStores: stores,
+});
 
 describe("NPS照合（NPS-L1/L2/S1）", () => {
   it("項目IDが照合の一覧に入っている", () => {
@@ -104,10 +119,37 @@ describe("NPS照合（NPS-L1/L2/S1）", () => {
 
   });
 
+  it("店舗別：件数・スコア・行の有無が1つでも違えば NPS-S1 が不一致", () => {
+    const patch = (rows: { store: string; count: number; score: string }[]) => ({ ...stores, "2026-11": rows });
+    const good11 = stores["2026-11"]!;
+    expect(good11).toEqual([{ store: "堀江院", count: 3, score: "0" }]);
+    for (const [key, rows] of [
+      ["adminSurveyStores", [{ ...good11[0], count: 2 }]],
+      ["staffSurveyStores", [{ ...good11[0], score: "33" }]],
+      ["homeStores", []],
+      ["homeStores", [good11[0], good11[0]]],
+    ] as const) {
+      const r = evaluateNps(source, { ...screenOf(goodView()), [key]: patch([...rows]) });
+      expect(r.items.map((i) => i.status)).toEqual(["match", "match", "mismatch"]);
+      expect(r.problems.every((p) => p.check === "store")).toBe(true);
+    }
+  });
+
+  it("店舗別：店舗一覧は開店前の店・店舗マスタに無い店を見ない。0件の行は出てよい", () => {
+    const early = { ...source, storeAnswers: [...storeAnswers, { month: "2026-10", store: "本通り院", score: 10 }, { month: "2026-11", store: "架空院", score: 10 }] };
+    const all = storesOf(early.storeAnswers);
+    const home = Object.fromEntries(Object.entries(all).map(([p, rows]) => [p, [...rows!.filter((r) => r.store === "堀江院" || r.store === "福島院"), { store: "高槻院", count: 0, score: "" }]]));
+    const survey = { adminSurveyStores: all, staffSurveyStores: all };
+    expect(evaluateNps(early, { ...screenOf(goodView()), ...survey, homeStores: home }).problems).toEqual([]);
+    expect(evaluateNps(early, { ...screenOf(goodView()), ...survey, homeStores: home, staffSurveyStores: home }).items[2].status).toBe("mismatch");
+  });
+
   it("期間を選べなかった・画面を読めなかったら一致にしない", () => {
     const v: Record<string, NpsScreenRow[] | null> = { ...goodView(), "2026-11": null };
     expect(evaluateNps(source, { ...screenOf(goodView()), adminStaff: v }).items[0].status).toBe("mismatch");
     expect(evaluateNps(source, { ...screenOf(goodView()), adminStaff: null }).items[0].status).toBe("nodata");
+    expect(evaluateNps(source, { ...screenOf(goodView()), homeStores: null }).items.map((i) => i.status)).toEqual(["match", "match", "nodata"]);
+    expect(evaluateNps(source, { ...screenOf(goodView()), homeStores: { ...stores, "2026-11": null } }).items[2].status).toBe("mismatch");
     expect(evaluateNps(null, screenOf(goodView())).items.every((i) => i.status === "nodata")).toBe(true);
   });
 

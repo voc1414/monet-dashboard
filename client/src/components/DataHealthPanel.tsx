@@ -14,6 +14,7 @@ import { useSalonBoardStylistData, stylistKey } from "@/hooks/useSalonBoardStyli
 import { useNpsData, responseRecords } from "@/hooks/useNpsData";
 import { canonicalizeStaffName, useStaffAliasVersion } from "@/lib/staffNameAlias";
 import { isRetiredStaff } from "@/lib/newBadge";
+import { boardLandingKeys, landsOnSalonBoard } from "@/lib/salonBoardLanding";
 import { STAFF_MASTER, STAFF_STATUS_REVIEW_COUNT } from "@/data/staffMaster";
 import { unmatchedNpsRoster } from "@/lib/npsRosterCoverage";
 import { useStores } from "@/hooks/useStores";
@@ -117,7 +118,7 @@ export default function DataHealthPanel({ hideWhenOk: _hideWhenOk = false }: Dat
 
     // ---- 整合: 月末報告書の氏名がサロンボード実績に着地するか ----
     // 着地しないと「実績なし」と判定され、売上が ¥0 で表示される（月末報告書にはフォールバックしない仕様）。
-    const boardKeys = new Set(stylistRows.map((r) => `${r.storeName}__${stylistKey(r.stylist)}`));
+    const boardKeys = boardLandingKeys(stylistRows);
     const seen = new Set<string>();
     for (const r of reports) {
       const name = canonicalizeStaffName(r.name);
@@ -128,7 +129,7 @@ export default function DataHealthPanel({ hideWhenOk: _hideWhenOk = false }: Dat
       seen.add(id);
       // 集計対象外・退職者は着地しなくて当然なので除く
       if (isRetiredStaff(name, store, "")) continue;
-      if (!boardKeys.has(`${store}__${stylistKey(name)}`)) {
+      if (!landsOnSalonBoard(boardKeys, store, name)) {
         found.push({ kind: "サロンボードに着地しない", detail: `${store} / ${name}（売上が ¥0 表示になります）` });
       }
     }

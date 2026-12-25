@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import DashboardLayout from "@/components/DashboardLayout";
 import { useNpsData, getAvailableMonths } from "@/hooks/useNpsData";
-import { readApprovedStoreRelease, storeReleaseTotals, type NpsStoreRelease } from "@/lib/npsStoreRelease";
+import { storeNpsTotals } from "@/lib/npsStoreRelease";
 import { useMonthlyReport } from "@/hooks/useMonthlyReport";
 import { normalizeStaffKey } from "@/lib/staffNameAlias";
 import { collectUnmatchedNpsWarnings } from "@/lib/npsStaffWarnings";
@@ -39,35 +39,6 @@ export default function SurveyList() {
   const isAdmin = useIsEffectiveAdmin();
   const { npsAliasMap } = useStores();
   const { records: npsRecords, loading: npsLoading, lastUpdated, refresh } = useNpsData(npsAliasMap);
-
-  // Only an explicitly provided same-origin aggregate activates the new source.
-  // The empty initial snapshot keeps the current figures until data is verified.
-  const [npsStoreRelease, setNpsStoreRelease] = useState<NpsStoreRelease|null>(null);
-  const [npsProvisional, setNpsProvisional] = useState<NpsStoreRelease|null>(null);
-  const fetchStoreRelease = useCallback(async (path:unknown, signal?:AbortSignal) => {
-    if(typeof path!=="string"||!/^nps\/[a-z0-9-]{1,48}\.json$/.test(path))return;
-    try{
-      const res=await fetch(import.meta.env.BASE_URL+path,{cache:"no-store",redirect:"error",signal});
-      if(!res.ok||!res.headers.get("content-type")?.includes("application/json"))return;
-      const body=await res.text();
-      if(body.length>260000||signal?.aborted)return;
-      return readApprovedStoreRelease(JSON.parse(body));
-    }catch{/* Keep existing source or last valid aggregate. */}
-  },[]);
-  const refreshStoreRelease = useCallback(async (signal?:AbortSignal) => {
-    const [approved, provisional]=await Promise.all([
-      fetchStoreRelease(import.meta.env.VITE_APPROVED_STORE_NPS_SNAPSHOT??"nps/approved-stores.json",signal),
-      fetchStoreRelease("nps/provisional-stores.json",signal),
-    ]);
-    if(signal?.aborted)return;
-    if(approved)setNpsStoreRelease(approved);
-    if(provisional)setNpsProvisional(provisional);
-  },[fetchStoreRelease]);
-  useEffect(()=>{
-    const c=new AbortController();void refreshStoreRelease(c.signal);
-    return ()=>c.abort();
-  },[refreshStoreRelease]);
-  const refreshSurvey = useCallback(()=>{void refreshStoreRelease();return refresh();},[refreshStoreRelease,refresh]);
 
   // ファンくるPDFデータ取得
   const [fankuruAllData, setFankuruAllData] = useState<Record<string, FankuruPdf[]>>({});
@@ -105,9 +76,9 @@ export default function SurveyList() {
   // 期間セレクタ
   const npsMonths = useMemo(() => getAvailableMonths(npsRecords), [npsRecords]);
   const allMonths = useMemo(() => {
-    const set = new Set([...npsMonths, ...fankuruMonths, ...(npsStoreRelease?.rows.map(r=>r.month)??[]),...(npsProvisional?.rows.map(r=>r.month)??[])]);
+    const set = new Set([...npsMonths, ...fankuruMonths]);
     return Array.from(set).sort().reverse();
-  }, [npsMonths, fankuruMonths,npsStoreRelease,npsProvisional]);
+  }, [npsMonths, fankuruMonths]);
 
   const [periodSelection, setPeriodSelection] = useState<PeriodSelection>(getDefaultPeriodSelection(isAdmin));
   const filterMonths = useMemo(() => getFilterMonths(periodSelection, allMonths), [periodSelection, allMonths]);
@@ -118,11 +89,8 @@ export default function SurveyList() {
   const [filterStore, setFilterStore] = useState("all");
 
   // 店舗全体はスタッフ名の有無で絞らない。選択中の期間と店舗だけを適用する。
-  const storeNpsStats = useMemo(() => storeReleaseTotals(npsRecords,npsStoreRelease,filterStore,filterMonths),
-    [npsRecords,npsStoreRelease,filterStore,filterMonths]);
-
-  const provisionalStats = useMemo(() => storeReleaseTotals([],npsProvisional,filterStore,filterMonths),
-    [npsProvisional,filterStore,filterMonths]);
+  const storeNpsStats = useMemo(() => storeNpsTotals(npsRecords, filterStore, filterMonths),
+    [npsRecords, filterStore, filterMonths]);
 
   // スタッフ名正規化（スペース除去）
   const normalizeName = (name: string) => name.replace(/\s+/g, "").trim();
@@ -199,9 +167,9 @@ export default function SurveyList() {
 
   // 店舗リスト（フィルタ用）
   const storeList = useMemo(() => {
-    const stores = new Set([...staffList.map((s) => s.store),...(npsStoreRelease?.rows.map(r=>r.store)??[]),...(npsProvisional?.rows.map(r=>r.store)??[])]);
+    const stores = new Set([...staffList.map((s) => s.store), ...npsRecords.filter((r) => r.aggregated && r.storeShort).map((r) => r.storeShort)]);
     return Array.from(stores).sort();
-  }, [staffList,npsStoreRelease,npsProvisional]);
+  }, [staffList, npsRecords]);
 
   // 各スタッフのNPS情報を計算（期間フィルタ連動）
   const staffNpsMap = useMemo(() => {
@@ -407,7 +375,7 @@ export default function SurveyList() {
     <DashboardLayout
       breadcrumbs={breadcrumbs}
       lastUpdated={lastUpdated ?? undefined}
-      onRefresh={refreshSurvey}
+      onRefresh={refresh}
       loading={loading}
     >
       <div className="max-w-4xl mx-auto px-4 py-6 space-y-5">
@@ -458,7 +426,15 @@ export default function SurveyList() {
             {storeNpsStats.length ? (
               <ul className="grid gap-x-4 sm:grid-cols-2 divide-y sm:divide-y-0">
                 {storeNpsStats.map(row => (
-                  <li key={row.shortName} className="flex items-center justify-between gap-3 py-2 text-sm">
+                  // 照合ジョブ（NPS-S1）が店舗ごとの件数を元の回答・店舗一覧と突き合わせるための印
+                  <li
+                    key={row.shortName}
+                    data-verify-store-nps-row=""
+                    data-verify-store={row.shortName}
+                    data-verify-nps-count={row.totalResponses}
+                    data-verify-nps-score={row.npsScore}
+                    className="flex items-center justify-between gap-3 py-2 text-sm"
+                  >
                     <span>{row.shortName}</span>
                     <span className="whitespace-nowrap">
                       <strong>{row.npsScore > 0 ? "+" : ""}{row.npsScore}</strong>
@@ -467,24 +443,8 @@ export default function SurveyList() {
                   </li>
                 ))}
               </ul>
-            ) : <p className="text-sm text-muted-foreground">{provisionalStats.length ? "この条件の正式集計はまだありません。" : "この条件のNPS回答はありません。"}</p>}
-            {!!provisionalStats.length && (
-              <div className="mt-3 border-t pt-3">
-                <h3 className="font-semibold text-sm">12月の暫定集計</h3>
-                <p className="text-xs text-muted-foreground">切替前の受付分です。正式集計には含めていません。</p>
-                <ul className="grid gap-x-4 sm:grid-cols-2 divide-y sm:divide-y-0">
-                  {provisionalStats.map(row => (
-                    <li key={row.shortName} className="flex items-center justify-between gap-3 py-2 text-sm">
-                      <span>{row.shortName}</span><span className="whitespace-nowrap">
-                        <strong>{row.npsScore > 0 ? "+" : ""}{row.npsScore}</strong>
-                        <span className="ml-2 text-muted-foreground">{row.totalResponses}件</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            <p className="text-xs text-muted-foreground mt-2">担当者が未選択の回答も含む店舗全体の集計です。{npsStoreRelease&&"切替月以降は照合済みの受付分のみです。"}</p>
+            ) : <p className="text-sm text-muted-foreground">この条件のNPS回答はありません。</p>}
+            <p className="text-xs text-muted-foreground mt-2">担当者が未選択の回答も含む店舗全体の集計です。12月以降は、新しいアンケートと前のアンケートに届いた回答を合わせています。</p>
           </section>
         )}
 

@@ -64,6 +64,8 @@ FC共有前提でログイン不要の公開閲覧（管理ページ `/admin` �
   - ロジックの正本は `client/src/lib/nextReservationBoost.ts`（テスト `server/nextReservationBoost.test.ts`）
   - 開発サーバでの確認用に `?boostSample` で `client/dev-sample/next-reservation-boost.csv` を読める（実名入りのため .gitignore 済み・本番ビルドからは消える）
 - NPSスプシ = `1xSm2poTIeRPFviVmINdWNWmLT5d9pXXL2XzWEQsxiRU`（タブ「全店舗」。スタッフ選択肢はHPB掲載名連動）
+  - **2026-12 以降は「公開集計（`client/public/nps/` の approved＋provisional）＋このシートに届いた回答」を足して数える**（2026-12-25）。前のアンケートにも回答が届き続けているため、このシートの12月以降の行を捨てない。コメントは12月以降は出さず点数だけ
+  - 店舗別・スタッフ別とも全画面が `useNpsData` の同じ行から数える。画面ごとに別の集計ファイルを直接読まない（件数がずれる）。照合（`scripts/verify/nps.ts`）も同じ決まりで、店舗別は NPS-S1 に含めて見る
 - ファンくるスプシ = `1bbQT7eBb2Om1ODgsL_g0dx_bcw55j3RHRRJGr7xSwsg`（担当者名はお客様申告＝表記ゆれ前提）
 
 ## 3. スタッフ名・店舗名の名寄せ（重要）
