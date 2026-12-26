@@ -1,5 +1,5 @@
 {
- "syncedAt": "2026-12-26T08:34:16.464Z",
+ "syncedAt": "2026-12-26T11:34:15.160Z",
  "rowCount": 115,
  "options": {
   "stage": [
@@ -128,15 +128,6 @@
    "count": 1
   },
   {
-   "store": "土橋院",
-   "hope": "土橋院",
-   "employment": "時短正社員A",
-   "stage": "事前ヒアリング済み",
-   "oldStatus": "事前ヒアリング済み",
-   "dashboardTarget": false,
-   "count": 1
-  },
-  {
    "store": "本通り院",
    "hope": "その他",
    "employment": "日短正社員",
@@ -191,6 +182,15 @@
    "count": 1
   },
   {
+   "store": "土橋院",
+   "hope": "土橋院",
+   "employment": "時短正社員B",
+   "stage": "仮入社",
+   "oldStatus": "事前ヒアリング済み",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
    "store": "堀江院2nd",
    "hope": "",
    "employment": "パート",
@@ -211,7 +211,7 @@
   {
    "store": "堀江院2nd",
    "hope": "その他",
-   "employment": "日短正社員",
+   "employment": "日短正社員B",
    "stage": "仮入社",
    "oldStatus": "",
    "dashboardTarget": false,
