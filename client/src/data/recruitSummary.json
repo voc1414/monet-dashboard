@@ -1,5 +1,5 @@
 {
- "syncedAt": "2027-01-01T19:04:11.332Z",
+ "syncedAt": "2027-01-01T21:04:14.502Z",
  "rowCount": 116,
  "options": {
   "stage": [
@@ -106,15 +106,6 @@
    "employment": "",
    "stage": "事前ヒアリング待ち",
    "oldStatus": "事前ヒアリング待ち",
-   "dashboardTarget": false,
-   "count": 1
-  },
-  {
-   "store": "福島院",
-   "hope": "福島院",
-   "employment": "",
-   "stage": "事前ヒアリング待ち",
-   "oldStatus": "",
    "dashboardTarget": false,
    "count": 1
   },
@@ -670,6 +661,15 @@
   {
    "store": "楽々園院",
    "hope": "楽々園院",
+   "employment": "",
+   "stage": "自然辞退",
+   "oldStatus": "",
+   "dashboardTarget": false,
+   "count": 1
+  },
+  {
+   "store": "福島院",
+   "hope": "福島院",
    "employment": "",
    "stage": "自然辞退",
    "oldStatus": "",
