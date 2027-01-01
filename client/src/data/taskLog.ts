@@ -2,9 +2,16 @@
 import type { TaskLogEntry } from "@/lib/taskSummary";
 
 /** この写しを作った時刻。画面の判定はこの時刻を「いま」として行う */
-export const TASK_LOG_SYNCED_AT = "2027-01-01T07:34:12.079Z";
+export const TASK_LOG_SYNCED_AT = "2027-01-01T11:34:12.458Z";
 
 export const TASK_LOG: TaskLogEntry[] = [
+  {
+    "at": "2027-01-01T20:07:00.000+09:00",
+    "task": "HPBブログ 予約登録",
+    "result": "成功",
+    "count": 33,
+    "reason": ""
+  },
   {
     "at": "2027-01-01T13:30:00.000+09:00",
     "task": "口コミ返信",
