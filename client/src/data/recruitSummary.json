@@ -1,5 +1,5 @@
 {
- "syncedAt": "2027-01-01T04:34:12.854Z",
+ "syncedAt": "2027-01-01T07:34:14.213Z",
  "rowCount": 116,
  "options": {
   "stage": [
@@ -418,15 +418,6 @@
   {
    "store": "堀江院2nd",
    "hope": "",
-   "employment": "パート",
-   "stage": "入社済",
-   "oldStatus": "内定済み契約完了",
-   "dashboardTarget": true,
-   "count": 1
-  },
-  {
-   "store": "堀江院2nd",
-   "hope": "",
    "employment": "日短正社員",
    "stage": "入社済",
    "oldStatus": "",
@@ -809,7 +800,7 @@
    "stage": "退職",
    "oldStatus": "内定済み契約完了",
    "dashboardTarget": true,
-   "count": 1
+   "count": 2
   },
   {
    "store": "堀江院2nd",
